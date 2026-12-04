@@ -8,6 +8,6 @@ Fotografie, výkresy a vizualizace vycházejí z podkladů jednotlivých projekt
 
 Osm exponátů představuje sedm projektů z modelů dodaných ateliérem a prostorovou studii Koupelní 2 podle fotografií a výkresů. U ponku lze model obejít a otevřít fotografie stavby. Nástěnná mapa umožňuje přímý přesun mezi projekty. Každý model se otevře z úrovně ulice. Samostatné obrazové stránky v adresáři `projekty/` obsahují dohromady 64 fotografií, dvě kresby a jednu vizualizaci.
 
-Na počítači slouží šipky nebo WASD k pohybu a tažení k rozhlížení. Na telefonu svislý tah posouvá stránku, vodorovný otáčí pohled a dvěma prsty lze model přiblížit. Dětská skupina Hustopeče a Přístaviště Bystrc se při návštěvě ponku načtou v plném detailu.
+Na počítači slouží šipky nebo WASD k pohybu a tažení k rozhlížení. Na telefonu svislý tah posouvá stránku, vodorovný otáčí pohled a dvěma prsty lze model přiblížit. V režimu Bílý plast se zobrazuje osm samostatných maket vytvořených v Blenderu. Plný detail původních modelů Hustopečí a Přístaviště Bystrc se stáhne po přepnutí na Původní materiály.
 
 Na konkrétní stavbu vede například `./?projekt=wurmova`. Zavěšené lampy ukazuje `./?misto=svitidla&svetlo=neon`, ponk `./?misto=ponk` a katalog fotografií `./#projekty`.

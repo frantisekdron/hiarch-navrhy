@@ -7,7 +7,7 @@ const slots = new Map();
 const active = new Set();
 const errors = new Map(), detailErrors = new Map();
 let preferred = null, revision = null, transferred = 0, ready, initialBatch, loadAsset, notify;
-let loadingPaused = false, backgroundDetail = false;
+let loadingPaused = false, backgroundDetail = false, originalDetails = false;
 
 export function getModelState() {
  const withTier = tier => ids.filter(id => slots.get(id)?.visible === tier);
@@ -36,7 +36,7 @@ function nextJob() {
  for (const [id,slot] of slots) {
   const tier = !slot.visible ? (slot.entry.preview && !slot.previewFailed ? 'preview' : 'full') : 'full';
   if (active.has(id) || errors.has(id) || slot[tier]) continue;
-  if (slot.visible && (detailErrors.has(id) || (preferred !== id && (!backgroundDetail || active.size)))) continue;
+  if (slot.visible && (!originalDetails || detailErrors.has(id) || (preferred !== id && (!backgroundDetail || active.size)))) continue;
   const asset = tier === 'full' ? slot.entry : slot.entry.preview;
   candidates.push({id,slot,tier,asset});
  }
@@ -87,6 +87,12 @@ function pump() {
 export function loadRemainingDetails() {
  backgroundDetail = true;
  pump();
+}
+
+export function setOriginalDetails(enabled) {
+ if (originalDetails === enabled) return;
+ originalDetails = enabled;
+ if (enabled) pump();
 }
 
 export function setModelLoadingPaused(paused) {

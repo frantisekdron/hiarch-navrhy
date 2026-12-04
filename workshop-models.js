@@ -1,4 +1,4 @@
-import {addWorkshopModelReturn,finishPlasticShader,selectedFolds} from './workshop-lighting-v35.js?v=37.0';
+import {addWorkshopModelReturn} from './workshop-lighting-v35.js?v=37.0';
 
 // Azimuth is measured from +Z (not camera space). Each setting is fixed on
 // the studio floor so that turning a maquette reveals differently lit faces.
@@ -7,16 +7,9 @@ const projectAzimuth = {wurmova:29,selska84:102,transped:57,bystrc:36,
 
 // Only model and survey roots are registered. The benches, nameplates, displays
 // and the rest of the room retain their own materials in both presentations.
-export function createWorkshopModels({ THREE, sun, hemisphere, renderer, requestRender, practicalFill }) {
+export function createWorkshopModels({ THREE, sun, hemisphere, renderer, requestRender, practicalFill, maquettes }) {
   const roots = new Map();
   const decoratedOriginals = new WeakSet();
-  const showFolds=selectedFolds(THREE,requestRender);
-  const stripDirection={value:new THREE.Vector3()};
-  const stripStrength={value:1};
-  function syncFolds(){
-    const subject=finish==='plastic' ? focusTable?.model : null;
-    showFolds(subject||null,roots.get(subject));
-  }
   const nativeSun = { position: sun.position.clone(), color: sun.color.clone(), bias: sun.shadow.normalBias };
   const nativeSky = hemisphere.color.clone(), nativeGround = hemisphere.groundColor.clone();
   const shadowCamera = sun.shadow.camera;
@@ -35,10 +28,6 @@ export function createWorkshopModels({ THREE, sun, hemisphere, renderer, request
     const a=THREE.MathUtils.degToRad(azimuth);
     const h=THREE.MathUtils.degToRad(daylight ? 30 : activePreset==='neon' ? 19 : 24);
     sun.position.set(65*Math.sin(a)*Math.cos(h),65*Math.sin(h),65*Math.cos(a)*Math.cos(h));
-    const back=a+Math.PI*.81;
-    const spot=focusTable?.workLight;
-    if(!daylight && spot)stripDirection.value.subVectors(spot.position,spot.target.position).normalize();
-    else stripDirection.value.set(Math.sin(back)*.87,.49,Math.cos(back)*.87).normalize();
   }
   function setKeyAngle(angle) {
     const next=THREE.MathUtils.clamp(Number(angle)||0,-75,75);
@@ -65,90 +54,81 @@ export function createWorkshopModels({ THREE, sun, hemisphere, renderer, request
     return 'body';
   }
 
-  function makePlastic(source, kind) {
-    const mask = source.alphaTest > 0 || Boolean(source.alphaMap) || (source.transparent && source.map);
-    const color = source.color;
-    const luminance = color ? .2126*color.r + .7152*color.g + .0722*color.b : 1;
-    const grey = kind === 'base' ? .71 + .11*luminance : kind === 'recess' ? .69 :
-      kind === 'interior' ? .50 : .83 + .12*Math.sqrt(Math.min(1,luminance));
-    // The authored tile courses, deck boards and panel seams can carry relief
-    // through their existing height maps without reproducing any surface colour.
-    const relief = kind === 'body' && source.bumpMap && source.bumpMap === source.map &&
-      Math.abs(source.bumpScale) < .001 ? source.bumpMap : null;
-    const plastic = new THREE.MeshStandardMaterial({
-      color: new THREE.Color().setRGB(grey, grey*.994, grey*.977, THREE.SRGBColorSpace),
-      metalness: 0, roughness: kind==='recess' ? .52 : kind==='base' ? .94 : .64,
-      envMapIntensity: kind==='base' ? .065 : .17, side: source.side,
-      normalMap:kind==='body' ? source.normalMap||null : null,
-      flatShading: Boolean(source.flatShading), aoMap: source.aoMap ?? null,
-      aoMapIntensity: source.aoMap ? .93 : 1,
-      bumpMap: relief, bumpScale: relief ? source.bumpScale * .82 : 0,
-      transparent: false, depthWrite: true,
-      // Retain the cut silhouette of model vegetation printed onto flat cards.
-      map: mask ? source.map : null, alphaMap: mask ? source.alphaMap : null,
-      alphaTest: mask ? (source.alphaTest || .22) : 0,
-      polygonOffset: source.polygonOffset, polygonOffsetFactor: source.polygonOffsetFactor,
-      polygonOffsetUnits: source.polygonOffsetUnits
-    });
-    plastic.name = 'Bílý plast · ' + (source.name || kind);
-    if(plastic.normalMap && source.normalScale)plastic.normalScale.copy(source.normalScale).multiplyScalar(.65);
-    finishPlasticShader(plastic,stripDirection,stripStrength,practicalFill);
-    return plastic;
-  }
+  // The cut sheets, inset faces and site base use the same unpainted stock.
+  // A small value change lets recessed openings read even in diffuse light.
+  const stock = { Sheet: 0xe9e7df, Recess: 0xcac8c0, Base: 0xdfdcd1 };
 
-  function apply(record, usePlastic) {
-    for (const item of record.meshes) {
-      item.mesh.material = usePlastic ? item.plastic : item.original;
-      item.mesh.castShadow = usePlastic ? item.castsInPlastic : item.casts;
-      item.mesh.receiveShadow = usePlastic || item.receives;
+  function apply(record, plastic) {
+    if (record.maquette) record.maquette.visible = plastic;
+    for (const part of record.parts) {
+      if (record.maquette) {
+        part.mesh.visible = part.visible && !plastic;
+      } else {
+        part.mesh.material = plastic ? part.white : part.original;
+        part.mesh.castShadow = plastic ? part.whiteCasts : part.casts;
+        part.mesh.receiveShadow = plastic || part.receives;
+      }
     }
   }
 
   function mount(root, terrain = false) {
     if (!root || roots.has(root)) return;
-    const record = { meshes: [], materials: new Set() };
-    const bySource = new Map();
-    const direction = practicalFill.directions.get(root.userData.modelId);
+    const id = root.userData.modelId;
+    const direction = practicalFill.directions.get(id);
     const bounds = direction && !terrain ? new THREE.Box3().setFromObject(root) : null;
-    const height = bounds && !bounds.isEmpty() ? new THREE.Vector2(bounds.min.y,Math.max(.15,bounds.max.y-bounds.min.y)) : null;
+    const height = bounds && !bounds.isEmpty() ? new THREE.Vector2(bounds.min.y, Math.max(.15, bounds.max.y-bounds.min.y)) : null;
+    const maquette = maquettes.get(id)?.clone(true);
+    const record = { parts: [], materials: new Map(), maquette };
+    function sheet(role, side) {
+      const key = role + ':' + side;
+      if (!record.materials.has(key)) {
+        const material = new THREE.MeshStandardMaterial({
+          name: 'Styren · ' + role, color: stock[role], side,
+          roughness: .88, metalness: 0, envMapIntensity: .09
+        });
+        if (height && role !== 'Base') addWorkshopModelReturn(material, practicalFill, direction, height);
+        record.materials.set(key, material);
+      }
+      return record.materials.get(key);
+    }
     root.traverse(mesh => {
       if (!mesh.isMesh || !mesh.material) return;
-      function convert(source) {
-        if (!source) return source;
-        // A source can serve both a recessed glazing batch and ordinary walls.
-        const kind = surfaceKind(source, mesh, root.userData.modelId, terrain);
-        const key = source.uuid + ':' + kind;
-        if (!bySource.has(key)) {
-          const replacement = makePlastic(source, kind);
-          if (height && kind==='body') addWorkshopModelReturn(replacement,practicalFill,direction,height);
-          if (height && kind==='body' && source.isMeshStandardMaterial && !source.transparent && !decoratedOriginals.has(source)) {
-            addWorkshopModelReturn(source,practicalFill,direction,height);
-            decoratedOriginals.add(source);
-          }
-          bySource.set(key, replacement);
-          record.materials.add(replacement);
-        }
-        return bySource.get(key);
-      }
       const original = mesh.material;
-      record.meshes.push({
-        mesh, original, plastic: Array.isArray(original) ? original.map(convert) : convert(original),
-        casts: mesh.castShadow, castsInPlastic: !terrain || mesh.castShadow,
-        receives: mesh.receiveShadow
-      });
+      const sources = Array.isArray(original) ? original : [original];
+      const white = [];
+      for (const source of sources) {
+        const kind = surfaceKind(source, mesh, id, terrain);
+        if (height && kind === 'body' && source.isMeshStandardMaterial && !source.transparent && !decoratedOriginals.has(source)) {
+          addWorkshopModelReturn(source, practicalFill, direction, height);
+          decoratedOriginals.add(source);
+        }
+        if (!maquette) white.push(sheet(terrain ? 'Base' : kind === 'body' ? 'Sheet' : 'Recess', source.side));
+      }
+      record.parts.push({ mesh, original, visible: mesh.visible,
+        white: Array.isArray(original) ? white : white[0], casts: mesh.castShadow,
+        whiteCasts: !terrain || mesh.castShadow, receives: mesh.receiveShadow });
     });
+    if (maquette) {
+      const finishFace = source => sheet(Object.hasOwn(stock, source.name) ? source.name : 'Sheet', source.side);
+      maquette.traverse(mesh => {
+        if (!mesh.isMesh) return;
+        mesh.material = Array.isArray(mesh.material) ? mesh.material.map(finishFace) : finishFace(mesh.material);
+        mesh.castShadow = mesh.receiveShadow = true;
+        mesh.userData.projectId = id;
+      });
+      root.add(maquette);
+    }
     roots.set(root, record);
     apply(record, finish === 'plastic');
-    if(focusTable?.model===root)syncFolds();
   }
 
   function release(root) {
     const record = roots.get(root);
     if (!record) return;
-    if(focusTable?.model===root)showFolds(null);
-    // The existing LOD disposer owns its original materials, textures and geometry.
     apply(record, false);
-    for (const material of record.materials) material.dispose();
+    // Geometry belongs to the maquette library, independently of original-model LOD.
+    record.maquette?.removeFromParent();
+    for (const material of record.materials.values()) material.dispose();
     roots.delete(root);
   }
 
@@ -187,8 +167,10 @@ export function createWorkshopModels({ THREE, sun, hemisphere, renderer, request
       shadowCamera.bottom=y-radius; shadowCamera.top=y+radius;
       shadowCamera.near=Math.max(.1,-lightSpaceCenter.z-radius-4);
       shadowCamera.far=-lightSpaceCenter.z+radius+4;
-      sun.shadow.bias=-.00017;
-      sun.shadow.normalBias=Math.max(.001,step*.48);
+      // A raking key grazes the large flat styrene sheets. Keep the receiver
+      // clear of its own depth sample, including on the smaller mobile atlas.
+      sun.shadow.bias=-.0012;
+      sun.shadow.normalBias=Math.max(.014,step*1.35);
     }
     shadowCamera.updateProjectionMatrix();
     sun.shadow.needsUpdate = true;
@@ -198,7 +180,6 @@ export function createWorkshopModels({ THREE, sun, hemisphere, renderer, request
   function focus(table) {
     if (focusTable === table) return;
     focusTable = table;
-    syncFolds();
     if (finish === 'plastic') {
       orientKey();
       frameShadows();
@@ -209,9 +190,7 @@ export function createWorkshopModels({ THREE, sun, hemisphere, renderer, request
   function setFinish(next) {
     if (!['plastic', 'original'].includes(next) || next === finish) return false;
     finish = next;
-    if(next==='original')syncFolds();
     for (const record of roots.values()) apply(record, finish === 'plastic');
-    if(next==='plastic')syncFolds();
     refreshShadows();
     return true;
   }
@@ -238,7 +217,6 @@ export function createWorkshopModels({ THREE, sun, hemisphere, renderer, request
     hemisphere.color.setHex(0xdde8f8);
     hemisphere.groundColor.setHex(0x9f927f);
     hemisphere.intensity = day ? .77 : preset === 'neon' ? .31 : .39;
-    stripStrength.value=day ? 1 : preset==='neon' ? .66 : .81;
     if (contactMaterial) contactMaterial.opacity = day ? .38 : .30;
     frameShadows();
   }

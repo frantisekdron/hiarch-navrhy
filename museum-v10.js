@@ -3,14 +3,14 @@ import { createWorkshopLens } from './workshop-lens-v35.js';
 import { detailLabel, modelDetailView } from './workshop-details-v33.js?v=35.0';
 import { workshopObstacles } from './workshop-room.js?v=36.0';
 import {exhibitView,exhibitOrbitFitDistance,DISPLAY_SCALE_LABEL,KOUPLENI_MODEL_NOTE} from './museum-placement-v29.js?v=35.0';
-import {loadIndustrialAssets} from './museum-room-v25.js?v=37.0';
+import {loadIndustrialAssets} from './museum-room-v25.js?v=38.0';
 import {PICK_LAYER,reachableHit,galleryPixelRatio,galleryFieldOfView} from './museum-performance-v28.js?v=35.0';
 import {createGallerySpace,orbitDistance} from './museum-space-v29.js?v=35.0';
 import {createWindowLife} from './museum-window-life-v16.js?v=21.0';
 
 import * as THREE from './assets/vendor/three.module.min.js';
-import {makeProjectModel,loadClientModels,loadRemainingDetails,prioritizeModel,setModelLoadingPaused} from './museum-models-v22.js?v=35.0';
-import {buildGalleryRoom} from './museum-room-v25.js?v=37.0';
+import {makeProjectModel,loadClientModels,loadRemainingDetails,prioritizeModel,setModelLoadingPaused,setOriginalDetails} from './museum-models-v22.js?v=38.0';
+import {buildGalleryRoom} from './museum-room-v25.js?v=38.0';
 import {addWallMap} from './museum-wallmap-v18.js?v=37.0';
 import {OrbitControls} from './assets/vendor/OrbitControls.js';
 import {bindGalleryTouch} from './museum-touch-v25.js?v=25.0';
@@ -378,6 +378,7 @@ function openProject(id){
 function setModelFinish(value){
  if(value!=='original' && value!=='plastic')return;
  modelFinish=value;
+ setOriginalDetails(value==='original');
  roomAtmosphere?.setModelFinish(value);
  if(windowLife)windowLife.mesh.visible=value==='original';
  shell.dataset.modelFinish=value;
@@ -657,7 +658,7 @@ async function init(){
    loadProgress('interior',1);
    await Promise.all(['streets','quay'].map(kind=>requestSiteWorks(kind,true)));
    loadProgress('surroundings',1);
-   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='37.0';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
+   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='38.0';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
  let lastOrientation=globalThis.screen?.orientation?.type;
  const resize=()=>{
    const w=host.clientWidth,h=host.clientHeight;

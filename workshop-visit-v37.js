@@ -16,7 +16,7 @@ function startRoom(){
   const slow=setTimeout(()=>{
     if(room.getAttribute('aria-busy')==='true')document.getElementById('loadingProjects').hidden=false;
   },7000);
-  import('./museum-v10.js?v=37.0').catch(()=>{
+  import('./museum-v10.js?v=38.0').catch(()=>{
     clearTimeout(slow);
     room.dataset.renderer='html';room.setAttribute('aria-busy','false');
     document.getElementById('galleryLoading').hidden=true;

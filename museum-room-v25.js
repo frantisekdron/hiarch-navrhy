@@ -15,7 +15,7 @@ import {
 import { consultationPrints, consultationBrands, takeDownFrames, fitSlidingDoors } from './workshop-stations-v34.js?v=36.0';
 import { installWorkshopEquipment, loadEquipmentTextures } from './workshop-equipment-v34.js';
 import { applyWorkshopSurfaces, loadWorkshopSurfaces } from './workshop-surfaces-v34.js';
-import { createWorkshopModels } from './workshop-models.js?v=37.0';
+import { createWorkshopModels } from './workshop-models.js?v=38.0';
 
 const assetDirectory = new URL('./assets/v25/', import.meta.url);
 const capTop = 2.1;
@@ -47,7 +47,7 @@ export async function loadIndustrialAssets({ THREE, mobile = false, onHallProgre
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const mobileAtlas = typeof mobile === 'boolean' ? mobile : mobile.matches;
   const atlas = mobileAtlas ? metadata.lightmap.mobile : metadata.lightmap.desktop;
-  const [gltf, lightmap, foliage, finishes, catalogue, craft, surfaces, equipment] = await Promise.all([
+  const [gltf, lightmap, foliage, finishes, catalogue, craft, surfaces, equipment, maquettes] = await Promise.all([
     loader.loadAsync(assetUrl(metadata.hall.url), onHallProgress),
     textures.loadAsync(assetUrl(atlas)),
     textures.loadAsync(assetUrl(metadata.foliage.url)),
@@ -55,13 +55,30 @@ export async function loadIndustrialAssets({ THREE, mobile = false, onHallProgre
     loader.loadAsync(assetUrl('assets/v31/nameplates.glb')),
     loadWorkshopTextures(THREE),
     loadWorkshopSurfaces(THREE, mobileAtlas),
-    loadEquipmentTextures(THREE)
+    loadEquipmentTextures(THREE),
+    loadMaquettes(loader)
   ]);
   lightmap.channel = metadata.lightmap.uvChannel;
   lightmap.flipY = metadata.lightmap.flipY;
   lightmap.colorSpace = THREE.SRGBColorSpace;
   foliage.colorSpace = THREE.NoColorSpace;
-  return { root: gltf.scene, catalogue: catalogue.scene, metadata, lightmap, foliage, loader, finishes, craft, surfaces, equipment };
+  return { root: gltf.scene, catalogue: catalogue.scene, metadata, lightmap, foliage, loader, finishes, craft, surfaces, equipment, maquettes };
+}
+
+async function loadMaquettes(loader) {
+  const library = new Map();
+  await Promise.all(['maquettes', 'koupelni'].map(async file => {
+    try {
+      const { scene } = await loader.loadAsync(assetUrl('assets/v38/' + file + '.glb'));
+      scene.traverse(node => {
+        if (node.name.startsWith('model_')) library.set(node.name.slice(6), node);
+      });
+    } catch (error) {
+      // The material-only finish still works if either geometry download fails.
+      console.warn('Workshop maquette unavailable:', file, error);
+    }
+  }));
+  return library;
 }
 
 function named(root, name) {
@@ -475,7 +492,7 @@ export function buildGalleryRoom({
   const uplighting = addExhibitUplighting({ THREE, tables });
   tables.forEach((table, index) => releaseUplightInputs(table.model, inputs[index]));
 
-  const workshop = createWorkshopModels({ THREE, sun, hemisphere, renderer, requestRender, practicalFill: practicals.fill });
+  const workshop = createWorkshopModels({ THREE, sun, hemisphere, renderer, requestRender, practicalFill: practicals.fill, maquettes: industrialAssets.maquettes });
   tables.forEach(table => workshop.mount(table.model));
   let currentLighting = {};
 
