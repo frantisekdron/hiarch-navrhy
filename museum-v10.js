@@ -1,14 +1,17 @@
-import {exhibitView,exhibitOrbitFitDistance,DISPLAY_SCALE_LABEL,KOUPLENI_MODEL_NOTE} from './museum-placement-v29.js?v=31.0';
-import {loadIndustrialAssets,addIndustrialSalon} from './museum-room-v25.js?v=31.0';
-import {PICK_LAYER,reachableHit,galleryPixelRatio,galleryFieldOfView} from './museum-performance-v28.js?v=28.0';
-import {createGallerySpace,orbitDistance} from './museum-space-v29.js?v=31.0';
+import {showCompany} from './workshop-company-v37.js';
+import { createWorkshopLens } from './workshop-lens-v35.js';
+import { detailLabel, modelDetailView } from './workshop-details-v33.js?v=35.0';
+import { workshopObstacles } from './workshop-room.js?v=36.0';
+import {exhibitView,exhibitOrbitFitDistance,DISPLAY_SCALE_LABEL,KOUPLENI_MODEL_NOTE} from './museum-placement-v29.js?v=35.0';
+import {loadIndustrialAssets} from './museum-room-v25.js?v=37.0';
+import {PICK_LAYER,reachableHit,galleryPixelRatio,galleryFieldOfView} from './museum-performance-v28.js?v=35.0';
+import {createGallerySpace,orbitDistance} from './museum-space-v29.js?v=35.0';
 import {createWindowLife} from './museum-window-life-v16.js?v=21.0';
 
-import {createChessExhibit} from './museum-chess-v15.js?v=18.0';
 import * as THREE from './assets/vendor/three.module.min.js';
-import {makeProjectModel,loadClientModels,prioritizeModel,setModelLoadingPaused} from './museum-models-v22.js?v=31.0';
-import {buildGalleryRoom} from './museum-room-v25.js?v=31.0';
-import {addWallMap} from './museum-wallmap-v18.js?v=18.0';
+import {makeProjectModel,loadClientModels,loadRemainingDetails,prioritizeModel,setModelLoadingPaused} from './museum-models-v22.js?v=35.0';
+import {buildGalleryRoom} from './museum-room-v25.js?v=37.0';
+import {addWallMap} from './museum-wallmap-v18.js?v=37.0';
 import {OrbitControls} from './assets/vendor/OrbitControls.js';
 import {bindGalleryTouch} from './museum-touch-v25.js?v=25.0';
 import {findPath} from './fd-pathfinding-v8.js';
@@ -18,18 +21,17 @@ const $=id=>document.getElementById(id);
 const shell=$('museum'),host=$('museumCanvas'),status=$('museumStatus');
 const reduced=matchMedia('(prefers-reduced-motion:reduce)'),mobile=matchMedia('(max-width:650px), (pointer:coarse) and (max-height:520px)');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const companies={hiarch:{name:'HiARCH',role:'Architektura a povolení',copy:'Navrhujeme architekturu a připravujeme povolení. Od prvního záměru po potřebnou dokumentaci.'},hiplan:{name:'HiPLAN',role:'Vlastní developerské projekty',copy:'Realizujeme vlastní developerské projekty.'},hireal:{name:'HiREAL',role:'Realitní činnost',copy:'Věnujeme se realitní činnosti a nabývání nemovitostí.'}};
+
 let industrialAssets=null,roomAtmosphere=null,space=null,layout=null;
 let projects=[],renderer=null,scene=null,camera=null,selected=-1,entered=false,walking=false,visible=true;
 let cameraTarget=new THREE.Vector3(),cameraFrame=0,movementFrame=0,renderFrame=0,frameCount=0;
 let yaw=0,pitch=-.05,gesture=null,lastMove=0;
 let controls=null,doors=[],doorProgress=0,activeNote=null,completeEntry=null;
 let mapMode=false,wallMap=null,czGeo=null,lightRig=null,lastProject=null,artworks=[],benches=[],seatMode=null;
-let loadPlinthContact=null,galleryMapLight=null,installModel=null,chessSalon=null,salonStage='none',salonDoor=0,salonTransit=false;const mapColors=new Map();
-let lounge=null,chessExhibit=null,chessSession=null,chessMode=false,chessLoading=null,chessSelected=null,chessLevel='medium',chessFocus='e2',chessKeyboard=false,chessFen='',promotionMove=null,sceneObstacles=[],ambientTimer=0;
+let loadPlinthContact=null,galleryMapLight=null,installModel=null;const mapColors=new Map();
+let sceneObstacles=[],ambientTimer=0;
 let windowLife=null,windowLayouts={},lifePlay=!reduced.matches,lifeUserChoice=false,lifeTime=0,lifeLast=0;
 const viewFrustum=new THREE.Frustum(),viewProjection=new THREE.Matrix4();
-const portalBounds=new THREE.Box3();
 const windowBounds=new THREE.Sphere(new THREE.Vector3(),2.2);
 let galleryReady=false;
 const completed = { hall:0, models:0, sources:0, interior:0, surroundings:0, frame:0 };
@@ -42,12 +44,13 @@ function loadProgress(part, fraction) {
  $('galleryProgress').value=amount;
  $('galleryLoading').style.setProperty('--gallery-loaded',amount+'%');
  $('galleryLoadingValue').textContent=amount+' %';
- const label=completed.interior?'Připravuji první pohled':completed.hall===1&&completed.models<1?'Načítám modely staveb':'Načítám galerii';
+ const label=completed.interior?'Připravuji první pohled':completed.hall===1&&completed.models<1?'Načítám modely staveb':'Připravuji dílnu';
  if ($('galleryLoadingStep').textContent!==label) $('galleryLoadingStep').textContent=label;
 }
-let galleryRoot=null,salonVisible=false,visitStarted=false,contextLost=false,pausedByBlur=false;
+let visitStarted=false,contextLost=false,pausedByBlur=false;
 const limitedDevice=(navigator.deviceMemory>0&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4)||!!navigator.connection?.saveData;
 let lightWasChosen=false;
+let modelFinish = new URLSearchParams(location.search).get('material') === 'puvodni' ? 'original' : 'plastic';
 const lighting={preset:'day',color:'#a9dcc6',intensity:1};
 const noteContent={facade:{title:'Průčelí a členění',copy:'Světlou hlavní hmotu člení tmavé svislé pásy a pravidelný rytmus oken. Podobu modelu porovnáte se skutečnými fotografiemi v detailu.'},conversion:{title:'Nové využití objektu',copy:'Rekonstrukce bývalé administrativní budovy na polyfunkční dům. Projekt propojuje bydlení s kancelářskými prostory a službami v přízemí.'},hiarch:{title:'HiARCH',copy:'Projekt je součástí portfolia ateliéru HiARCH.'}};
 const keys=new Set(),tables=[],pickables=[];
@@ -58,6 +61,16 @@ let touchController=null, touchMode='select', touchRadius=0, pinchRadius=0;
 const desktopOffset=new THREE.Vector3();
 const orbitDirection=new THREE.Vector3(), orbitUp=new THREE.Vector3(0,1,0);
 let finishFlight=null,canonicalOrbitView=null;
+let detailProject=null, modelLens=null;
+const requestedAngle=Number(new URLSearchParams(location.search).get('uhel'));
+let keyAngle=Number.isFinite(requestedAngle)?Math.max(-75,Math.min(75,Math.round(requestedAngle/5)*5)):0;
+function updateKeyControl() {
+ const active=modelFinish==='plastic' && lighting.preset==='day';
+ $('keyAngleControl').hidden=!active;
+ $('keyAngle').value=String(keyAngle);
+ $('keyAngleValue').value=keyAngle+'°';
+ roomAtmosphere?.setKeyAngle(keyAngle);
+}
 let padController=null,navSide=0,navForward=0,route=null;
 let hitRoots=[],hoverRoots=[];
 const tableBounds=new WeakMap();
@@ -66,7 +79,7 @@ let nearbyModel=null;
 function updateExhibitDetail(){
  if(!entered)return;
  let wanted=null;
- if(!mapMode&&!seatMode&&!chessMode&&salonStage==='none'){
+ if(!mapMode&&!seatMode){
    if(!walking)wanted=projects[selected]?.id||null;
    else if(!navigator.connection?.saveData){
      // A wider release radius avoids repeated switches on the edge of a display.
@@ -86,22 +99,11 @@ function updateExhibitDetail(){
 const say=text=>{statusMessage=text;status.textContent=text+modelStatusSuffix};
 const clockEase=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const thumb=p=>p.thumbnail||`assets/v4/thumbs/${p.id}.webp`;
-function updateRoomVisibility(){
- camera.updateMatrixWorld();
- viewFrustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
- const inside=space.insideSalon(camera.position.x,camera.position.z);
- const doorwayInSight=viewFrustum.intersectsBox(portalBounds);
- galleryRoot.visible=!inside||doorwayInSight;
- const show=inside||((salonDoor>0||salonStage==='door'||salonTransit)&&doorwayInSight);
- if(show!==salonVisible){
-   salonVisible=show;chessSalon.setInteriorVisible(show);
-   if(chessExhibit)chessExhibit.group.visible=show;
- }
-}
 function render(force=false){
  if(renderFrame){cancelAnimationFrame(renderFrame);renderFrame=0}
  if(!renderer||!camera||contextLost||(!force&&(!visible||document.hidden||document.querySelector('dialog[open]'))))return;
- updateRoomVisibility();
+ camera.updateMatrixWorld();
+ viewFrustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  updateExhibitDetail();
  const movingWindows=lifePlay&&!pausedByBlur&&hasVisibleWindows();
  const movingFoliage=lifePlay&&!pausedByBlur&&entered&&lighting.preset==='day'&&!!roomAtmosphere?.hasVisibleAtmosphere?.(camera);
@@ -111,7 +113,10 @@ function render(force=false){
  lifeLast=movingAtmosphere?now:0;
  windowLife?.update(lifeTime,{animate:movingWindows});
  roomAtmosphere?.updateAtmosphere?.(lifeTime,{animate:movingFoliage,camera});
- renderer.render(scene,camera);
+ roomAtmosphere?.updateLampShadow(camera);
+ const subject=detailProject && !walking && selected>=0 ? tables[selected] : null;
+ if(subject && modelLens)modelLens.draw(scene,camera,subject);
+ else renderer.render(scene,camera);
  if(!frameCount)shell.dataset.firstFrameMs=performance.now().toFixed(1);
  shell.dataset.frames=String(++frameCount);
  shell.dataset.drawCalls=String(renderer.info.render.calls);
@@ -123,25 +128,21 @@ function render(force=false){
  shell.dataset.lookPitch=pitch.toFixed(4);shell.dataset.cameraZ=camera.position.z.toFixed(2);shell.dataset.cameraX=camera.position.x.toFixed(2);
  shell.dataset.cameraAngle=Math.atan2(camera.position.x-cameraTarget.x,camera.position.z-cameraTarget.z).toFixed(3);
  if(mapMode)updateWallMap();
- if(walking&&!salonTransit){
-   if(space.insideSalon(camera.position.x,camera.position.z)&&salonStage!=='inside')setSalonStage('inside');
-   else if(camera.position.x<space.portal[0]-.6&&salonStage==='inside')setSalonStage('none');
- }
  if(movingAtmosphere)startAmbientMotion();else stopAmbientMotion();
 }
 function scheduleRender(){if(!renderer||renderFrame)return;renderFrame=requestAnimationFrame(()=>{renderFrame=0;render()})}
-function stopFrames(){salonTransit=false;cancelAnimationFrame(cameraFrame);cancelAnimationFrame(movementFrame);cameraFrame=0;movementFrame=0;clearMovementKeys();route=null;finishFlight=null;touchController?.reset();padController?.reset();lastMove=0;if(completeEntry){const finish=completeEntry;completeEntry=null;finish()}}
+function stopFrames(){cancelAnimationFrame(cameraFrame);cancelAnimationFrame(movementFrame);cameraFrame=0;movementFrame=0;clearMovementKeys();route=null;finishFlight=null;touchController?.reset();padController?.reset();lastMove=0;if(completeEntry){const finish=completeEntry;completeEntry=null;finish()}}
 function doorPose(){doors.forEach(d=>{const side=d.userData.doorSide===-1||d.userData.doorSide==='left'?-1:1;d.rotation.y=0;d.position.x=(d.userData.closedX??side*3.75)+side*doorProgress*(d.userData.slideDistance??3.6)})}
 function syncControls(){
  if(!controls)return;
  controls.target.copy(cameraTarget);
- const orbiting=selected>=0&&!walking&&!mapMode&&!seatMode&&!chessMode;
+ const orbiting=selected>=0&&!walking&&!mapMode&&!seatMode;
  controls.enabled=orbiting;
  controls.minPolarAngle=orbiting?.22:0;
  // Street-level views stop above the model base. The rising street at
  // Hustopeče needs a little extra elevation to clear the terrain section.
  controls.maxPolarAngle=orbiting?Math.PI/2-(tables[selected].group.userData.projectId==='hustopece'?.115:.008):Math.PI;
- const freeView=mapMode||walking||seatMode||chessMode;
+ const freeView=mapMode||walking||seatMode;
  controls.minDistance=freeView?.5:.22;
  controls.maxDistance=freeView?40:Math.max(3,(tables[selected]?.focusRadius||.5)*7);
  controls.update();
@@ -168,6 +169,11 @@ function requestSiteWorks(kind,required=false){
 function startVisitAssets(){
  if(visitStarted||!camera||contextLost)return;
  visitStarted=true;
+ // A selected building always has priority. On a normal connection quietly
+ // finish the two remaining full-resolution models after the opening shot.
+ if(!navigator.connection?.saveData && !['slow-2g','2g'].includes(navigator.connection?.effectiveType)){
+   setTimeout(()=>{if(window.requestIdleCallback)window.requestIdleCallback(loadRemainingDetails,{timeout:5000});else loadRemainingDetails()},3100);
+ }
  const loader=new THREE.ImageLoader();
  for(const art of artworks){
    loader.load(art.preview||art.image,image=>{
@@ -182,24 +188,48 @@ function startVisitAssets(){
 function markEntered(){
  startVisitAssets();
  entered=true;shell.classList.add('entered');
- host.setAttribute('role','group');host.setAttribute('aria-label','Výstavní sál. Vyberte stůl kliknutím nebo použijte nástěnnou mapu.');host.removeAttribute('aria-disabled');
+ host.setAttribute('role','group');host.setAttribute('aria-label','Modelářská dílna. Vyberte stůl kliknutím nebo použijte nástěnnou mapu.');host.removeAttribute('aria-disabled');
  if(shell.dataset.entryComplete!=='false')document.body.classList.remove('gallery-at-entry');
 }
-function overview(){if(camera&&space.insideSalon(camera.position.x,camera.position.z)||salonTransit){leaveSalon(overview);return}setSalonStage('none');setWalking(false);selected=-1;activeNote=null;$('selectedExhibit').hidden=true;updateSelection();markEntered();flyTo([0,4.3,space.depth-1.2],layout.entryLookAt);say('Celý sál. Klikněte na vitrínu, nebo na volnou podlahu pro přechod.')}
-function entryPoint(){return mobile.matches && layout.entryCameraMobile ? layout.entryCameraMobile : layout.entryCamera}
+function overview(){setWalking(false);selected=-1;activeNote=null;$('selectedExhibit').hidden=true;updateSelection();markEntered();flyTo([0,4.3,space.depth-1.2],layout.entryLookAt);say('Pohled do dílny. Klikněte na model, nebo na volnou podlahu pro přechod.')}
+const entryStation=new URLSearchParams(location.search).get('misto');
+const benchVisit=entryStation==='ponk', pendantVisit=entryStation==='svitidla';
+function lampView(){
+ return mobile.matches ? {eye:[-4.95,3.2,27.6],at:[-2.95,4.06,22.55]} :
+   {eye:[-4.8,3.2,27.3],at:[-2.0,4.35,21.65]};
+}
+function visitLamps(){
+ if(!galleryReady||!camera)return;
+ const view=lampView();
+ const panel=document.querySelector('.lighting-control');
+ panel.open=false;
+ selected=-1;detailProject=null;setWalking(true,true);
+ flyTo(view.eye,view.at,reduced.matches?0:650);
+}
+
+function entryPoint(){
+ if(pendantVisit)return lampView().eye;
+ if(benchVisit)return [-8.15,3.2,14.85];
+ return mobile.matches ? [-1.62,3.2,26.07] : [-1.29,3.2,26.10];
+}
+function entryAim(){
+ if(pendantVisit)return lampView().at;
+ if(benchVisit)return [-14.48,3.02,11.25];
+ return mobile.matches ? [-4.69,2.77,21.69] : [-4.53,2.77,21.85];
+}
 function enterGallery(){
  if(!galleryReady||entered||!camera||!tables.length)return;
  shell.dataset.entryComplete='false';
  const from=camera.position.clone(),fromTarget=cameraTarget.clone();stopFrames();selected=-1;activeNote=null;mapMode=false;seatMode=null;markEntered();controls.enabled=false;
  if(!lightWasChosen&&lighting.preset!=='day'){lighting.preset='day';applyLighting()}
- updateSelection();$('selectedExhibit').hidden=true;$('navigationMode').textContent='Vstup do galerie';say('Dveře se otevírají. Vstupujete do výstavního sálu.');
+ updateSelection();$('selectedExhibit').hidden=true;$('navigationMode').textContent='Vstup do dílny';say('Dveře se otevírají. Vstupujete do dílny.');
  // Stop just inside the entrance, within the walkable floor. No exhibit is selected.
- const end=new THREE.Vector3(...entryPoint()),target=new THREE.Vector3(...(mobile.matches && layout.entryLookAtMobile ? layout.entryLookAtMobile : layout.entryLookAt));
- const curve=new THREE.CatmullRomCurve3([from,new THREE.Vector3(0,3.5,space.depth+3.5),new THREE.Vector3(0,3.25,space.depth+.2),end],false,'centripetal');
+ const end=new THREE.Vector3(...entryPoint()),target=new THREE.Vector3(...entryAim());
+ const curve=new THREE.CatmullRomCurve3([from,new THREE.Vector3(.05,3.16,space.depth+1.35),new THREE.Vector3(0,3.18,space.depth-.65),end],false,'centripetal');
  completeEntry=()=>{doorProgress=1;doorPose();camera.position.copy(end);cameraTarget.copy(target);camera.lookAt(cameraTarget);renderer.shadowMap.needsUpdate=true;setWalking(true,true);shell.dataset.entryComplete='true';markEntered();say($('walkHelp').textContent);scheduleRender()};
  // Let both leaves start opening before the visitor crosses the threshold.
- const duration=reduced.matches?240:3400;
- const entryFov=camera.fov, walkFov=galleryFieldOfView(host.clientWidth,host.clientHeight,'none',false,true);
+ const duration=reduced.matches||benchVisit||pendantVisit?1:2600;
+ const entryFov=camera.fov, walkFov=galleryFieldOfView(host.clientWidth,host.clientHeight,true);
  let began=null;
  const step=now=>{
    if(began===null)began=now;
@@ -223,16 +253,16 @@ function enterGallery(){
 }
 function focusProject(id,scroll=false,move=true,duration=900){
  if(!galleryReady||contextLost)return;
- if(camera&&(space.insideSalon(camera.position.x,camera.position.z)||salonTransit)){leaveSalon(()=>focusProject(id,scroll,move,duration));return}setSalonStage('none');
  const i=projects.findIndex(p=>p.id===id);if(i<0)return;
  if(!lightWasChosen&&lighting.preset!=='day'){lighting.preset='day';applyLighting()}
  if(id==='bystrc')requestSiteWorks('quay');
  if(shell.dataset.streetStatus==='unavailable')requestSiteWorks('streets');
+ detailProject=null;
  prioritizeModel(id,{retry:true});mapMode=false;seatMode=null;lastProject=id;activeNote=null;selected=i;shell.dataset.selectedProject=id;markEntered();setWalking(false);const p=projects[i],t=tables[i];
  $('selectedExhibit').hidden=false;$('selectedImage').src=thumb(p);$('selectedImage').alt=p.name;$('selectedLocation').textContent=[p.city,p.year].filter(Boolean).join(' · ');$('selectedName').textContent=p.name;$('selectedScale').textContent=p.id==='koupelni'?KOUPLENI_MODEL_NOTE:`Měřítko ${DISPLAY_SCALE_LABEL} · podle dodaného modelu`;
  updateSelection();
  if(t&&move){
-   const fov=galleryFieldOfView(host.clientWidth,host.clientHeight,'none',false,false);
+   const fov=galleryFieldOfView(host.clientWidth,host.clientHeight,false);
    if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();shell.dataset.fov=String(fov)}
    const aspect=camera.aspect,isMobile=mobile.matches,view=exhibitView(t,camera,THREE,isMobile,tables);
    flyTo(view.position.toArray(),view.target.toArray(),duration,()=>{
@@ -242,20 +272,51 @@ function focusProject(id,scroll=false,move=true,duration=900){
  if(scroll||(move&&shell.getBoundingClientRect().top < -host.clientHeight*.17)){
    shell.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
  }
- document.querySelector('.project-picker').open=false;say(`Vitrína ${i+1} z ${projects.length}: ${p.name}. Tahem do stran můžete vitrínu obejít.`);
+ document.querySelector('.project-picker').open=false;say(`Model ${i+1} z ${projects.length}: ${p.name}. Tahem do stran můžete model obejít.`);
 }
-function updateSelection(){syncMapLighting();$('walkPad').hidden=!entered||!walking||mapMode||!!seatMode||chessMode;$('orbitToolbar').hidden=mobile.matches||!entered||walking||mapMode||!!seatMode||chessMode||selected<0;$('projectPager').hidden=!entered||selected<0||mapMode||chessMode||!!seatMode;$('walkToggle').hidden=walking&&selected<0;$('pagerName').textContent=selected>=0?projects[selected]?.name:'Vybrat projekt';$('pagerDetail').disabled=selected<0;$('pagerScale').textContent='Fotografie a detail ↗';shell.dataset.mode=chessMode?'chess':mapMode?'map':seatMode?'seated':walking?'walk':selected>=0?'orbit':'entry';shell.dataset.selectedProject=selected>=0?(projects[selected]?.id||''):'';
- $('walkHelp').textContent=walking&&selected<0?(mobile.matches?'Projděte si galerii. Šipkami se pohybujte, tahem do stran se rozhlížejte. Klepnutím vyberte stavbu.':'Projděte si galerii. Šipky nebo WASD pro chůzi · podržte Shift pro běh · tažením se rozhlédnete.'):
+function setDetailView(instant=false){
+ const table=tables[selected], id=projects[selected]?.id;
+ if(!table || !detailLabel(id) || walking || mapMode || seatMode)return;
+ if(detailProject===id){focusProject(id,false,true,instant?0:560);return}
+ detailProject=id;
+ activeNote=null;
+ canonicalOrbitView=null;
+ prioritizeModel(id,{retry:true});
+ const capture=()=>modelDetailView(THREE,table,camera);
+ const view=capture(), aspect=camera.aspect, fov=camera.fov;
+ flyTo(view.position.toArray(),view.target.toArray(),instant?0:620,()=>{
+   canonicalOrbitView={table,position:camera.position.clone(),target:cameraTarget.clone()};
+ },()=>camera.aspect!==aspect||camera.fov!==fov?capture():null);
+ updateSelection();
+ say(detailLabel(id)+'. Tažením můžete detail obejít.');
+}
+function updateSelection(){syncMapLighting();$('walkPad').hidden=!entered||!walking||mapMode||!!seatMode;$('orbitToolbar').hidden=mobile.matches||!entered||walking||mapMode||!!seatMode||selected<0;$('projectPager').hidden=!entered||selected<0||mapMode||!!seatMode;$('walkToggle').hidden=walking&&selected<0;$('pagerName').textContent=selected>=0?projects[selected]?.name:'Vybrat projekt';$('pagerDetail').disabled=selected<0;$('pagerScale').textContent='Fotografie projektu';shell.dataset.mode=mapMode?'map':seatMode?'seated':walking?'walk':selected>=0?'orbit':'entry';shell.dataset.selectedProject=selected>=0?(projects[selected]?.id||''):'';
+ const orbiting=shell.dataset.mode==='orbit', id=projects[selected]?.id;
+ if(!orbiting)detailProject=null;
+ const closeUp=Boolean(orbiting && id===detailProject);
+ shell.dataset.framing=closeUp?'detail':'whole';
+ const detailButton=$('modelDetailView');
+ detailButton.hidden=!orbiting;
+ detailButton.setAttribute('aria-pressed',String(closeUp));
+ $('detailAction').textContent=closeUp?'Celý model':'Detail 3D';
+ $('detailSubject').textContent=detailLabel(id)||'';
+ roomAtmosphere?.focusModelShadows?.(orbiting ? tables[selected] : null);
+ syncProjectLinks();
+ $('walkHelp').textContent=walking&&selected<0?(mobile.matches?'Projděte si dílnu. Šipkami se pohybujte, tahem do stran se rozhlížejte. Klepnutím vyberte stavbu.':'Projděte si dílnu. Šipky nebo WASD pro chůzi · podržte Shift pro běh · tažením se rozhlédnete.'):
  mobile.matches?(seatMode?'Tahem do stran se rozhlédněte. Svisle posouváte stránku.':walking?'Šipkou uděláte krok. Tahem do stran se rozhlédnete.':'Svisle posouváte stránku · do stran otáčíte model · dvěma prsty přibližujete.'):(seatMode?'Tažením nebo šipkami se rozhlédněte · tlačítkem Vstát pokračujete':walking?'Šipky / WASD pro chůzi · Shift pro běh · tažením se rozhlédnete.':selected>=0&&!mapMode&&!seatMode?'Tažením otáčejte model. Šipky ← → otáčejí, + / − přibližují.':'Klikněte na projekt a prohlédněte si model.');
- if($('navigationMode'))$('navigationMode').textContent=chessMode?'Šachy':mapMode?'Mapa projektů':seatMode?'Pohled z lavičky':walking?'Chůze galerií':selected>=0?'Obcházení vitríny':'Vstup do galerie';
- $('tourPosition').textContent=selected<0?'PŘEHLED SÁLU':`STŮL ${selected+1} / ${projects.length}`;
+ if($('navigationMode'))$('navigationMode').textContent=mapMode?'Mapa projektů':seatMode?'Pohled z lavičky':walking?'Chůze dílnou':selected>=0?'Obcházení modelu':'Vstup do dílny';
+ $('tourPosition').textContent=selected<0?'PŘEHLED DÍLNY':`STŮL ${selected+1} / ${projects.length}`;
  document.querySelectorAll('[data-focus]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.focus===projects[selected]?.id)));
- syncSalonUI();updateHotspots();updateWallMap();scheduleRender();
+ if(camera){
+   const fov=galleryFieldOfView(host.clientWidth,host.clientHeight,walking);
+   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();shell.dataset.fov=String(fov)}
+ }
+ updateHotspots();updateWallMap();scheduleRender();
 }
-function clearFloor(x,z){return space.walkable(x,z,salonDoor>=.999)&&benches.every(b=>Math.abs(x-b.x)>(b.halfWidth||.62)+.15||Math.abs(z-b.z)>(b.halfDepth||1.40)+.15)&&sceneObstacles.every(o=>Math.abs(x-o.x)>o.halfWidth+.18||Math.abs(z-o.z)>o.halfDepth+.18)&&tables.every(t=>Math.abs(x-t.x)>((t.width||3.8)/2+.35)||Math.abs(z-t.z)>((t.depth||2.7)/2+.35))}
-function walkPosition(x,z){const b=space.navigationBounds(salonDoor>=.999);x=THREE.MathUtils.clamp(x,b[0],b[2]);z=THREE.MathUtils.clamp(z,b[1],b[3]);return clearFloor(x,z)?[x,z]:null}
+function clearFloor(x,z){return space.walkable(x,z)&&benches.every(b=>Math.abs(x-b.x)>(b.halfWidth||.62)+.15||Math.abs(z-b.z)>(b.halfDepth||1.40)+.15)&&sceneObstacles.every(o=>Math.abs(x-o.x)>o.halfWidth+.18||Math.abs(z-o.z)>o.halfDepth+.18)&&tables.every(t=>Math.abs(x-t.x)>((t.width||3.8)/2+.35)||Math.abs(z-t.z)>((t.depth||2.7)/2+.35))}
+function walkPosition(x,z){const b=space.navigationBounds();x=THREE.MathUtils.clamp(x,b[0],b[2]);z=THREE.MathUtils.clamp(z,b[1],b[3]);return clearFloor(x,z)?[x,z]:null}
 function setWalking(value,keepPosition=false){
- if(chessMode){chessMode=false;shell.classList.remove('playing-chess');$('chessPanel').hidden=true;chessSelected=null;promotionMove=null;if(chessSession)chessExhibit.setBoard(chessSession.state().board,{lastMove:chessSession.state().lastMove});}walking=value;seatMode=null;mapMode=false;activeNote=null;shell.classList.toggle('walking',value);$('walkPad').hidden=!entered||!value;$('walkToggle').setAttribute('aria-pressed',String(value));$('walkToggle').innerHTML=value?'Prohlédnout model <span>↗</span>':'Procházet sál <span>↗</span>';if(controls)controls.enabled=!value&&selected>=0;
+ walking=value;seatMode=null;mapMode=false;activeNote=null;shell.classList.toggle('walking',value);$('walkPad').hidden=!entered||!value;$('walkToggle').setAttribute('aria-pressed',String(value));$('walkToggle').innerHTML=value?'Prohlédnout model <span>↗</span>':'Procházet dílnu <span>↗</span>';if(controls)controls.enabled=!value&&selected>=0;
  clearMovementKeys();cancelAnimationFrame(movementFrame);movementFrame=0;lastMove=0;
  if(value){markEntered();$('selectedExhibit').hidden=true;let pos=keepPosition?walkPosition(camera.position.x,camera.position.z):null;const direction=cameraTarget.clone().sub(camera.position);yaw=keepPosition?Math.atan2(-direction.x,-direction.z):0;pitch=keepPosition?Math.asin(THREE.MathUtils.clamp(direction.clone().normalize().y,-.7,.7)):-.05;const x=pos?pos[0]:entryPoint()[0],z=pos?pos[1]:entryPoint()[2];flyTo([x,3.2,z],[x-Math.sin(yaw)*Math.cos(pitch)*8,3.2+Math.sin(pitch)*8,z-Math.cos(yaw)*Math.cos(pitch)*8],keepPosition?0:600);say('Pohyb: šipky nebo palcový ovladač. Rozhlížení: tažením. Klikněte na model, obraz nebo volnou podlahu.');host.focus({preventScroll:true})}
  updateSelection();
@@ -272,7 +333,7 @@ function orbitAction(action){
  const next=cameraTarget.clone().add(offset);
  flyTo(next.toArray(),cameraTarget.toArray(),reduced.matches?0:260);
 }
-function ensureMovement(){if(!movementFrame&&walking)movementFrame=requestAnimationFrame(moveLoop)}
+function ensureMovement(){if(!movementFrame&&walking){if(!shell.classList.contains('walk-guidance-used'))shell.classList.add('walk-guidance-used');movementFrame=requestAnimationFrame(moveLoop)}}
 function moveLoop(now){
  movementFrame=0;
  if(!walking||!visible||document.hidden||document.querySelector('dialog[open]')){lastMove=0;return}
@@ -285,7 +346,7 @@ function moveLoop(now){
  if(f||side){
    route=null;cancelAnimationFrame(cameraFrame);cameraFrame=0;finishFlight=null;
    const step=walkSpeed*dt/Math.max(1,Math.hypot(f,side)/stride);
-   const b=space.navigationBounds(salonDoor>=.999),pos=camera.position;
+   const b=space.navigationBounds(),pos=camera.position;
    const nx=THREE.MathUtils.clamp(pos.x+(-Math.sin(yaw)*f+Math.cos(yaw)*side)*step,b[0],b[2]);
    const nz=THREE.MathUtils.clamp(pos.z+(-Math.cos(yaw)*f-Math.sin(yaw)*side)*step,b[1],b[3]);
    if(nx!==pos.x && floorReach(pos.x,pos.z,nx,pos.z))pos.x=nx;
@@ -296,19 +357,37 @@ function moveLoop(now){
  if(keys.size||navForward||navSide||route)ensureMovement();else lastMove=0;
 }
 function floorReach(ax,az,bx,bz){const steps=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/.08));for(let i=0;i<=steps;i++){const x=ax+(bx-ax)*i/steps,z=az+(bz-az)*i/steps;if(!clearFloor(x,z))return false}return true}
-function walkTo(x,z){if(!walking)setWalking(true,true);stopFrames();const result=findPath({reach:floorReach},[camera.position.x,camera.position.z],[x,z],{cell:.25,bounds:space.navigationBounds(salonDoor>=.999),snap:.25,maxChecks:25000});route=result.points.slice(1);shell.dataset.routePoints=String(route.length);if(!route.length)return;say(result.complete?'Přecházíte na vybrané místo. Šipkou nebo tažením můžete změnit směr.':'K tomuto místu není volný průchod. Přesun k nejbližšímu volnému místu.');ensureMovement()}
+function walkTo(x,z){if(!walking)setWalking(true,true);stopFrames();const result=findPath({reach:floorReach},[camera.position.x,camera.position.z],[x,z],{cell:.25,bounds:space.navigationBounds(),snap:.25,maxChecks:25000});route=result.points.slice(1);shell.dataset.routePoints=String(route.length);if(!route.length)return;say(result.complete?'Přecházíte na vybrané místo. Šipkou nebo tažením můžete změnit směr.':'K tomuto místu není volný průchod. Přesun k nejbližšímu volnému místu.');ensureMovement()}
 function lookFromWalk(){cameraTarget.set(camera.position.x-Math.sin(yaw)*Math.cos(pitch)*8,camera.position.y+Math.sin(pitch)*8,camera.position.z-Math.cos(yaw)*Math.cos(pitch)*8);camera.lookAt(cameraTarget)}
 function startStep(key){if(!walking)setWalking(true,true);keys.add(key);ensureMovement()}
-function openCompany(id){suspendNavigation();const c=companies[id];if(!c)return;$('companyDialogBody').innerHTML=`<article class="company-profile"><span class="eyebrow">${esc(c.role)}</span><h2>${esc(c.name)}</h2><p>${esc(c.copy)}</p><a href="mailto:info@hiarch.cz">Kontaktovat skupinu ↗</a></article>`;if(!$('companyDialog').open)$('companyDialog').showModal()}
+function openCompany(id){suspendNavigation();showCompany(id)}
 function projectPageUrl(id){
  const path='projekty/'+encodeURIComponent(id)+'.html';
- if(!lightWasChosen||lighting.preset==='day')return path;
- return path+'?svetlo='+(lighting.preset==='evening'?'noc':'neon');
+ const query=new URLSearchParams();
+ if(lightWasChosen && lighting.preset!=='day')query.set('svetlo',lighting.preset==='evening'?'noc':'neon');
+ if(modelFinish==='original')query.set('material','puvodni');
+ if(detailProject===id)query.set('pohled','detail');
+ if(keyAngle)query.set('uhel',String(keyAngle));
+ return query.size?path+'?'+query:path;
 }
 function openProject(id){
  if(!projects.some(project=>project.id===id))return;
  suspendNavigation();
  location.assign(projectPageUrl(id));
+}
+function setModelFinish(value){
+ if(value!=='original' && value!=='plastic')return;
+ modelFinish=value;
+ roomAtmosphere?.setModelFinish(value);
+ if(windowLife)windowLife.mesh.visible=value==='original';
+ shell.dataset.modelFinish=value;
+ updateKeyControl();
+ shell.dataset.lightingProfile=value==='plastic'?'workshop-side-light':'original';
+ for(const button of document.querySelectorAll('button[data-model-finish]')){
+   button.setAttribute('aria-pressed',String(button.dataset.modelFinish===value));
+ }
+ syncProjectLinks();
+ scheduleRender();
 }
 function syncProjectLinks(){
  for(const card of document.querySelectorAll('[data-project-card]')){
@@ -333,22 +412,16 @@ function glowPlane(w,h,x,y,z,text,color='#dceccc'){
 function buildRoom(){
  const meta=industrialAssets.metadata;
  space=createGallerySpace(meta);layout=meta.visitorLayout || meta;
- sceneObstacles=[...(layout.planters||[]).map(p=>({...p,halfWidth:.52,halfDepth:.52})),
-   ...(layout.sideTables||[]).map(p=>({...p,halfWidth:.62,halfDepth:.64}))];
- const [px,,pz]=space.portal;
- portalBounds.set(new THREE.Vector3(px-.6,0,pz-space.doorHalf-.22),new THREE.Vector3(px+.2,5.5,pz+space.doorHalf+.22));
- const room=buildGalleryRoom({THREE,renderer,projects,makeProjectModel:(id,T)=>makeProjectModel(id,T,Math.min(renderer.capabilities.getMaxAnisotropy(),mobile.matches||limitedDevice?2:6)),labelTexture:textureText,artworks,requestRender:scheduleRender,industrialAssets});roomAtmosphere=room;scene=room.scene;benches=room.benches||[];windowLife=createWindowLife({THREE,scene,layouts:windowLayouts});tables.length=0;shell.dataset.floorReflections='room-probe';shell.dataset.floorMirrorPasses='0';shell.dataset.architectureBatches=String(scene.userData.staticArchitecture?.batches||0);shell.dataset.entranceDesign=scene.userData.entranceDesign||'';shell.dataset.modelWindows=String(room.tables.find(t=>t.featured)?.model?.userData.windowCount||0);tables.push(...room.tables);const planters=(layout.planters||[]).map((p,i)=>[p.x,p.z,i===0?6.4:5.2]);for(const table of tables){table.planters=planters;table.neighbours=tables;table.orbitBounds=space.orbitBounds;table.focusViews=layout.focusViews?.[table.group.userData.projectId];addLifeTable(table)}shell.dataset.modelSizing=DISPLAY_SCALE_LABEL;shell.dataset.hallAuthoring='Blender';shell.dataset.hallPhysicalMetres=space.width+' × '+space.depth;shell.dataset.modelPlacement=JSON.stringify(tables.map(t=>({id:t.group.userData.projectId,...t.model.userData.displayPlacement})));shell.dataset.koupelniBatches=JSON.stringify(tables.find(t=>t.featured)?.model.userData.staticBatches || {});syncLifeButton();pickables.push(...room.pickables);doors=room.doors;doors.forEach(d=>d.userData.closedX=d.position.x);installModel=room.replaceModel;loadPlinthContact=room.loadPlinthContact;lightRig=room.setLighting;wallMap=addWallMap({THREE,scene,geo:czGeo,projects,pickables,labelTexture:textureText});const mapLight=galleryMapLight=new THREE.PointLight(0xf4f4dd,5,7,2);const atlas=layout.atlasCenter||layout.atlasPosition||[-space.width+.40,3.3,14.65*space.stretch];wallMap.group.position.fromArray(atlas);wallMap.group.rotation.y=Math.PI/2;wallMap.group.scale.setScalar(.74);wallMap.lookFrom=layout.atlasCamera;wallMap.lookAt=atlas;wallMap.group.updateMatrixWorld(true);mapLight.position.set(atlas[0]+.9,atlas[1]+1.8,atlas[2]);scene.add(mapLight);lounge=null;// All opaque room contents can be skipped behind the salon wall.
- galleryRoot=new THREE.Group();
- galleryRoot.name='Main gallery';
- for(const object of [...scene.children])if(object.isMesh||object.isGroup||object.isLine)galleryRoot.add(object);
- scene.add(galleryRoot);
+ sceneObstacles=(layout.sideTables||[]).map(p=>({...p,halfWidth:.62,halfDepth:.64}));
+ const room=buildGalleryRoom({THREE,renderer,projects,makeProjectModel:(id,T)=>makeProjectModel(id,T,Math.min(renderer.capabilities.getMaxAnisotropy(),mobile.matches||limitedDevice?2:6)),labelTexture:textureText,artworks,requestRender:scheduleRender,industrialAssets});roomAtmosphere=room;scene=room.scene;benches=room.benches||[];windowLife=createWindowLife({THREE,scene,layouts:windowLayouts});setModelFinish(modelFinish);tables.length=0;shell.dataset.floorReflections='room-probe';shell.dataset.floorMirrorPasses='0';shell.dataset.architectureBatches=String(scene.userData.staticArchitecture?.batches||0);shell.dataset.entranceDesign=scene.userData.entranceDesign||'';shell.dataset.modelWindows=String(room.tables.find(t=>t.featured)?.model?.userData.windowCount||0);tables.push(...room.tables);sceneObstacles.push(...workshopObstacles(tables));for(const table of tables){table.planters=[];table.neighbours=tables;table.orbitBounds=space.orbitBounds;table.focusViews=layout.focusViews?.[table.group.userData.projectId];addLifeTable(table)}shell.dataset.modelSizing=DISPLAY_SCALE_LABEL;shell.dataset.hallAuthoring='Blender';shell.dataset.hallPhysicalMetres=space.width+' × '+space.depth;shell.dataset.modelPlacement=JSON.stringify(tables.map(t=>({id:t.group.userData.projectId,...t.model.userData.displayPlacement})));shell.dataset.koupelniBatches=JSON.stringify(tables.find(t=>t.featured)?.model.userData.staticBatches || {});syncLifeButton();pickables.push(...room.pickables);doors=room.doors;doors.forEach(d=>d.userData.closedX=d.position.x);installModel=room.replaceModel;loadPlinthContact=room.loadPlinthContact;lightRig=room.setLighting;wallMap=addWallMap({THREE,scene,geo:czGeo,projects,pickables,labelTexture:textureText});const mapLight=galleryMapLight=new THREE.PointLight(0xf4f4dd,5,7,2);const atlas=layout.atlasCenter||layout.atlasPosition||[-space.width+.40,3.3,14.65*space.stretch];wallMap.group.position.fromArray(atlas);wallMap.group.rotation.y=Math.PI/2;const mapScale=.46;
+ wallMap.group.scale.setScalar(mapScale);
+ const mapView=(position)=>position.map((v,i)=>atlas[i]+(v-atlas[i])*mapScale/.74);
+ wallMap.lookFrom=mapView(layout.atlasCamera);wallMap.mobileLookFrom=mapView(layout.atlasCameraMobile);wallMap.lookAt=atlas;wallMap.group.updateMatrixWorld(true);mapLight.position.set(atlas[0]+.9,atlas[1]+1.8,atlas[2]);scene.add(mapLight);
  pickables.push(wallMap.group);
- chessSalon=addIndustrialSalon({THREE,scene,pickables,industrialAssets,artworks,labelTexture:textureText,requestRender:scheduleRender});
- chessSalon.setInteriorVisible(false);
  updatePickRoots();
  shell.dataset.aquarium='removed';shell.dataset.lifeCars='0';shell.dataset.lifePedestrians='0';shell.dataset.darts='removed';applyLighting();
  // From outside the entrance the far side of the park dome is up to 269 world units away.
- camera=new THREE.PerspectiveCamera(mobile.matches?84:52,1,.035,280);camera.position.set(mobile.matches?0:1.85,3.65,space.depth+(mobile.matches?11.4:13.0)*space.stretch);cameraTarget.set(0,mobile.matches?3.4:3.1,space.depth-.5);camera.lookAt(cameraTarget);doorPose();
+ camera=new THREE.PerspectiveCamera(mobile.matches?84:52,1,.035,280);camera.position.set(mobile.matches?0:.35,3.15,space.depth+(mobile.matches?4.15:3.9));cameraTarget.set(-.32,2.92,space.depth-4.0);camera.lookAt(cameraTarget);doorPose();
  controls=new OrbitControls(camera,renderer.domElement);syncTouchPolicy();controls.enabled=false;controls.enableDamping=false;controls.enablePan=false;controls.minPolarAngle=0;controls.maxPolarAngle=Math.PI;controls.rotateSpeed=.65;controls.zoomSpeed=.8;controls.target.copy(cameraTarget);controls.update();controls.addEventListener('change',()=>{
    cameraTarget.copy(controls.target);
    if(controls.enabled&&selected>=0){
@@ -360,51 +433,72 @@ function buildRoom(){
    scheduleRender();
  });controls.addEventListener('start',()=>{touchRadius=0;cancelAnimationFrame(cameraFrame);cameraFrame=0});
 }
-function prepareChessTable(){
- if(chessExhibit)return;
- chessExhibit=createChessExhibit({THREE,scene,pickables,requestRender:scheduleRender,position:chessSalon.entrance.insideLookAt.map((v,i)=>i===1?0:v)});
- // Legacy game geometry uses metres; match the Blender hall's two units/metre.
- const chessCenter=chessExhibit.group.position.clone();
- chessExhibit.group.scale.setScalar(2);
- for(const key of ['lookAt','lookFrom','mobileLookFrom']){const point=new THREE.Vector3(...chessExhibit[key]);point.sub(chessCenter).multiplyScalar(2).add(chessCenter);chessExhibit[key]=point.toArray()}
- for(const obstacle of chessExhibit.obstacles){obstacle.x=chessCenter.x+(obstacle.x-chessCenter.x)*2;obstacle.z=chessCenter.z+(obstacle.z-chessCenter.z)*2;obstacle.halfWidth*=2;obstacle.halfDepth*=2}
- // Only the chess table uses Three's area-light lookup textures.
- const areaLights=[];
- chessExhibit.group.traverse(object=>{if(object.isRectAreaLight){object.visible=false;areaLights.push(object)}});
- import('./assets/vendor/RectAreaLightUniformsLib.js').then(({RectAreaLightUniformsLib})=>{
-   RectAreaLightUniformsLib.init();
-   for(const light of areaLights)light.visible=true;
-   scheduleRender();
- }).catch(()=>{ /* The salon also has baked lighting and other fixtures. */ });
- chessExhibit.group.updateMatrixWorld(true);
- chessExhibit.setLighting(lighting);
- chessExhibit.group.visible=salonVisible;
- sceneObstacles.push(...chessExhibit.obstacles);
- updatePickRoots();
-}
 function updateHotspots(){
- const layer=$('hotspotLayer');if(!layer||!camera)return;const show=entered&&!walking&&!mapMode&&!chessMode&&tables[selected]?.featured;layer.hidden=!show;if(!show){$('annotationCard').hidden=true;return}
+ const layer=$('hotspotLayer');if(!layer||!camera)return;const show=entered&&!walking&&!mapMode&&tables[selected]?.featured;layer.hidden=!show;if(!show){$('annotationCard').hidden=true;return}
  if(!layer.children.length)layer.innerHTML='<button class="info-dock-button" data-note="facade" aria-label="Architektura"><span>Architektura</span><i>+</i></button><button class="info-dock-button" data-note="conversion" aria-label="O stavbě"><span>O stavbě</span><i>+</i></button>';
  const card=$('annotationCard');card.hidden=!activeNote;if(activeNote){card.style.left=mobile.matches?'5vw':'3.5vw';card.style.top='auto';card.style.bottom=mobile.matches?'225px':'160px'}
 }
 function syncMapLighting(){if(galleryMapLight)galleryMapLight.intensity=lighting.preset==='day'||mapMode?5:.3;if(!wallMap)return;wallMap.group.traverse(o=>{for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m?.isMeshBasicMaterial&&!m?.isLineBasicMaterial)continue;if(!mapColors.has(m))mapColors.set(m,m.color.clone());m.color.copy(mapColors.get(m)).multiplyScalar(lighting.preset==='day'||mapMode?1:.27)}})}
-function applyLighting(){if(!lightRig)return;lightRig(lighting);chessSalon?.setLighting(lighting);lounge?.setLighting(lighting);chessExhibit?.setLighting(lighting);windowLife?.setLighting(lighting);shell.dataset.litExhibits=String(scene.userData.fixedExhibitLights?.length||0);shell.dataset.neonModels=String(scene.userData.allExhibitLighting?.count||0);shell.dataset.fixturePositions=JSON.stringify(scene.userData.fixedExhibitLights||[]);shell.dataset.exhibitLightStrength=String(scene.userData.allExhibitLighting?.strength||0);shell.dataset.roomFinish=scene.userData.roomFinish||'';syncMapLighting();renderer.toneMappingExposure=lighting.preset==='day'?1.05:lighting.preset==='neon'?.84:.89;shell.dataset.lightingProfile='blender-cycles-and-eight-fixtures-v28';shell.dataset.lighting=lighting.preset;shell.dataset.ledColor=lighting.color;$('lightingValue').textContent=Math.round(lighting.intensity*100)+' %';document.querySelectorAll('.light-presets button[data-light-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lightPreset===lighting.preset)));document.querySelectorAll('.led-colors button[data-led-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ledColor===lighting.color)));scheduleRender()}
-function showWallMap(){if(camera&&space.insideSalon(camera.position.x,camera.position.z)||salonTransit){leaveSalon(showWallMap);return}setSalonStage('none');seatMode=null;if(mapMode){focusProject(lastProject);return}setWalking(false);mapMode=true;activeNote=null;selected=-1;$('selectedExhibit').hidden=true;markEntered();$('walkToggle').innerHTML='Ke vitríně <span>↗</span>';updateSelection();$('wallMapButton').setAttribute('aria-pressed','true');if(wallMap)flyTo(mobile.matches?layout.atlasCameraMobile:wallMap.lookFrom,wallMap.lookAt,850);say('Vyberte projekt na nástěnné mapě. Přesunete se přímo k jeho vitríně.')}
+function applyLighting(){if(!lightRig)return;lightRig(lighting);$('viewLamps').hidden=lighting.preset==='day';$('accentLabel').textContent=lighting.preset==='neon'?'Síla neonu':'Síla podsvícení';updateKeyControl();windowLife?.setLighting(lighting);shell.dataset.litExhibits=String(scene.userData.fixedExhibitLights?.filter(l=>l.intensity>0).length||0);shell.dataset.neonModels=String(scene.userData.allExhibitLighting?.count||0);shell.dataset.fixturePositions=JSON.stringify(scene.userData.fixedExhibitLights||[]);shell.dataset.exhibitLightStrength=String(scene.userData.allExhibitLighting?.strength||0);shell.dataset.roomFinish=scene.userData.roomFinish||'';syncMapLighting();renderer.toneMappingExposure=lighting.preset==='day'?1.05:lighting.preset==='neon'?.84:.89;shell.dataset.lightingProfile=roomAtmosphere?.modelFinish==='plastic'?'workshop-side-light':'original';shell.dataset.lighting=lighting.preset;shell.dataset.ledColor=lighting.color;$('lightingValue').textContent=Math.round(lighting.intensity*100)+' %';document.querySelectorAll('.light-presets button[data-light-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lightPreset===lighting.preset)));document.querySelectorAll('.led-colors button[data-led-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ledColor===lighting.color)));scheduleRender()}
+let mapBookmark=null;
+function leaveWallMap(){
+ const view=mapBookmark;
+ mapMode=false;mapBookmark=null;
+ if(!view){setWalking(true);return}
+ if(view.seat){
+   seatMode=view.seat;walking=false;selected=-1;
+   updateSelection();$('walkToggle').innerHTML='Vstát a projít dílnu <span>↗</span>';
+ }else if(view.project&&!view.walk){
+   focusProject(view.project,false,false);detailProject=view.detail;updateSelection();
+ }else{
+   selected=-1;walking=true;shell.classList.add('walking');$('walkToggle').setAttribute('aria-pressed','true');updateSelection();
+ }
+ flyTo(view.eye,view.aim,reduced.matches?0:620,()=>host.focus({preventScroll:true}));
+}
+function showWallMap(){
+ if(!galleryReady||!wallMap)return;
+ if(mapMode){leaveWallMap();return}
+ mapBookmark={seat:seatMode,project:projects[selected]?.id,detail:detailProject,walk:walking,eye:camera.position.toArray(),aim:cameraTarget.toArray()};
+ setWalking(false);mapMode=true;activeNote=null;selected=-1;
+ $('selectedExhibit').hidden=true;markEntered();updateSelection();
+ $('walkToggle').innerHTML='Zavřít mapu <span>↩</span>';
+ flyTo(mobile.matches?wallMap.mobileLookFrom:wallMap.lookFrom,wallMap.lookAt,850);
+ say('Vyberte na mapě stavbu. Zavřením mapy se vrátíte na své místo.');
+}
+const pinPosition=new THREE.Vector3();
+const lastMapProjection=new THREE.Matrix4();
+let mapPins=null,mapWidth=0,mapHeight=0;
 function updateWallMap(){
- const layer=$('wallMapLayer');if(!layer||!camera||!wallMap)return;layer.hidden=!mapMode;$('wallMapButton').setAttribute('aria-pressed',String(mapMode));if(!mapMode)return;
- if(!layer.children.length)layer.innerHTML='<h2>Mapa projektů</h2>'+projects.map(p=>`<button class="map-project-hit" data-focus="${esc(p.id)}" aria-label="Přejít k vitríně ${esc(p.name)}"><b>${esc(p.name)}</b><small>${esc(p.city)}</small><i>↗</i></button>`).join('');
- const v=new THREE.Vector3();for(const pin of wallMap.pins){pin.object.getWorldPosition(v);v.project(camera);const b=layer.querySelector(`[data-focus="${pin.id}"]`);if(!b)continue;b.style.left=`${(v.x+1)*host.clientWidth/2}px`;b.style.top=`${(1-v.y)*host.clientHeight/2}px`;b.hidden=!mobile.matches&&(v.z>1||Math.abs(v.x)>1.05||Math.abs(v.y)>1.05)}
+ const layer=$('wallMapLayer');
+ if(!layer||!camera||!wallMap)return;
+ if(layer.hidden===mapMode)layer.hidden=!mapMode;
+ const button=$('wallMapButton');
+ if(button.getAttribute('aria-pressed')!==String(mapMode))button.setAttribute('aria-pressed',String(mapMode));
+ if(!mapMode)return;
+ if(!mapPins){
+   layer.innerHTML='<h2>Mapa projektů</h2>'+projects.map(p=>`<button class="map-project-hit" data-focus="${esc(p.id)}" aria-label="Přejít k modelu ${esc(p.name)}"><b>${esc(p.name)}</b><small>${esc(p.city)}</small><i>↗</i></button>`).join('');
+   mapPins=wallMap.pins.map(pin=>({point:pin.object.getWorldPosition(new THREE.Vector3()),button:layer.querySelector(`[data-focus="${pin.id}"]`)}));
+ }
+ const width=host.clientWidth,height=host.clientHeight;
+ if(width===mapWidth&&height===mapHeight&&lastMapProjection.equals(viewProjection))return;
+ mapWidth=width;mapHeight=height;lastMapProjection.copy(viewProjection);
+ for(const pin of mapPins){
+   pinPosition.copy(pin.point).project(camera);
+   pin.button.style.left=`${(pinPosition.x+1)*width/2}px`;
+   pin.button.style.top=`${(1-pinPosition.y)*height/2}px`;
+   pin.button.hidden=!mobile.matches&&(pinPosition.z>1||Math.abs(pinPosition.x)>1.05||Math.abs(pinPosition.y)>1.05);
+ }
 }
 function showNote(key){const n=noteContent[key];if(!n)return;activeNote=activeNote===key?null:key;$('annotationCard').innerHTML=`<button class="note-close" data-note-close aria-label="Zavřít popisek">×</button><span class="eyebrow">KOUPELNÍ 2 / DETAIL</span><h3>${esc(n.title)}</h3><p>${esc(n.copy)}</p>${key==='hiarch'?'<button data-company="hiarch" class="note-more">O ateliéru HiARCH ↗</button>':'<button class="note-more" data-open="koupelni">Fotografie projektu ↗</button>'}`;updateHotspots();shell.dataset.annotation=activeNote||''}
 
-function openArtwork(id){suspendNavigation();const art=artworks.find(a=>a.id===id);if(!art)return;$('projectDialogBody').innerHTML=`<article class="artwork-detail"><div class="artwork-image"><img src="${esc(art.image)}" alt="${esc(art.title)}"></div><div><span class="eyebrow">KOUPELNÍ 2 / VÝSTAVNÍ PANEL</span><h2>${esc(art.title)}</h2><p>${esc(art.subtitle)}</p><a href="${esc(art.source)}" target="_blank" rel="noopener">Původní projektové podklady ↗</a></div></article>`;if(!$('projectDialog').open)$('projectDialog').showModal()}
+function openArtwork(id){suspendNavigation();const art=artworks.find(a=>a.id===id);if(!art)return;$('projectDialogBody').innerHTML=`<article class="artwork-detail"><div class="artwork-image"><img src="${esc(art.image)}" alt="${esc(art.title)}"></div><div><span class="eyebrow">KOUPELNÍ 2 / PROJEKTOVÝ PANEL</span><h2>${esc(art.title)}</h2><p>${esc(art.subtitle)}</p><a href="${esc(art.source)}" target="_blank" rel="noopener">Původní projektové podklady ↗</a></div></article>`;if(!$('projectDialog').open)$('projectDialog').showModal()}
 function updatePickRoots(){
  const all=new Set(pickables);
  hitRoots=[...all].filter(object=>{
    for(let parent=object.parent;parent;parent=parent.parent)if(all.has(parent))return false;
    return true;
  });
- hoverRoots=hitRoots.filter(o=>o.userData.artworkId||o.userData.seatId||o.userData.chessPortal||o.userData.wallMap);
+ hoverRoots=hitRoots.filter(o=>o.userData.artworkId||o.userData.seatId||o.userData.wallMap);
  for(const t of tables)if(!tableBounds.has(t.group)){
    tableBounds.set(t.group,new THREE.Box3(
      new THREE.Vector3(t.x-t.width/2-.06,0,t.z-t.depth/2-.06),
@@ -424,18 +518,17 @@ function firstPick(roots,limit=Infinity){
    for(let node=root;node;node=node.parent)if(!node.visible)return false;
    const box=tableBounds.get(root);return !box||pickerRay.ray.intersectsBox(box);
  });
- return pickerRay.intersectObjects(candidates,true).find(hit=>reachableHit(hit,camera.position,salonDoor,limit,space));
+ return pickerRay.intersectObjects(candidates,true).find(hit=>reachableHit(hit,limit));
 }
 function hoverExhibit(event){
  if(!renderer||!camera||gesture||!entered||contextLost)return;
- if(chessMode){host.style.cursor='pointer';host.title='Vyberte figuru a potom cílové pole';return}
  pointPicker(event);
  const hit=firstPick(hoverRoots)?.object;
  host.style.cursor=hit?'pointer':'grab';
- host.title=hit?.userData.chessPortal?'Vstoupit do šachového salonku':hit?.userData.artworkId?'Otevřít výstavní panel':hit?.userData.seatId?'Posadit se na lavičku':'';
+ host.title=hit?.userData.artworkId?'Otevřít projektový panel':hit?.userData.seatId?'Posadit se na lavičku':'';
 }
 let hoverFrame=0;host.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse'||gesture||hoverFrame)return;hoverFrame=requestAnimationFrame(()=>{hoverFrame=0;hoverExhibit(event)})});
-function sitAtBench(id){if(camera&&space.insideSalon(camera.position.x,camera.position.z)||salonTransit){leaveSalon(()=>sitAtBench(id));return}setSalonStage('none');const bench=benches.find(b=>b.id===id);if(!bench)return;setWalking(false);selected=-1;seatMode=id;markEntered();$('selectedExhibit').hidden=true;updateSelection();$('walkToggle').innerHTML='Vstát a projít galerii <span>↗</span>';flyTo(bench.seat,bench.lookAt,800);host.focus({preventScroll:true});say('Sedíte v galerii. Tažením nebo šipkami se rozhlédněte. Tlačítkem Vstát se vrátíte k chůzi.')}
+function sitAtBench(id){const bench=benches.find(b=>b.id===id);if(!bench)return;setWalking(false);selected=-1;seatMode=id;markEntered();$('selectedExhibit').hidden=true;updateSelection();$('walkToggle').innerHTML='Vstát a projít dílnu <span>↗</span>';flyTo(bench.seat,bench.lookAt,800);host.focus({preventScroll:true});say('Sedíte v dílně. Tažením nebo šipkami se rozhlédněte. Tlačítkem Vstát se vrátíte k chůzi.')}
 function pick(event){
  if(!renderer||contextLost||completeEntry)return;if(!entered){enterGallery();return}pointPicker(event);
  const floorHit=pickerRay.ray.intersectPlane(floorPlane,floorPoint);
@@ -443,48 +536,12 @@ function pick(event){
  if(hit?.object.userData.linkedStudio && hit.uv?.x>=hit.object.userData.companyMinU){
    openCompany(hit.object.userData.linkedStudio);return;
  }
- if(hit){let o=hit.object;while(o&&!o.userData.chessSquares&&!o.userData.chessTable&&!o.userData.chessPortal&&!o.userData.wallMap&&!o.userData.annotationId&&!o.userData.companyId&&!o.userData.projectId&&!o.userData.artworkId&&!o.userData.seatId)o=o.parent;if(o?.userData.chessSquares||o?.userData.chessTable){if(!chessMode)startChess();else handleChessSquare(chessExhibit.squareFromHit(hit));return}if(chessMode)return;if(o?.userData.chessPortal){space.insideSalon(camera.position.x,camera.position.z)?leaveSalon():enterSalon();return}if(o?.userData.wallMap){if(!mapMode)showWallMap();return}if(o?.userData.artworkId){openArtwork(o.userData.artworkId);return}if(o?.userData.seatId){sitAtBench(o.userData.seatId);return}if(o?.userData.annotationId){showNote(o.userData.annotationId);return}if(o?.userData.companyId){openCompany(o.userData.companyId);return}if(o?.userData.projectId){if(!walking&&projects[selected]?.id===o.userData.projectId)openProject(o.userData.projectId);else focusProject(o.userData.projectId);return}}
- if(seatMode||chessMode||!floorHit)return;const pos=walkPosition(floorHit.x,floorHit.z);if(!pos)return;walkTo(pos[0],pos[1]);
-}
-function setSalonStage(stage){salonStage=stage;syncSalonUI()}
-function syncSalonUI(){
- const active=salonStage!=='none';shell.dataset.salonStage=salonStage;shell.dataset.salonDoor=salonDoor.toFixed(3);shell.classList.toggle('viewing-salon',active);
- const panel=$('salonPanel');if(!panel)return;panel.hidden=!active||chessMode||mapMode;
- $('salonEnter').hidden=salonStage!=='door';$('salonPlay').hidden=salonStage!=='inside';$('salonEnter').disabled=salonTransit;$('salonPlay').disabled=salonTransit;$('salonExit').disabled=salonTransit;
- $('salonStatus').textContent=salonTransit?'Procházíte dveřmi…':salonStage==='door'?'Vstup do samostatného šachového salonku.':'Projděte se, nebo usedněte k šachům.';
- if(active){$('projectPager').hidden=true;if(salonStage==='door'||salonStage==='transit')$('walkPad').hidden=true;if(!chessMode)$('navigationMode').textContent='Šachový salonek'}
- if(camera){const next=galleryFieldOfView(host.clientWidth,host.clientHeight,salonStage,chessMode,walking);if(camera.fov!==next){camera.fov=next;camera.updateProjectionMatrix();shell.dataset.fov=String(next)}}
-}
-function focusSalonDoor(){
- if(!chessSalon)return;if(space.insideSalon(camera.position.x,camera.position.z)){returnToSalon();return}
- prepareChessTable();
- $('leisureMenu').open=false;setWalking(false);selected=-1;activeNote=null;markEntered();$('selectedExhibit').hidden=true;setSalonStage('door');updateSelection();
- flyTo(chessSalon.entrance.outside,chessSalon.entrance.lookAt,850);say('Šachový salonek. Klikněte na dveře nebo na Vstoupit do salonku.');
-}
-function beginSalonWalk(){
- walking=true;clearMovementKeys();navSide=navForward=0;lastMove=0;shell.classList.add('walking');$('walkToggle').setAttribute('aria-pressed','true');
- const direction=cameraTarget.clone().sub(camera.position).normalize();yaw=Math.atan2(-direction.x,-direction.z);pitch=Math.asin(THREE.MathUtils.clamp(direction.y,-.7,.7));
- setSalonStage('inside');updateSelection();syncControls();host.focus({preventScroll:true});
-}
-function salonPassage(enter,after){
- if(!chessSalon||!camera)return;
- if(enter&&shell.getBoundingClientRect().top< -20)shell.scrollIntoView({block:'start',behavior:'instant'});
- prepareChessTable();stopFrames();setWalking(false);selected=-1;activeNote=null;markEntered();$('selectedExhibit').hidden=true;salonTransit=true;setSalonStage('transit');syncControls();
- const start=camera.position.clone(),startTarget=cameraTarget.clone(),outside=new THREE.Vector3(...space.portalPoint(-1.6,3.2)),inside=new THREE.Vector3(...space.portalPoint(.75,3.2)),end=enter?inside:outside;
- const target=new THREE.Vector3(...(enter?chessSalon.entrance.insideLookAt:space.hallPoint(0,2.5,-8))),doorStart=salonDoor;
- const points=enter?[start,outside,new THREE.Vector3(...space.portalPoint(0,3.1)),inside]:[start,new THREE.Vector3(...space.portalPoint(1.15,2.9)),new THREE.Vector3(...space.portalPoint(0,3.2)),outside];
- const curve=new THREE.CatmullRomCurve3(points,false,'centripetal');let done=false,began=null;
- const apply=t=>{if(done)return;salonDoor=doorStart+(1-doorStart)*clockEase(Math.min(1,t/.42));chessSalon.setDoorOpen(salonDoor,false);const move=clockEase(Math.max(0,(t-.14)/.86));camera.position.copy(curve.getPoint(move));cameraTarget.lerpVectors(startTarget,target,clockEase(t));camera.lookAt(cameraTarget);shell.dataset.salonDoor=salonDoor.toFixed(3);render();if(t===1){done=true;salonTransit=false;salonDoor=1;chessSalon.setDoorOpen(1);camera.position.copy(end);cameraTarget.copy(target);camera.lookAt(cameraTarget);renderer.shadowMap.needsUpdate=true;if(enter){beginSalonWalk();say('Šachový salonek. Můžete se projít nebo usednout ke stolu.')}else{setSalonStage('none');updateSelection();syncControls();after?.()}}};
- if(reduced.matches){apply(1);return}
- finishFlight=()=>apply(1);const step=now=>{if(began===null)began=now;const t=Math.min(1,(now-began)/1650);if(t<1){apply(t);cameraFrame=requestAnimationFrame(step)}else{cameraFrame=0;finishFlight=null;apply(1)}};cameraFrame=requestAnimationFrame(step);
-}
-function enterSalon(){salonPassage(true)}
-function leaveSalon(after){salonPassage(false,typeof after==='function'?after:()=>focusProject(lastProject))}
-function returnToSalon(){
- if(!chessSalon)return;setWalking(false);selected=-1;setSalonStage('inside');flyTo(space.portalPoint(.75,3.2),chessSalon.entrance.insideLookAt,650,beginSalonWalk);say('Jste zpět v šachovém salonku.');
+ if(hit){let o=hit.object;while(o&&!o.userData.wallMap&&!o.userData.annotationId&&!o.userData.companyId&&!o.userData.projectId&&!o.userData.artworkId&&!o.userData.seatId)o=o.parent;if(o?.userData.wallMap){if(!mapMode)showWallMap();return}if(o?.userData.artworkId){openArtwork(o.userData.artworkId);return}if(o?.userData.seatId){sitAtBench(o.userData.seatId);return}if(o?.userData.annotationId){showNote(o.userData.annotationId);return}if(o?.userData.companyId){openCompany(o.userData.companyId);return}if(o?.userData.projectId){if(!walking&&projects[selected]?.id===o.userData.projectId)openProject(o.userData.projectId);else focusProject(o.userData.projectId);return}}
+ if(seatMode||!floorHit)return;const pos=walkPosition(floorHit.x,floorHit.z);if(!pos)return;walkTo(pos[0],pos[1]);
 }
 function hasVisibleWindows(){
- if(!entered||mapMode||seatMode||chessMode||salonStage!=='none')return false;
+ if(!windowLife?.mesh.visible)return false;
+ if(!entered||mapMode||seatMode)return false;
  for(const table of tables){
    if(table.model.userData.loading)continue;
    windowBounds.center.set(table.centerX,table.targetY,table.centerZ);
@@ -506,52 +563,10 @@ function addLifeTable(table){
  const windows=windowLife?.stats();if(windows){shell.dataset.lifeWindows=String(windows.windows);shell.dataset.lifeProjects=JSON.stringify(windows.projects)}
 }
 function syncLifeButton(){const b=$('lifeMotion');if(b){b.textContent=lifePlay?'Pozastavit drobné animace':'Spustit drobné animace';b.setAttribute('aria-pressed',String(lifePlay))}shell.dataset.lifeMotion=String(lifePlay)}
-const chessNames={p:'pěšec',n:'jezdec',b:'střelec',r:'věž',q:'dáma',k:'král'};
-function buildChessGrid(){
- if($('chessGrid').children.length)return;
- for(let rank=8;rank>=1;rank--){const row=document.createElement('div');row.setAttribute('role','row');for(let file=0;file<8;file++){const square=String.fromCharCode(97+file)+rank,button=document.createElement('button');button.type='button';button.dataset.chessSquare=square;button.setAttribute('role','gridcell');button.setAttribute('aria-label',square);button.tabIndex=square===chessFocus?0:-1;row.append(button)}$('chessGrid').append(row)}
-}
-function updateChess(state=chessSession?.state()){
- if(!state)return;buildChessGrid();const legal=chessSelected?chessSession.legalMoves(chessSelected):[];
- chessExhibit.setBoard(state.board,{selected:chessSelected||(chessKeyboard?chessFocus:null),legal,lastMove:state.lastMove});
- if(chessFen!==state.fen){chessFen=state.fen;renderer.shadowMap.needsUpdate=true;}
- $('chessStatus').textContent=promotionMove?'Vyberte figuru pro proměnu pěšce.':state.status;
- $('chessSelection').textContent=chessSelected?`${chessSelected.toUpperCase()} · vyberte zvýrazněné cílové pole.`:'Vyberte svou figuru, potom cílové pole.';
- $('chessHistory').textContent=state.history.length?state.history.slice(-6).join('  ·  '):'Začínáte bílými figurami.';
- $('chessUndo').disabled=!state.history.length;$('chessPromotion').hidden=!promotionMove;
- $('chessPanel').querySelectorAll('button[data-chess-level]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.chessLevel===state.level)));
- const bySquare=new Map(state.board.map(piece=>[piece.square,piece]));
- for(const cell of $('chessGrid').querySelectorAll('[data-chess-square]')){const square=cell.dataset.chessSquare,piece=bySquare.get(square);cell.setAttribute('aria-label',`${square}, ${piece?(piece.type==='q'?(piece.color==='w'?'bílá ':'černá '):(piece.type==='r'?(piece.color==='w'?'bílá ':'černá '):(piece.color==='w'?'bílý ':'černý ')))+chessNames[piece.type]:'prázdné pole'}`);cell.setAttribute('aria-selected',String(square===chessSelected));cell.setAttribute('aria-disabled',String(state.thinking||state.gameOver));cell.tabIndex=square===chessFocus?0:-1;}
- shell.dataset.chessFen=state.fen;shell.dataset.chessMoves=String(state.history.length);shell.dataset.chessLevel=state.level;shell.dataset.chessThinking=String(state.thinking);shell.dataset.chessOver=String(state.gameOver);scheduleRender();
-}
-async function ensureChess(){
- if(chessSession)return chessSession;if(chessLoading)return chessLoading;
- $('chessStatus').textContent='Připravuji šachovnici…';
- chessLoading=import('./museum-chess-engine-v15.js?v=15.0').then(({createChessSession})=>{chessSession=createChessSession({onChange:state=>updateChess(state)});chessSession.setDifficulty(chessLevel);updateChess();return chessSession}).catch(error=>{$('chessStatus').textContent='Šachy se nepodařilo načíst. Zkuste novou partii.';chessLoading=null;return null});return chessLoading;
-}
-function startChess(){
- if(!chessExhibit)return;if(!space.insideSalon(camera.position.x,camera.position.z)){focusSalonDoor();return}setSalonStage('inside');$('leisureMenu').open=false;setWalking(false);selected=-1;mapMode=false;seatMode=null;activeNote=null;chessMode=true;markEntered();$('selectedExhibit').hidden=true;$('chessPanel').hidden=false;shell.classList.add('playing-chess');updateSelection();flyTo(mobile.matches?chessExhibit.mobileLookFrom:chessExhibit.lookFrom,chessExhibit.lookAt,850);ensureChess().then(game=>{if(chessMode&&game)updateChess()});say('Šachy proti počítači. Vyberte obtížnost, potom svou figuru a cílové pole.');
-}
-function handleChessSquare(square,keyboard=false){
- if(!chessSession||!chessMode)return;chessKeyboard=keyboard;const state=chessSession.state();if(state.thinking||state.gameOver||state.turn!=='w')return;
- if(!square){chessSelected=null;promotionMove=null;updateChess();return}chessFocus=square;
- if(chessSelected){const options=chessSession.legalMoves(chessSelected).filter(move=>move.to===square);if(options.length){if(options.some(move=>move.promotion)){promotionMove={from:chessSelected,to:square};updateChess();return}const from=chessSelected;chessSelected=null;promotionMove=null;chessSession.move(from,square);return}}
- const piece=state.board.find(p=>p.square===square);chessSelected=piece?.color==='w'&&chessSelected!==square?square:null;promotionMove=null;updateChess();
-}
-document.addEventListener('click',event=>{
- const level=event.target.closest('#chessPanel button[data-chess-level]');if(level){chessLevel=level.dataset.chessLevel;chessSelected=null;promotionMove=null;if(chessSession)chessSession.setDifficulty(chessLevel);else ensureChess();return}
- const promote=event.target.closest('[data-chess-promotion]');if(promote&&promotionMove){const move=promotionMove;promotionMove=null;chessSelected=null;chessSession.move(move.from,move.to,promote.dataset.chessPromotion);return}
- const cell=event.target.closest('[data-chess-square]');if(cell)handleChessSquare(cell.dataset.chessSquare,true);
-});
-$('chessGrid').addEventListener('keydown',event=>{const cell=event.target.closest('[data-chess-square]');if(!cell)return;const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[event.key];if(!delta)return;event.preventDefault();chessKeyboard=true;const file=THREE.MathUtils.clamp(cell.dataset.chessSquare.charCodeAt(0)-97+delta[0],0,7),rank=THREE.MathUtils.clamp(Number(cell.dataset.chessSquare[1])+delta[1],1,8);chessFocus=String.fromCharCode(97+file)+rank;updateChess();$('chessGrid').querySelector(`[data-chess-square="${chessFocus}"]`).focus({preventScroll:true});});
-$('chessNew').addEventListener('click',async()=>{const game=await ensureChess();chessSelected=null;promotionMove=null;game?.reset(chessLevel)});
-$('chessUndo').addEventListener('click',()=>{chessSelected=null;promotionMove=null;chessSession?.undoTurn()});
-$('chessExit').addEventListener('click',returnToSalon);
-
 function updateModelProgress(state){
  if(!galleryReady)loadProgress('models',state.loadedIds.length/7);
  const missing=Object.keys(state.errors).length;modelStatusSuffix=missing?` ${missing} ze 7 modelů se nepodařilo načíst. Fotografie jsou v detailu projektu.`:'';
- status.textContent=statusMessage+modelStatusSuffix;
+ if(status.textContent!==statusMessage+modelStatusSuffix)status.textContent=statusMessage+modelStatusSuffix;
  shell.dataset.detailedModels=['koupelni',...state.fullIds].join(',');
  shell.dataset.loadedModels=state.loadedIds.join(',');shell.dataset.previewModels=state.previewIds.join(',');
  shell.dataset.modelPayloadBytes=String(state.payloadBytes);shell.dataset.modelErrors=Object.keys(state.errors).join(',');
@@ -590,7 +605,7 @@ function unlockEntrance(){
  host.removeAttribute('aria-hidden');
  host.setAttribute('aria-disabled','false');
  for(const button of document.querySelectorAll('.card-actions [data-focus]'))button.disabled=false;
- say('Výstavní sál je připravený.');
+ say('Dílna je připravená.');
 }
 async function init(){
  try{const response=await fetch('assets/v29/projects.json');if(!response.ok)throw Error();const data=await response.json();projects=data.projects||[];if(!projects.length)throw Error();lastProject=projects[0].id;}catch{setFallback();say('Projektové podklady se nepodařilo načíst. Obnovte stránku.');return}
@@ -602,6 +617,7 @@ async function init(){
  else if(linkedProject)lighting.preset='day';
  try{
    renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
+   if(!limitedDevice)modelLens=createWorkshopLens(THREE,renderer);
    loadProgress('sources',.3);
    shell.dataset.modelLoadStartMs=performance.now().toFixed(1);
    await Promise.all([
@@ -612,7 +628,7 @@ async function init(){
      loadIndustrialAssets({THREE,mobile:mobile.matches||limitedDevice,onHallProgress:event=>{
        if(event.total>0)loadProgress('hall',.9*event.loaded/event.total);
      }}).then(assets=>{industrialAssets=assets;loadProgress('hall',1)}),
-     document.fonts.load('500 20px "Space Grotesk"','Výstavní sál · Koupelní 2').catch(()=>{}),
+     document.fonts.load('500 20px "Space Grotesk"','Modelářská dílna · Koupelní 2').catch(()=>{}),
      fetch('assets/v21/window-layouts.json').then(r=>r.json()).then(d=>windowLayouts=d.layouts||{}).catch(()=>{shell.dataset.lifeError='window-layout'}),
      fetch('assets/v2/czech-detailed.geojson').then(r=>r.json()).then(g=>czGeo=g).catch(()=>{}),
      fetch('assets/v7/art/artworks.json?v=20.1').then(r=>r.json()).then(data=>{
@@ -641,7 +657,7 @@ async function init(){
    loadProgress('interior',1);
    await Promise.all(['streets','quay'].map(kind=>requestSiteWorks(kind,true)));
    loadProgress('surroundings',1);
-   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='31.0';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
+   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='37.0';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
  let lastOrientation=globalThis.screen?.orientation?.type;
  const resize=()=>{
    const w=host.clientWidth,h=host.clientHeight;
@@ -651,20 +667,20 @@ async function init(){
    const reframe=lastWidth&&(w!==lastWidth||orientation!==lastOrientation||(!isMobile&&!lastMobile));
    const table=reframe&&selected>=0&&shell.dataset.mode==='orbit'&&!cameraFrame?tables[selected]:null;
    const previousProjection=table?{
-     aspect:lastWidth/lastHeight,fov:galleryFieldOfView(lastWidth,lastHeight,'none',false,false),near:camera.near
+     aspect:lastWidth/lastHeight,fov:galleryFieldOfView(lastWidth,lastHeight,false),near:camera.near
    }:null;
    const previousMobile=lastMobile;
    lastWidth=w;lastHeight=h;lastMobile=isMobile;lastOrientation=orientation;
    const ratio=galleryPixelRatio(devicePixelRatio,w,h,isMobile,limitedDevice);
    renderer.setDrawingBufferSize(w,h,ratio);
-   camera.aspect=w/h;camera.fov=galleryFieldOfView(w,h,salonStage,chessMode,walking);
+   camera.aspect=w/h;camera.fov=galleryFieldOfView(w,h,walking);
    camera.updateProjectionMatrix();shell.dataset.fov=String(camera.fov);
    if(table){
      const start=canonicalOrbitView;
      const atStartView=start?.table===table&&camera.position.distanceToSquared(start.position)<.0025&&
        cameraTarget.distanceToSquared(start.target)<.0025;
      if(atStartView){
-       const view=exhibitView(table,camera,THREE,isMobile,tables);
+       const view=detailProject===table.group.userData.projectId?modelDetailView(THREE,table,camera):exhibitView(table,camera,THREE,isMobile,tables);
        camera.position.copy(view.position);cameraTarget.copy(view.target);
      }else{
        const direction=camera.position.clone().sub(cameraTarget),distance=direction.length();
@@ -689,9 +705,12 @@ async function init(){
  loadProgress('frame',1);
  await new Promise(requestAnimationFrame);
  unlockEntrance();
- if(linkedProject)focusProject(linkedProject.id,false,true,0);
- else if(location.hash==='#vstoupit'){
-   history.replaceState(history.state,'',location.pathname+location.search);
+ if(linkedProject){
+   focusProject(linkedProject.id,false,true,0);
+   if(query.get('pohled')==='detail')setDetailView(true);
+ }
+ else if(!location.hash || location.hash==='#vstoupit'){
+   if(location.hash)history.replaceState(history.state,'',location.pathname+location.search);
    enterGallery();
  }
  renderer.domElement.addEventListener('webglcontextlost',event=>{
@@ -702,7 +721,7 @@ async function init(){
    document.body.classList.remove('gallery-fallback');
    document.body.classList.toggle('gallery-at-entry',!entered);
    host.setAttribute('aria-disabled','false');renderer.shadowMap.needsUpdate=true;
-   updateSelection();scheduleRender();say('Výstavní sál je připravený.');
+   updateSelection();scheduleRender();say('Dílna je připravená.');
  });
  }
  catch(error){console.warn('Museum 3D unavailable; project index retained.',error);setFallback();if(linkedProject)document.querySelector('[data-project-card="'+linkedProject.id+'"]')?.scrollIntoView({block:'center'})}
@@ -716,20 +735,25 @@ function syncTouchPolicy(){
 mobile.addEventListener('change',()=>{syncTouchPolicy();if(camera)updateSelection()});
 host.addEventListener('wheel',event=>{if((mobile.matches||matchMedia('(pointer:coarse)').matches)&&!event.ctrlKey&&!event.metaKey)event.stopImmediatePropagation()},{capture:true,passive:true});
 host.addEventListener('wheel',event=>{if(!walking)return;event.preventDefault();const step=event.deltaY>0?-1:1;const pos=walkPosition(camera.position.x-Math.sin(yaw)*step,camera.position.z-Math.cos(yaw)*step);if(pos)walkTo(...pos)},{passive:false});
-$('chessButton').addEventListener('click',focusSalonDoor);$('salonEnter').addEventListener('click',enterSalon);$('salonPlay').addEventListener('click',startChess);$('salonExit').addEventListener('click',()=>leaveSalon());
 $('lifeMotion').addEventListener('click',()=>{lifeUserChoice=true;lifePlay=!lifePlay;stopAmbientMotion();lifeLast=0;syncLifeButton();scheduleRender()});
 reduced.addEventListener('change',event=>{if(!lifeUserChoice)lifePlay=!event.matches;syncLifeButton();scheduleRender()});
 $('wallMapButton').addEventListener('click',showWallMap);$('ledIntensity').addEventListener('input',event=>{lighting.intensity=Number(event.target.value)/100;applyLighting()});
 // Interface works independently of the 3D canvas.
-document.addEventListener('click',event=>{const b=event.target.closest('button');if(!b)return;if(b.dataset.lightPreset){lighting.preset=b.dataset.lightPreset;lightWasChosen=true;applyLighting();syncProjectLinks();return}if(b.dataset.ledColor){lighting.color=b.dataset.ledColor;applyLighting();return}if(b.hasAttribute('data-note-close')){activeNote=null;updateHotspots();return}if(b.dataset.note){showNote(b.dataset.note);return}if(b.dataset.company){openCompany(b.dataset.company);return}if(b.dataset.focus){focusProject(b.dataset.focus,b.hasAttribute('data-scroll'));return}if(b.dataset.open){openProject(b.dataset.open);return}if(b.hasAttribute('data-close'))b.closest('dialog')?.close()});
+document.addEventListener('click',event=>{const b=event.target.closest('button');if(!b)return;if(b.dataset.modelFinish){setModelFinish(b.dataset.modelFinish);return}if(b.dataset.lightPreset){lighting.preset=b.dataset.lightPreset;lightWasChosen=true;applyLighting();syncProjectLinks();return}if(b.dataset.ledColor){lighting.color=b.dataset.ledColor;applyLighting();return}if(b.hasAttribute('data-note-close')){activeNote=null;updateHotspots();return}if(b.dataset.note){showNote(b.dataset.note);return}if(b.dataset.company){openCompany(b.dataset.company);return}if(b.dataset.focus){focusProject(b.dataset.focus,b.hasAttribute('data-scroll'));return}if(b.dataset.open){openProject(b.dataset.open);return}if(b.hasAttribute('data-close'))b.closest('dialog')?.close()});
 host.addEventListener('keydown',event=>{
  if(!entered&&(event.key==='Enter'||event.key===' ')){event.preventDefault();enterGallery();return}
-});$('overviewButton').addEventListener('click',overview);$('walkToggle').addEventListener('click',()=>{if(seatMode){const b=benches.find(b=>b.id===seatMode);seatMode=null;setWalking(true);if(b)flyTo(b.approach,[0,1.9,3.5],650);return}if(mapMode){focusProject(lastProject);return}if(walking)focusProject(lastProject);else setWalking(true,true)});$('nextExhibit').addEventListener('click',()=>focusProject(projects[(selected+1+projects.length)%projects.length]?.id));$('previousExhibit').addEventListener('click',()=>focusProject(projects[selected<0?projects.length-1:(selected-1+projects.length)%projects.length]?.id));$('openProject').addEventListener('click',()=>{if(selected>=0)openProject(projects[selected].id)});
+});$('overviewButton').addEventListener('click',overview);$('walkToggle').addEventListener('click',()=>{if(seatMode){const b=benches.find(b=>b.id===seatMode);seatMode=null;setWalking(true);if(b)flyTo(b.approach,[0,1.9,3.5],650);return}if(mapMode){leaveWallMap();return}if(walking)focusProject(lastProject);else {selected=-1;setWalking(true,true)}});$('nextExhibit').addEventListener('click',()=>focusProject(projects[(selected+1+projects.length)%projects.length]?.id));$('previousExhibit').addEventListener('click',()=>focusProject(projects[selected<0?projects.length-1:(selected-1+projects.length)%projects.length]?.id));$('openProject').addEventListener('click',()=>{if(selected>=0)openProject(projects[selected].id)});
+$('viewLamps').addEventListener('click',visitLamps);
+$('keyAngle').addEventListener('input',event=>{
+ keyAngle=event.target.valueAsNumber;
+ updateKeyControl();syncProjectLinks();
+});
+$('modelDetailView').addEventListener('click',()=>setDetailView());
 $('orbitToolbar').addEventListener('click',event=>{const action=event.target.closest('button[data-orbit]')?.dataset.orbit;if(action)orbitAction(action)});
 for(const dialog of document.querySelectorAll('dialog')){dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});dialog.addEventListener('close',scheduleRender)}
 // FD Prohlidka bindings: W/S forward/back, A/D strafe, left/right arrows turn.
 const keyMap={w:'forward',arrowup:'forward',s:'back',arrowdown:'back',a:'left',d:'right',arrowleft:'turnLeft',arrowright:'turnRight'};
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!document.querySelector('dialog[open]')&&shell.classList.contains('expanded-gallery')){toggleExpanded();return}if(event.metaKey||event.ctrlKey||event.altKey||!entered||!shell.contains(document.activeElement)||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;if(seatMode){const angles={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]},delta=angles[event.key];if(delta){event.preventDefault();yaw+=delta[0];pitch=THREE.MathUtils.clamp(pitch+delta[1],-.8,.7);lookFromWalk();scheduleRender()}return}if(!walking){if(selected<0||mapMode)return;const action=event.key==='ArrowLeft'?'left':event.key==='ArrowRight'?'right':event.key==='+'||event.key==='='?'near':event.key==='-'||event.key==='_'?'far':null;if(action){event.preventDefault();orbitAction(action)}return}
+document.addEventListener('keydown',event=>{if(event.defaultPrevented)return;if(event.key==='Escape'&&mapMode&&!document.querySelector('dialog[open]')){event.preventDefault();leaveWallMap();return}if(event.key==='Escape'&&!document.querySelector('dialog[open]')&&shell.classList.contains('expanded-gallery')){toggleExpanded();return}if(event.metaKey||event.ctrlKey||event.altKey||!entered||!shell.contains(document.activeElement)||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;if(seatMode){const angles={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]},delta=angles[event.key];if(delta){event.preventDefault();yaw+=delta[0];pitch=THREE.MathUtils.clamp(pitch+delta[1],-.8,.7);lookFromWalk();scheduleRender()}return}if(!walking){if(selected<0||mapMode)return;const action=event.key==='ArrowLeft'?'left':event.key==='ArrowRight'?'right':event.key==='+'||event.key==='='?'near':event.key==='-'||event.key==='_'?'far':null;if(action){event.preventDefault();orbitAction(action)}return}
  shiftHeld=event.shiftKey;
  const key=keyMap[event.key.toLowerCase()];
  if(!key)return;
@@ -759,7 +783,7 @@ touchController=bindGalleryTouch(host,{
  onTurn(dx){
    const angle=-dx*Math.PI*.85/Math.max(host.clientWidth,1);
    if(touchMode==='orbit'&&controls?.enabled)applyTouchOrbit(angle);
-   if((touchMode==='walk'&&walking)||(touchMode==='seated'&&seatMode)){route=null;yaw+=angle;lookFromWalk();scheduleRender()}
+   if((touchMode==='walk'&&walking)||(touchMode==='seated'&&seatMode)){if(walking)shell.classList.add('walk-guidance-used');route=null;yaw+=angle;lookFromWalk();scheduleRender()}
  },
  onPinchStart(){if(touchMode==='orbit')pinchRadius=camera.position.distanceTo(cameraTarget)},
  onPinch(scale){
@@ -796,7 +820,7 @@ function cancelMouseGesture(event){
 }
 host.addEventListener('pointercancel',cancelMouseGesture);
 host.addEventListener('lostpointercapture',cancelMouseGesture);
-function toggleExpanded(){const expand=!shell.classList.contains('expanded-gallery');shell.classList.toggle('expanded-gallery',expand);document.body.classList.toggle('gallery-is-expanded',expand);$('expandGallery').setAttribute('aria-pressed',String(expand));$('expandGallery').setAttribute('aria-label',expand?'Zmenšit galerii':'Rozbalit galerii');host.focus({preventScroll:true})}
+function toggleExpanded(){const expand=!shell.classList.contains('expanded-gallery');shell.classList.toggle('expanded-gallery',expand);document.body.classList.toggle('gallery-is-expanded',expand);$('expandGallery').setAttribute('aria-pressed',String(expand));$('expandGallery').setAttribute('aria-label',expand?'Zmenšit dílnu':'Rozbalit dílnu');host.focus({preventScroll:true})}
 $('expandGallery').addEventListener('click',toggleExpanded);
 document.querySelector('.mobile-projects-link').addEventListener('click',()=>{if(shell.classList.contains('expanded-gallery'))toggleExpanded()});
 $('helpGallery').addEventListener('click',()=>{suspendNavigation();$('navigationHelp').showModal()});

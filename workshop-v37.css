@@ -1,0 +1,892 @@
+/* assets/fonts.css */
+/* latin-ext */
+@font-face {
+  font-family: 'Archivo Black';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(assets/font-v2-1.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Archivo Black';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(assets/font-v2-2.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(assets/font-v2-3.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(assets/font-v2-4.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(assets/font-v2-5.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(assets/font-v2-6.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(assets/font-v2-7.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(assets/font-v2-8.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* assets/fonts-v3.css */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url(assets/space-grotesk-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url(assets/space-grotesk-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* museum-v4.css */
+:root{--charcoal:#1b211d;--wall:#3d413a;--paper:#eee9dd;--sage:#a3b59a;--mint:#c6e3cb;--amber:#e7b56f;--line:#d8e5d224;--muted:#b2bdae;--display:'Space Grotesk',sans-serif;--body:Manrope,sans-serif}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:var(--charcoal);color:var(--paper);font:16px/1.6 var(--body);-webkit-font-smoothing:antialiased}button,a,input{font:inherit}button{cursor:pointer}a{color:inherit}button:focus-visible,a:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--amber);outline-offset:4px}[hidden]{display:none!important}.museum-header{height:72px;display:flex;align-items:center;justify-content:space-between;gap:25px;padding:0 3.5vw;background:#1b211df5;border-bottom:1px solid var(--line);position:relative;z-index:30}.museum-brand{display:flex;gap:12px;align-items:center;text-decoration:none;color:#e8efdf;font-size:11px;font-weight:600;white-space:nowrap}.museum-brand svg{width:34px;height:34px;fill:none;stroke:#bfd4ba;stroke-width:4}.museum-brand i{font-style:normal;color:#7d9679}.museum-header nav{display:flex;align-items:center;gap:7px;margin-left:auto}.museum-header nav a{display:grid;place-items:center;min-width:44px;min-height:44px;padding:8px 13px;border-radius:24px;text-decoration:none;color:#b9c6b4;font-size:12px}.museum-header nav a[aria-current]{background:#d6e4cc;color:#233022}.museum-header nav .studio-back{margin-right:12px;border-right:1px solid var(--line);border-radius:0;padding-right:22px}.private-stamp{font-size:9px;letter-spacing:.12em;color:#7d9278;margin-left:20px;white-space:nowrap}.museum-shell{height:calc(100svh - 72px);min-height:720px;max-height:1180px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 55% 46%,#485248,#252d26 70%,#19221d);isolation:isolate}.museum-canvas,.museum-canvas canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.museum-canvas{touch-action:pan-y;outline-offset:-4px!important;cursor:grab}.museum-canvas.is-dragging{cursor:grabbing}.museum-top{position:absolute;top:23px;left:3.5vw;right:3.5vw;display:flex;justify-content:space-between;align-items:start;gap:20px;z-index:5;pointer-events:none}.room-title{color:#f4f5e9;text-shadow:0 2px 12px #17221b}.room-title>span{font-size:8px;letter-spacing:.15em;color:#c4d4bc}.room-title b{display:block;font:500 20px var(--display);letter-spacing:-.04em;margin-top:3px}.project-picker{position:relative;pointer-events:auto;width:245px}.project-picker summary{list-style:none;display:flex;gap:13px;align-items:center;min-height:48px;border:1px solid #deefd13a;border-radius:26px;background:#1b2b23c7;backdrop-filter:blur(15px);padding:11px 19px;color:#edf5e5;font-size:12px;cursor:pointer}.project-picker summary::-webkit-details-marker{display:none}.project-picker summary>span{background:#cfddc724;color:#c8dfbe;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:10px}.project-picker summary i{font-style:normal;margin-left:auto}.picker-list{position:absolute;right:0;top:60px;width:330px;max-height:min(65vh,590px);overflow:auto;background:#18281ff0;backdrop-filter:blur(20px);border:1px solid #d2e5c636;box-shadow:0 24px 50px #0005;border-radius:15px;padding:7px}.picker-list button{display:flex;align-items:center;text-align:left;gap:12px;width:100%;border:0;border-radius:8px;background:transparent;color:#e1edda;padding:9px;font-size:12px;min-height:62px}.picker-list button:hover,.picker-list button[aria-pressed=true]{background:#b4cfa321}.picker-list img{width:52px;height:43px;border-radius:4px;object-fit:cover;background:#53614e}.picker-list b{display:block;font-weight:500;line-height:1.35}.picker-list small{display:block;font-size:10px;color:#9fb095;margin-top:3px}.picker-list .picker-index{margin-left:auto;color:#d9ba7c;font-size:10px}.entry-card{position:absolute;left:4.5vw;bottom:135px;width:330px;z-index:4;pointer-events:none;transition:opacity .35s,transform .5s}.entry-card>*{pointer-events:auto}.eyebrow{font-size:9px;letter-spacing:.15em;color:#b7c7a9;font-weight:600}.entry-card h1{font:500 clamp(45px,4.7vw,70px)/.98 var(--display);letter-spacing:-.065em;margin:15px 0 20px;text-shadow:0 5px 30px #13201890}.entry-card p{color:#ccd8c1;font-size:15px;line-height:1.8;margin:0 0 23px;max-width:310px;text-shadow:0 2px 12px #15241a}.enter-button{display:flex;align-items:center;justify-content:space-between;gap:28px;min-height:50px;border-radius:28px;border:1px solid #e3ebd8;background:#e3ebd8;color:#243321;padding:13px 22px;font-size:12px;font-weight:700}.enter-button span{font-size:23px;line-height:1}.enter-button:hover{background:#f0c784;border-color:#f0c784}.entry-card small{display:block;color:#a7b69b;font-size:9px;margin-top:16px;max-width:250px}.museum-shell.entered .entry-card{opacity:0;transform:translateY(14px);pointer-events:none}.museum-shell.entered .entry-card>*{pointer-events:none}.museum-floor-controls{position:absolute;bottom:34px;left:3.5vw;right:3.5vw;z-index:7;display:flex;justify-content:space-between;gap:20px;align-items:center;pointer-events:none}.tour-controls{display:flex;align-items:center;gap:12px;border:1px solid #e4eed338;background:#1e2f25db;backdrop-filter:blur(15px);border-radius:29px;padding:4px;pointer-events:auto;box-shadow:0 8px 22px #1021164a}.tour-controls button{width:44px;height:44px;border:0;background:transparent;color:#e5eedb;border-radius:50%;font-size:21px}.tour-controls button:hover{background:#d0e4bd22}.tour-controls>span{font-size:9px;letter-spacing:.09em;min-width:112px;text-align:center;color:#b7c9a8}.room-controls{display:flex;gap:8px;pointer-events:auto}.room-controls button{min-height:48px;border:1px solid #d7e4c93b;border-radius:25px;background:#1e3025d4;backdrop-filter:blur(15px);padding:11px 18px;color:#d7e5cc;font-size:11px}.room-controls button:hover,.room-controls button[aria-pressed=true]{background:#dce6ce;color:#243321;border-color:#dce6ce}.room-controls button span{margin-left:10px}.walk-help{position:absolute;bottom:3px;left:3.5vw;margin:0;font-size:9px;color:#adbf9e;z-index:7;max-width:65%;text-shadow:0 1px 5px #111}.museum-status{position:absolute;bottom:6px;right:3.5vw;max-width:40%;font-size:9px;color:#b5c6a5;text-align:right;z-index:7;pointer-events:none}.selected-exhibit{position:absolute;right:3.5vw;bottom:108px;z-index:8;width:370px;background:#e9ecdfed;color:#263628;border:1px solid #f1f3e6;border-radius:15px;box-shadow:0 14px 35px #101c1e4d;padding:15px;display:grid;grid-template-columns:68px 1fr;gap:12px;backdrop-filter:blur(15px)}.selected-exhibit>img{width:68px;height:70px;border-radius:6px;object-fit:cover;background:#9dad8f}.selected-exhibit>div>span{color:#77836f;font-size:9px;letter-spacing:.07em;text-transform:uppercase}.selected-exhibit h2{font:500 22px/1.05 var(--display);letter-spacing:-.04em;margin:5px 0 7px}.participation{border:0;background:transparent;padding:0;color:#657d5d;font-size:10px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.exhibit-detail{grid-column:1/-1;width:100%;display:flex;justify-content:space-between;align-items:center;min-height:44px;border:0;border-top:1px solid #657a5f2c;border-radius:0;background:transparent;color:#344c32;padding:9px 1px 0;font-size:12px;font-weight:600}.exhibit-detail span{font-size:23px}.walk-pad{position:absolute;bottom:110px;left:3.5vw;z-index:8;display:grid;grid-template-columns:repeat(3,44px);gap:5px;user-select:none}.walk-pad button{width:44px;height:44px;touch-action:none;border:1px solid #d4e5c64d;border-radius:9px;background:#1e3328d4;color:#d5e6c9;font-size:20px}.walk-pad button:first-child{grid-column:2}.walk-pad button:nth-child(2){grid-row:2;grid-column:1}.walk-pad button:nth-child(3){grid-row:2;grid-column:2}.walk-pad button:nth-child(4){grid-row:2;grid-column:3}.museum-fallback{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);padding:35px;background:#243b2ddd;border:1px solid var(--line);border-radius:16px;text-align:center;z-index:5;max-width:85vw}.museum-fallback h2{font:500 38px var(--display);margin:0}.museum-fallback p{font-size:15px}.museum-fallback a{font-size:14px}.exhibition-index{background:#e9e7dc;color:#2c352c;padding:90px 5vw 100px}.index-heading{display:flex;justify-content:space-between;align-items:end;gap:25px;max-width:1320px;margin:auto auto 35px}.index-heading .eyebrow{color:#6a7d60}.index-heading h2{font:500 clamp(38px,4.5vw,64px)/1 var(--display);letter-spacing:-.055em;margin:15px 0 0}.index-heading>p{font-size:14px;line-height:1.8;color:#707e69;max-width:330px;margin:0}.project-index{max-width:1320px;margin:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 20px}.project-card{min-width:0}.project-card>button{display:block;text-align:left;padding:0;width:100%;color:#29382b;background:none;border:0}.project-card>button img{width:100%;height:auto;aspect-ratio:1.35;object-fit:cover;border-radius:6px;display:block;background:#c5ccbb}.project-card>button>span{display:flex;gap:10px;justify-content:space-between;margin:13px 0 5px;font-size:9px;color:#738369;text-transform:uppercase;letter-spacing:.06em}.project-card h3{font:500 23px/1.1 var(--display);letter-spacing:-.04em;margin:0 0 7px}.project-card p{font-size:12px;color:#74816c;margin:0 0 9px}.project-card .card-actions{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.card-actions button{border:0;border-bottom:1px solid #81917445;background:none;color:#52704a;padding:8px 0;font-size:11px;min-height:44px}.museum-companies{padding:70px 5vw 80px;max-width:1450px;margin:auto}.museum-companies>div{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:25px}.museum-companies button{display:grid;grid-template-columns:1fr auto;gap:7px;text-align:left;padding:25px 0 0;color:#dde9d2;background:none;border:0;border-top:1px solid var(--line)}.museum-companies b{font:500 43px var(--display);letter-spacing:-.045em}.museum-companies span{grid-column:1;font-size:13px;color:#97ac8d}.museum-companies i{grid-column:2;grid-row:1/3;align-self:center;font:normal 25px var(--display);color:#c4d9b1}footer{border-top:1px solid var(--line);padding:33px 5vw;display:flex;gap:24px;justify-content:space-between;align-items:center;color:#c0d0b3}footer>div{display:flex;gap:20px;align-items:center}footer>div>span{font-size:11px;color:#8da181}footer a{font-size:14px;text-decoration:none}footer>a{font-size:11px}footer small{font-size:9px;color:#7d9573}.project-dialog,.company-dialog{padding:0;border:1px solid #e7ecdd22;border-radius:14px;width:min(1080px,92vw);max-height:90svh;overflow:auto;background:#efede3;color:#2b392d;box-shadow:0 40px 90px #0008}.project-dialog::backdrop,.company-dialog::backdrop{background:#0c1712c9;backdrop-filter:blur(8px)}.dialog-close{position:sticky;float:right;top:15px;right:15px;z-index:5;margin:15px 15px -59px 0;width:44px;height:44px;border:1px solid #a5b29c4d;border-radius:50%;background:#f5f4ebec;color:#31442e;font-size:27px}.project-detail-grid{display:grid;grid-template-columns:1.1fr .9fr}.project-detail-grid>img{width:100%;height:100%;max-height:620px;min-height:430px;object-fit:cover;background:#c5cdbb}.project-detail-copy{padding:60px 40px 35px}.project-detail-copy h2{font:500 clamp(35px,4vw,56px)/1.02 var(--display);letter-spacing:-.055em;margin:13px 0 22px}.project-detail-copy>p{font-size:15px;line-height:1.8;color:#6b7b62}.study-label{display:inline-block;color:#7b896e;font-size:10px;background:#dce3d3;padding:6px 9px;border-radius:4px}.detail-facts{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px;padding:20px 0;margin:22px 0;border-block:1px solid #85947933}.detail-facts dt{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#839174}.detail-facts dd{margin:4px 0 0;font-size:13px}.project-gallery{padding:25px 35px 35px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.project-gallery img{width:100%;aspect-ratio:1.45;object-fit:cover;border-radius:4px}.company-dialog{width:min(620px,90vw)}.company-profile{padding:65px 45px 45px}.company-profile .eyebrow{color:#76896b}.company-profile h2{font:500 65px/1 var(--display);letter-spacing:-.05em;margin:20px 0 25px}.company-profile>p{font-size:18px;line-height:1.75;color:#5f7454}.company-profile>a{display:inline-block;padding:11px 0;border-bottom:1px solid #8f9f823f;text-decoration:none;color:#4c6743;font-size:14px;margin-top:15px}.museum-shell[data-renderer=html] .entry-card{display:none}.museum-shell[data-renderer=html] .room-controls,.museum-shell[data-renderer=html] .tour-controls{display:none}
+@media(max-width:1000px){.private-stamp{display:none}.project-index{grid-template-columns:repeat(2,minmax(0,1fr))}.entry-card{width:290px}.entry-card h1{font-size:54px}.selected-exhibit{width:330px}.museum-companies>div{gap:25px}}
+@media(max-width:650px){.museum-header{height:70px;padding:8px 4vw;gap:8px}.museum-brand{font-size:8px;gap:6px}.museum-brand svg{width:27px;height:27px}.museum-header nav{gap:1px}.museum-header nav a{padding:8px;font-size:10px;min-width:33px}.museum-header nav .studio-back{font-size:0;margin:0;padding:8px;border:0;min-width:30px}.museum-header nav .studio-back:before{content:'←';font-size:16px}.museum-shell{height:calc(100svh - 70px);min-height:680px;max-height:none}.museum-top{top:16px;left:5vw;right:5vw;gap:10px}.room-title>span{font-size:6px;letter-spacing:.08em}.room-title b{font-size:17px}.project-picker{width:130px}.project-picker summary{font-size:11px;gap:8px;padding:8px 12px;min-height:44px}.project-picker summary>span{width:21px;height:21px;font-size:9px}.picker-list{width:290px;max-width:90vw;top:55px;max-height:54vh}.entry-card{left:6vw;bottom:150px;width:260px}.entry-card h1{font-size:49px;margin:12px 0 18px}.entry-card p{font-size:14px;margin-bottom:20px}.enter-button{min-height:48px;font-size:11px;padding:12px 18px}.entry-card small{font-size:9px;max-width:230px}.museum-floor-controls{bottom:49px;left:5vw;right:5vw;display:grid;grid-template-columns:1fr;gap:9px}.tour-controls{justify-self:start;gap:6px;min-width:206px}.tour-controls>span{min-width:100px;font-size:8px}.room-controls{position:absolute;right:0;bottom:0;display:grid;gap:7px}.room-controls button{min-height:44px;padding:9px 12px;font-size:9px}.room-controls button span{display:none}.walk-help{left:5vw;bottom:6px;max-width:63%;font-size:8px;line-height:1.45}.museum-status{right:5vw;bottom:8px;max-width:30%;font-size:8px}.selected-exhibit{right:5vw;left:5vw;bottom:155px;width:auto;padding:12px;grid-template-columns:55px 1fr;gap:10px;border-radius:12px}.selected-exhibit>img{width:55px;height:60px}.selected-exhibit h2{font-size:21px}.selected-exhibit>div>span{font-size:8px}.participation{font-size:9px}.exhibit-detail{min-height:40px;font-size:11px}.walk-pad{bottom:158px;left:5vw;gap:4px;grid-template-columns:repeat(3,42px)}.walk-pad button{width:42px;height:42px}.museum-shell.walking .selected-exhibit{opacity:0;pointer-events:none}.exhibition-index{padding:60px 5vw}.index-heading{display:block;margin-bottom:25px}.index-heading h2{font-size:41px}.index-heading>p{font-size:14px;margin-top:20px;max-width:none}.project-index{grid-template-columns:1fr;gap:32px}.project-card>button img{aspect-ratio:1.5}.project-card h3{font-size:26px}.project-card>button>span{font-size:10px}.project-card p{font-size:14px}.card-actions button{font-size:12px}.museum-companies{padding:55px 5vw}.museum-companies>div{grid-template-columns:1fr;gap:27px}.museum-companies b{font-size:39px}footer{flex-wrap:wrap;padding:28px 5vw;gap:20px}footer>div{gap:15px}footer small{width:100%}.project-detail-grid{grid-template-columns:1fr}.project-detail-grid>img{height:54vw;min-height:230px;max-height:400px}.project-detail-copy{padding:29px 24px}.project-detail-copy h2{font-size:39px}.project-gallery{padding:0 24px 24px;grid-template-columns:1fr}.company-profile{padding:55px 28px 35px}.company-profile h2{font-size:54px}.company-profile>p{font-size:17px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.entry-card{transition:none}}
+
+.museum-shell.walking .museum-canvas{touch-action:none}
+
+/* museum-v5.css */
+/* The exhibition uses real stone, glass and photographic project plates. */
+body{background:#202823}.museum-shell{background:#3c433b;min-height:750px}.museum-header{background:#202823}.room-title{color:#f3f1e5}.room-title>span{color:#bec3b3}.room-title b{font-size:20px}.navigation-mode{display:inline-flex;align-items:center;border:1px solid #e9e7d633;background:#27372cbf;border-radius:25px;padding:6px 12px;margin-top:12px;font-size:10px;color:#edf1de;backdrop-filter:blur(14px)}.entry-card{width:330px;bottom:142px;padding:22px 0;text-shadow:0 2px 18px #111c15}.entry-card h1{font-size:clamp(49px,4.4vw,67px);letter-spacing:-.055em}.entry-card .eyebrow{font-size:9px;color:#e4e7d6}.entry-card p{font-size:14px;max-width:275px}.entry-card small{color:#bdc7b1;max-width:270px}.enter-button{background:#e5e9da;color:#2b3c2b;border-color:#e5e9da;box-shadow:0 10px 30px #16221a44}.enter-button:hover{background:#f2d8a7;border-color:#f2d8a7}.museum-shell.entered .entry-card{visibility:hidden}.museum-canvas{touch-action:none}.museum-canvas canvas{outline:0}.museum-canvas:focus-visible{outline:1px solid #d4dfbe;outline-offset:-4px}.project-picker summary{background:#223429d9;border-color:#dae4cd55}.picker-list{background:#1b2b22f0}.selected-exhibit{width:330px;bottom:115px;right:30px;background:#eeeee2f0;padding:14px;border-radius:12px;box-shadow:0 16px 45px #17281b40;grid-template-columns:64px 1fr;gap:10px}.selected-exhibit>img{width:64px;height:77px;border-radius:3px;object-fit:cover}.selected-exhibit h2{font-size:23px;line-height:1.04;margin:8px 0}.selected-exhibit>div>span{font-size:9px}.selected-exhibit .participation{margin:0}.participation b{font:600 15px 'Space Grotesk',sans-serif;letter-spacing:-.06em}.participation>span{font-size:8px;margin-left:8px}.exhibit-detail{font-size:11px;min-height:42px}.room-controls button,.tour-controls{background:#24372de8;border-color:#dbe3cf44}.room-controls button:hover{background:#e2e8d5}.walk-help{color:#d0d5c2;font-size:9px;max-width:66%;bottom:8px}.museum-status{color:#c2ceb3;font-size:9px;bottom:8px}.museum-floor-controls{bottom:40px}.walk-pad{bottom:125px}.hotspot-layer{position:absolute;inset:0;pointer-events:none;z-index:7}.hotspot-button{position:absolute;display:flex;align-items:center;gap:7px;transform:translate(-50%,-50%);border:0;background:transparent;color:#2e402f;padding:8px;pointer-events:auto;white-space:nowrap;filter:drop-shadow(0 4px 8px #13281944)}.hotspot-button i{display:grid;place-items:center;font:normal 19px/1 'Space Grotesk',sans-serif;width:27px;height:27px;border:1px solid #f4f2d5;background:#e6e9cf;border-radius:50%;box-shadow:0 0 0 5px #dce7b91f}.hotspot-button span{padding:5px 9px;background:#f0efe2e8;backdrop-filter:blur(10px);border-radius:4px;font-size:10px;border:1px solid #f6f4e7}.hotspot-button:hover i,.hotspot-button:focus-visible i{background:#f1d59d;box-shadow:0 0 0 7px #efe1b738}.annotation-card{position:absolute;z-index:13;width:280px;padding:25px 19px 17px;border-radius:10px;background:#f3f1e6f5;color:#2b3d2c;box-shadow:0 25px 55px #14221a55;border:1px solid #fffffa88;backdrop-filter:blur(20px);animation:note-in .25s ease-out}.annotation-card .eyebrow{font-size:8px;color:#839071}.annotation-card h3{font:500 24px/1.1 'Space Grotesk',sans-serif;letter-spacing:-.045em;margin:10px 0}.annotation-card p{font-size:12px;line-height:1.65;color:#617258;margin:0}.note-close{position:absolute;right:6px;top:3px;font-size:24px;background:none;border:0;color:#728167;width:30px;height:30px}.note-more{margin-top:13px;padding:8px 0;border:0;border-bottom:1px solid #a4b394;background:transparent;color:#405d36;font-size:11px;font-weight:650}.museum-shell.walking .hotspot-layer,.museum-shell.walking .annotation-card{display:none}.exhibition-index{background:#e9e7dd;padding:85px 5vw 95px;color:#29382c}.index-heading{align-items:end;margin-bottom:40px;gap:40px}.index-heading h2{font-size:clamp(42px,5.4vw,73px);letter-spacing:-.055em}.index-heading>p{max-width:350px;color:#6b7865;font-size:15px}.index-heading .eyebrow{color:#758269}.project-index{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 28px}.project-card{border:0;border-bottom:1px solid #b3bcaa;padding-bottom:16px;background:none}.project-card>button{display:block;width:100%;text-align:left;border:0;padding:0;background:none;color:#27392c}.card-photograph{position:relative;background:#d5d8ce;overflow:hidden;border-radius:2px;aspect-ratio:1.4}.project-card>button .card-photograph img{width:100%;height:100%;aspect-ratio:auto;object-fit:contain;display:block;transition:transform .55s ease}.project-card>button:hover img{transform:scale(1.025)}.card-photograph>span{position:absolute;left:12px;bottom:12px;background:#f0eee2ef;color:#586b4f;font-size:8px;letter-spacing:.07em;padding:5px 8px}.card-description{padding:19px 0 0}.card-description>span:first-child{display:block;color:#7d8973;font-size:10px;letter-spacing:.04em}.card-description h3{font:500 29px/1.04 'Space Grotesk',sans-serif;letter-spacing:-.045em;margin:11px 0}.card-description>p{font-size:13px;line-height:1.7;color:#6c7964;margin:10px 0;max-width:400px}.card-description .card-open{display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-top:23px;border-top:1px solid #cbd0c2;padding-top:12px;color:#3e5936}.card-open b{font-size:22px;font-weight:400}.card-actions{border:0;margin-top:10px;justify-content:start}.card-actions button{font-size:10px;color:#75836b;padding:6px 0;border-bottom:1px solid #b5c0a9}.project-card.is-featured{grid-column:1/-1;margin-bottom:12px;background:#f0eee4;padding:0;border:0}.project-card.is-featured>button{display:grid;grid-template-columns:1.6fr 1fr;align-items:center}.is-featured .card-photograph{aspect-ratio:1.4}.is-featured .card-description{padding:35px 40px}.is-featured .card-description h3{font-size:clamp(40px,4.8vw,64px)}.is-featured .card-description>p{font-size:16px}.is-featured .card-description .card-open{margin-top:45px}.is-featured .card-actions{padding:0 40px 25px;justify-content:end}.museum-companies{background:#253329}.museum-companies button{border-color:#cddbbe30}.project-dialog{width:min(1180px,95vw);border-radius:9px;background:#eeece2}.project-detail-grid{grid-template-columns:1.15fr .85fr;align-items:stretch}.detail-photograph{position:relative;min-height:520px;background:#d7dcd0}.detail-photograph>img{display:block;width:100%;height:100%;max-height:720px;object-fit:contain}.photo-position{position:absolute;bottom:15px;right:15px;background:#f2f1e5de;border:1px solid #fff9;border-radius:25px;color:#4a6042;padding:6px 12px;font-size:11px}.project-detail-copy{padding:60px 38px 30px}.project-detail-copy h2{font-size:clamp(42px,4.4vw,64px)}.project-detail-copy>p{font-size:14px;color:#697a5e}.project-detail-copy .model-disclosure{font-size:10px;line-height:1.6;color:#8a957f;margin-top:24px}.detail-facts{gap:20px;margin-block:24px}.company-sign{display:flex;flex-direction:column;align-items:start;text-align:left;gap:7px;padding:13px 0;border:0}.company-sign b{font:600 26px 'Space Grotesk',sans-serif;letter-spacing:-.065em;color:#3e5b35}.company-sign span{margin:0;font-size:10px;color:#7b8c6b}.detail-photo-strip{display:flex;gap:12px;padding:22px 28px 28px;overflow:auto;background:#e2e5d9}.detail-photo-strip button{position:relative;flex:0 0 210px;padding:0;border:2px solid transparent;background:#d5dacb;border-radius:5px;overflow:hidden}.detail-photo-strip button[aria-pressed=true]{border-color:#5a7650}.detail-photo-strip img{display:block;width:100%;height:135px;object-fit:cover}.detail-photo-strip span{position:absolute;bottom:8px;left:8px;padding:3px 8px;background:#f1f2e5e3;font-size:10px;color:#4b6340}.dialog-close{background:#f7f5e8f5;color:#334b2d;box-shadow:0 3px 12px #1e34222b}.company-dialog{background:#eeeee1}.company-profile .eyebrow{color:#839575}@keyframes note-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:651px){.walk-pad{display:none!important}}
+@media(max-width:1000px){.project-index{grid-template-columns:repeat(2,minmax(0,1fr))}.is-featured .card-description{padding:25px}.selected-exhibit{width:300px;right:23px}.entry-card{width:285px}.entry-card h1{font-size:54px}.detail-photograph{min-height:400px}.project-detail-copy{padding:55px 26px 25px}}
+@media(max-width:650px){.museum-shell{min-height:700px;height:calc(100svh - 70px)}.entry-card{left:6vw;bottom:165px;width:270px}.entry-card h1{font-size:49px}.entry-card p{font-size:13px;max-width:245px}.entry-card small{font-size:8px}.navigation-mode{font-size:8px;padding:4px 8px;margin-top:8px}.room-title b{font-size:16px}.room-title>span{font-size:6px}.museum-floor-controls{bottom:48px}.room-controls button{font-size:9px;padding:9px 10px}.tour-controls{min-width:192px;gap:3px}.tour-controls>span{min-width:90px}.tour-controls button{width:40px}.selected-exhibit{right:5vw;left:5vw;bottom:150px;width:auto;padding:11px;grid-template-columns:51px 1fr}.selected-exhibit>img{width:51px;height:58px}.selected-exhibit h2{font-size:21px}.selected-exhibit .participation b{font-size:12px}.selected-exhibit .participation>span{font-size:7px}.hotspot-button{padding:4px;gap:4px}.hotspot-button i{width:25px;height:25px;font-size:17px}.hotspot-button span{font-size:8px;padding:4px 6px;max-width:110px;white-space:normal}.annotation-card{width:270px;padding:23px 17px 16px}.annotation-card h3{font-size:22px}.annotation-card p{font-size:11px}.walk-help{max-width:61%;font-size:8px;bottom:5px}.museum-status{font-size:8px;bottom:6px;max-width:32%}.walk-pad{bottom:165px}.exhibition-index{padding:60px 5vw}.index-heading{margin-bottom:28px}.index-heading h2{font-size:45px}.project-index{grid-template-columns:1fr;gap:28px}.project-card.is-featured>button{display:block}.is-featured .card-description{padding:25px}.is-featured .card-description h3{font-size:43px}.is-featured .card-description>p{font-size:14px}.is-featured .card-description .card-open{margin-top:22px}.is-featured .card-actions{padding:0 25px 23px;justify-content:start}.card-description h3{font-size:30px}.card-description>p{font-size:14px}.card-photograph{aspect-ratio:1.37}.project-detail-grid{grid-template-columns:1fr}.detail-photograph{min-height:240px;height:58vw;max-height:390px}.detail-photograph>img{max-height:none}.project-detail-copy{padding:29px 24px}.project-detail-copy h2{font-size:43px}.detail-photo-strip{padding:15px 18px 20px;gap:10px}.detail-photo-strip button{flex-basis:145px}.detail-photo-strip img{height:100px}.detail-photo-strip span{font-size:8px}.project-dialog{max-height:92svh}.model-disclosure{max-width:300px}}
+@media(prefers-reduced-motion:reduce){.annotation-card{animation:none}.project-card>button img{transition:none}}
+
+.entry-card{color:#293e2c;text-shadow:0 1px 12px #f7f2e1b3}.entry-card h1{color:#263b2a;text-shadow:0 2px 20px #fff8}.entry-card .eyebrow{color:#52694a}.entry-card p{color:#546c49;text-shadow:0 1px 12px #fff8}.entry-card small{color:#748568}.room-title{color:#3a5135;text-shadow:0 1px 12px #fff8}.room-title>span{color:#748668}.walk-help,.museum-status{color:#526b48;text-shadow:0 1px 6px #fff9}
+
+.room-title{padding:10px 14px;background:#eeeee2df;border:1px solid #faf9ed91;border-radius:7px;backdrop-filter:blur(12px);box-shadow:0 8px 25px #27352712}.room-title .navigation-mode{display:table}.hotspot-button i{transition:background .2s,box-shadow .2s}@media(max-width:650px){.room-title{padding:9px 10px}.room-title b{font-size:15px}.room-title .navigation-mode{font-size:7px;margin-top:6px}}
+
+.room-title>.navigation-mode{color:#edf2e0;font-size:9px;letter-spacing:.02em}@media(max-width:650px){.hotspot-button{min-width:44px;min-height:44px;padding:8px}.hotspot-button span{display:none}.hotspot-button i{width:27px;height:27px}.room-title>.navigation-mode{font-size:7px}}
+
+/* museum-v6.css */
+/* One navigation action, a wall atlas, and an optional lighting desk. */
+.gallery-tools{display:flex;align-items:start;gap:9px;pointer-events:auto}.tool-button,.lighting-control>summary{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 17px;border:1px solid #e2e8d04a;border-radius:25px;background:#263b30e8;color:#edf2df;font:500 11px Manrope,sans-serif;backdrop-filter:blur(16px);text-decoration:none;cursor:pointer;list-style:none}.tool-button[aria-pressed=true],.lighting-control[open]>summary{background:#e7ead9;color:#2d4735}.tool-button svg,.lighting-control svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.5}.lighting-control{position:relative}.lighting-control>summary::-webkit-details-marker{display:none}.lighting-panel{position:absolute;right:0;top:58px;width:308px;padding:20px;background:#eeeee0f5;color:#344a35;border:1px solid #fff9;border-radius:12px;box-shadow:0 20px 60px #0b1c2380;backdrop-filter:blur(22px);z-index:25}.lighting-panel h3{font:500 24px/1.1 'Space Grotesk',sans-serif;letter-spacing:-.04em;margin:0 0 17px}.light-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.light-presets button{min-height:42px;padding:8px 4px;background:#dce2d1;border:1px solid #b7c3ac;color:#5b7150;border-radius:6px;font-size:10px}.light-presets button[aria-pressed=true]{background:#4c6d57;border-color:#4c6d57;color:#f2f5e5}.led-label{display:block;color:#778b69;font-size:10px;margin:18px 0 10px}.led-colors{display:flex;gap:9px}.led-colors button{width:44px;height:44px;padding:5px;background:transparent;border:1px solid #b7c3aa;border-radius:50%;display:grid;place-items:center}.led-colors button:before{content:'';width:21px;height:21px;background:var(--swatch);border-radius:50%;box-shadow:0 2px 6px #34533133}.led-colors button[aria-pressed=true]{outline:2px solid #537149;outline-offset:2px}.lighting-level{display:flex;justify-content:space-between;font-size:10px;color:#74886a;margin-top:19px}.lighting-panel input[type=range]{width:100%;accent-color:#5a7f5b;margin:13px 0 0;min-height:24px}.lighting-panel p{font-size:9px;color:#86977a;line-height:1.6;margin:9px 0 0}.hotspot-layer{top:auto;left:3.5vw;right:auto;bottom:40px;width:auto;height:48px;display:flex;gap:8px;pointer-events:none}.info-dock-button{display:flex;align-items:center;gap:18px;min-height:48px;padding:11px 17px;border:1px solid #e3ebd047;background:#263b30e8;color:#e7eedc;border-radius:25px;font-size:11px;backdrop-filter:blur(14px);pointer-events:auto}.info-dock-button i{font:normal 20px/1 'Space Grotesk',sans-serif;color:#b8d8bc}.info-dock-button:hover,.info-dock-button:focus-visible{background:#e8ecda;color:#304d36}.info-dock-button:hover i{color:#587f53}.museum-floor-controls{pointer-events:none}.room-controls{margin-left:auto}.room-controls button{min-width:139px}.walk-help{bottom:6px;font-size:8px;max-width:58%}.museum-status{max-width:37%;font-size:8px}.annotation-card{animation:note-in .3s ease-out}.wall-map-layer{position:absolute;inset:0;z-index:9;pointer-events:none}.wall-map-layer>h2{display:none}.map-project-hit{position:absolute;transform:translate(-50%,-50%);width:230px;min-height:39px;padding:0 10px;background:transparent;border:1px solid transparent;border-radius:4px;pointer-events:auto;cursor:pointer;color:#294b35;text-align:left;display:grid;grid-template-columns:1fr auto;gap:0 10px}.map-project-hit b,.map-project-hit small{opacity:0;pointer-events:none}.map-project-hit i{grid-column:2;grid-row:1/3;align-self:center;font:normal 18px 'Space Grotesk',sans-serif;color:transparent}.map-project-hit:hover{border-color:#f1f6e6b3;background:#f0f2de35}.map-project-hit:hover i{color:#d9f1c3}.map-project-hit:focus-visible{background:#ebf0df;border-color:#5b8158}.map-project-hit:focus-visible b,.map-project-hit:focus-visible small{opacity:1}.map-project-hit:focus-visible i{color:#45693e}.museum-shell[data-lighting=neon] .selected-exhibit,.museum-shell[data-lighting=evening] .selected-exhibit{box-shadow:0 0 55px #92cfc918,0 20px 60px #001c2780}.museum-shell[data-lighting=neon] .room-title{background:#15292deb;border-color:#7dd4cf55;color:#e3f3df}.museum-shell[data-lighting=neon] .room-title b{color:#e3f3df}.museum-shell[data-lighting=neon] .room-title>span:first-child{color:#8eafa8}.museum-shell[data-lighting=neon] .room-title>.navigation-mode{background:#67bdbf2b;color:#d3eddb}.museum-shell[data-lighting=neon] .walk-help,.museum-shell[data-lighting=neon] .museum-status{color:#94b2ab;text-shadow:0 1px 5px #001b25}.museum-shell[data-lighting=evening] .walk-help,.museum-shell[data-lighting=evening] .museum-status{color:#b8c9b1;text-shadow:0 1px 5px #15271d}.museum-shell[data-lighting=evening] .entry-card,.museum-shell[data-lighting=neon] .entry-card{color:#edf3df;text-shadow:0 1px 12px #17251b}.museum-shell[data-lighting=evening] .entry-card h1,.museum-shell[data-lighting=neon] .entry-card h1{color:#eef3df;text-shadow:0 3px 24px #10241e}.museum-shell[data-lighting=evening] .entry-card p,.museum-shell[data-lighting=neon] .entry-card p{color:#c3d4b9;text-shadow:0 1px 15px #1c2a20}.museum-shell[data-lighting=evening] .entry-card .eyebrow,.museum-shell[data-lighting=neon] .entry-card .eyebrow{color:#b7cbaa}.museum-shell[data-lighting=evening] .entry-card small,.museum-shell[data-lighting=neon] .entry-card small{color:#9eb28c}.exhibit-detail{font-size:12px}.selected-exhibit .participation b{border-bottom:2px solid #83a27d;padding-bottom:2px}.model-disclosure{max-width:450px}
+@media(max-width:650px){.gallery-tools{gap:6px}.tool-button,.lighting-control>summary{min-height:43px;padding:9px 12px;font-size:10px;gap:5px}.tool-button svg,.lighting-control svg{width:15px;height:15px}.lighting-panel{width:min(300px,90vw);top:53px;right:0;padding:18px}.hotspot-layer{left:5vw;bottom:49px;height:44px;gap:6px}.info-dock-button{min-height:44px;padding:10px 12px;gap:10px;font-size:9px}.info-dock-button i{font-size:16px}.room-controls{display:block}.room-controls button{min-width:112px;font-size:9px;min-height:44px;padding:10px 12px}.museum-floor-controls{bottom:49px}.museum-top{gap:8px}.room-title{max-width:145px}.walk-help{font-size:7px;bottom:5px;max-width:57%}.museum-status{font-size:7px;max-width:36%;bottom:5px}.wall-map-layer{inset:139px 5vw 112px;overflow:auto;background:#e9ecdcf7;border:1px solid #fafbedad;border-radius:12px;padding:17px;pointer-events:auto;box-shadow:0 20px 55px #09221a65;backdrop-filter:blur(15px)}.wall-map-layer>h2{display:block;font:500 30px/1 'Space Grotesk',sans-serif;letter-spacing:-.05em;color:#365035;margin:0 0 15px}.map-project-hit{position:static;transform:none;width:100%!important;min-height:49px;margin-top:5px;padding:8px 10px;display:grid;border:1px solid #c4d1b6;background:#f4f5e8;border-radius:5px}.map-project-hit b{font:500 12px/1.2 Manrope,sans-serif;opacity:1;color:#355334}.map-project-hit small{font-size:9px;opacity:1;color:#819475;margin-top:4px}.map-project-hit i{color:#648856}.map-project-hit:hover{background:#edf2dd;border-color:#7ea372}.room-title>.navigation-mode{font-size:7px}.selected-exhibit{bottom:114px}.annotation-card{width:270px}.museum-shell[data-lighting=neon] .lighting-panel{box-shadow:0 20px 55px #000c}.lighting-panel p{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.annotation-card{animation:none}}
+
+.museum-shell{min-height:540px}@media(max-width:650px){.museum-shell{min-height:700px}}
+
+/* museum-v7.css */
+/* A lit architectural gallery. Interface stays quiet while the room carries the character. */
+.museum-shell{background:#e5e2d8}
+.entry-card{left:4.2vw;width:350px;padding:25px 25px 28px;bottom:105px;border:1px solid #ffffffa6;border-left:3px solid #a99c78;border-radius:8px;background:linear-gradient(100deg,#f4f1e7f5,#f4f1e7d1);backdrop-filter:blur(14px);box-shadow:0 20px 70px #263b3026}
+.museum-shell[data-lighting] .entry-card,.museum-shell[data-lighting] .entry-card h1{color:#283d32;text-shadow:none}
+.museum-shell[data-lighting] .entry-card p{color:#667362;text-shadow:none}.museum-shell[data-lighting] .entry-card .eyebrow,.museum-shell[data-lighting] .entry-card small{color:#76816c;text-shadow:none}
+.entry-card h1{font-size:clamp(43px,4.5vw,62px)}.entry-card p{font-size:13px}.entry-card small{font-size:9px}.entry-card .enter-button{box-shadow:none;border-radius:4px;background:#405d49;border-color:#405d49;color:#f3f1e5}.entry-card .enter-button:hover{background:#2f4738;border-color:#2f4738;color:#fff}
+.museum-shell[data-lighting] .room-title{background:#f4f2e5e8;color:#314832;border-color:#ffffffa6;box-shadow:0 8px 35px #36452d1c}.museum-shell[data-lighting] .room-title b{color:#314832}.museum-shell[data-lighting] .room-title>span:first-child{color:#88917e}.museum-shell[data-lighting] .room-title>.navigation-mode{color:#526a50;background:#e1e6d4;border-color:#d1d9c0}
+.museum-shell[data-lighting] .walk-help,.museum-shell[data-lighting] .museum-status{color:#53664c;text-shadow:0 1px 5px #ffffffe8}.museum-shell[data-lighting] .selected-exhibit{background:#f3f1e7f0;box-shadow:0 14px 45px #233b262b;border:1px solid #ffffff91}
+.artwork-detail{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(250px,.75fr);min-height:590px}.artwork-image{display:grid;place-items:center;background:#e1e3d7;padding:30px}.artwork-image img{max-width:100%;width:100%;height:auto;max-height:76vh;object-fit:contain;box-shadow:0 8px 35px #273b2930}.artwork-detail>div:last-child{padding:70px 30px 35px}.artwork-detail h2{font:500 clamp(32px,3vw,48px)/1.05 'Space Grotesk',sans-serif;letter-spacing:-.045em;color:#354b35;margin:20px 0}.artwork-detail p{color:#78876b;font-size:13px;line-height:1.65}.artwork-detail a{display:inline-block;margin-top:24px;color:#4d6c44;font-size:11px;border-bottom:1px solid #a4b297;text-decoration:none;padding-bottom:6px}
+@media(max-width:650px){.entry-card{left:5vw;width:290px;bottom:105px;padding:22px 20px}.entry-card h1{font-size:44px}.entry-card p{font-size:12px}.artwork-detail{display:block;min-height:0}.artwork-image{padding:14px;min-height:260px}.artwork-detail>div:last-child{padding:25px 23px 30px}.artwork-detail h2{font-size:34px;margin-top:13px}.artwork-image img{max-height:59vh}.artwork-detail a{margin-top:12px}}
+/* Match hit areas to the projected atlas rows; long names must not overlap a neighbour. */
+@media(min-width:651px){.map-project-hit{height:30px;min-height:30px;max-height:30px;font:10px/1.1 Manrope,sans-serif;overflow:hidden}.map-project-hit b,.map-project-hit small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;line-height:1.1}.map-project-hit i{line-height:1}}
+
+.room-title>span:first-child{display:none}
+
+.museum-shell:not(.entered) .room-title,.museum-shell:not(.entered) .museum-floor-controls{display:none}.museum-shell[data-entry-complete=false] .hotspot-layer,.museum-shell[data-entry-complete=false] .museum-floor-controls{opacity:0;pointer-events:none}
+.museum-shell[data-lighting=evening] .selected-exhibit,.museum-shell[data-lighting=neon] .selected-exhibit{background:#15211dea;color:#edf0df;border-color:#a6c1a441;box-shadow:0 20px 70px #0008;backdrop-filter:blur(16px)}
+.museum-shell[data-lighting=evening] .selected-exhibit h2,.museum-shell[data-lighting=neon] .selected-exhibit h2,.museum-shell[data-lighting=evening] .selected-exhibit .participation b,.museum-shell[data-lighting=neon] .selected-exhibit .participation b{color:#f0f0df}
+.museum-shell[data-lighting=evening] .selected-exhibit>div>span,.museum-shell[data-lighting=neon] .selected-exhibit>div>span,.museum-shell[data-lighting=evening] .selected-exhibit .participation span,.museum-shell[data-lighting=neon] .selected-exhibit .participation span{color:#acbba2}
+.museum-shell[data-lighting=evening] .exhibit-detail,.museum-shell[data-lighting=neon] .exhibit-detail{color:#e8eddb;border-color:#a6bb963b}
+.museum-shell[data-lighting=evening] .room-title,.museum-shell[data-lighting=neon] .room-title{background:#15221de8;border-color:#a6c1a432;color:#edf0dd}.museum-shell[data-lighting=evening] .room-title b,.museum-shell[data-lighting=neon] .room-title b{color:#edf0dd}.museum-shell[data-lighting=evening] .room-title>.navigation-mode,.museum-shell[data-lighting=neon] .room-title>.navigation-mode{background:#788e6230;border-color:#a6bf7f32;color:#bacdab}
+.museum-shell[data-lighting=evening] .walk-help,.museum-shell[data-lighting=neon] .walk-help,.museum-shell[data-lighting=evening] .museum-status,.museum-shell[data-lighting=neon] .museum-status{color:#9eafa0;text-shadow:0 1px 5px #00110b}
+
+.mobile-projects-link{display:none}@media(max-width:650px){.walk-help{display:none}.mobile-projects-link{position:absolute;z-index:12;left:5vw;bottom:0;min-height:44px;display:flex;align-items:center;gap:20px;color:#586b4c;font:500 10px Manrope,sans-serif;text-decoration:none}.mobile-projects-link span{font-size:17px}.museum-shell[data-lighting=evening] .mobile-projects-link,.museum-shell[data-lighting=neon] .mobile-projects-link{color:#c1d0b7}}
+
+/* museum-v8.css */
+/* Navigation from FD Prohlidka; keep the exhibition visible around the controls. */
+.museum-shell{min-height:0;height:calc(100svh - 72px)}
+.gallery-tools .icon-tool{width:44px;min-width:44px;justify-content:center;padding:0;font-size:21px}
+.gallery-tools .icon-tool:first-child{font-size:16px}
+.selected-exhibit{display:none!important}
+.walk-pad:not([hidden]){display:block!important;position:absolute;left:28px;bottom:30px;width:140px;height:140px;border:1px solid #e9eddfb0;border-radius:50%;background:#15251db3;box-shadow:0 0 0 2px #11211980;z-index:12;touch-action:none;pointer-events:auto}
+.walk-pad .move-label{position:absolute;top:-27px;left:0;right:0;text-align:center;color:#eff3df;font:500 11px Manrope,sans-serif;letter-spacing:.04em;text-shadow:0 1px 5px #000}
+.walk-pad button{position:absolute!important;display:grid;place-items:center;width:44px;height:44px;min-height:44px;border:0;border-radius:16px;background:transparent;color:#f3f6e9;font:400 24px/1 Manrope,sans-serif;touch-action:none;grid-row:auto;grid-column:auto}
+.walk-pad button[data-step=forward]{left:48px;top:0}.walk-pad button[data-step=back]{left:48px;bottom:0}.walk-pad button[data-step=left]{left:0;top:48px}.walk-pad button[data-step=right]{right:0;top:48px}
+.walk-pad button[data-held],.walk-pad button:active{background:#d5e7bd;color:#22352b}
+.move-knob{position:absolute;left:47px;top:47px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#d9e6c8;border:2px solid #243d2b;box-shadow:0 3px 14px #0006;touch-action:none;cursor:grab;z-index:2}
+.move-knob svg{width:24px;height:24px;fill:none;stroke:#2a4835;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.walk-pad[data-press]{border-color:#d8e7b0}.walk-pad[data-press] .move-knob{cursor:grabbing}
+.project-pager{position:absolute;z-index:11;left:50%;bottom:30px;transform:translateX(-50%);display:grid;grid-template-columns:44px minmax(130px,240px) 44px;min-height:57px;border:1px solid #d5e2c74d;border-radius:11px;background:#16291fe8;color:#eff4e3;box-shadow:0 8px 25px #0004;backdrop-filter:blur(12px);overflow:hidden}
+.project-pager button{min-height:54px;min-width:44px;border:0;background:transparent;color:inherit;padding:7px 11px;line-height:1.2}.project-pager>button:first-child,.project-pager>button:last-child{font-size:28px}.project-pager button:hover{background:#adc39326}.project-pager #pagerDetail{text-align:left;border-inline:1px solid #d5e2c72b}.project-pager #pagerName{display:block;font:500 14px/1.25 'Space Grotesk',sans-serif}.project-pager small{display:block;font-size:9px;color:#becbb0;margin-top:4px}
+.museum-floor-controls{bottom:30px}.room-controls button{min-height:54px;min-width:140px}
+.hotspot-layer{left:28px;bottom:205px}.walk-help{left:50%;bottom:7px;transform:translateX(-50%);text-align:center;max-width:55%;pointer-events:none}.museum-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.museum-shell[data-entry-complete=false] .walk-pad,.museum-shell[data-entry-complete=false] .project-pager{visibility:hidden}
+.gallery-is-expanded{overflow:hidden}.museum-shell.expanded-gallery{position:fixed;inset:0;z-index:100;height:100dvh;max-height:none;min-height:0;width:100vw}
+.navigation-help h2{font-size:44px}.navigation-help p{font-size:14px;line-height:1.65;margin-block:17px}
+@media(max-width:650px){
+ .museum-header{height:56px;padding-block:4px}.museum-header nav a{min-width:38px;min-height:44px;padding:6px}.museum-header .museum-brand{font-size:7px}
+ .museum-shell{height:calc(100svh - 56px);min-height:0;max-height:none}
+ .museum-top{top:12px;left:12px;right:12px}.room-title{display:none}.gallery-tools{margin-left:auto;gap:5px}.tool-button,.lighting-control>summary{min-height:44px;font-size:10px;padding:9px 11px;gap:5px}.gallery-tools .icon-tool{width:44px;padding:0}
+ .entry-card{left:12px;right:12px;bottom:22px;width:auto;padding:15px 17px;border-radius:9px}.entry-card .eyebrow{font-size:7px}.entry-card h1{font-size:29px;line-height:1.05;margin:7px 0 9px}.entry-card p{font-size:11px;line-height:1.5;max-width:none;margin:0 0 12px}.entry-card p br{display:none}.entry-card small{display:none}.entry-card .enter-button{width:100%;min-height:46px;padding:9px 14px}
+ .walk-pad:not([hidden]){left:12px;bottom:85px}.walk-pad .move-label{font-size:9px;top:-21px}
+ .project-pager{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:auto;transform:none;grid-template-columns:44px minmax(0,1fr) 44px}.project-pager #pagerName{font-size:13px}.project-pager small{font-size:9px}
+ .museum-floor-controls{bottom:85px;left:12px;right:12px}.room-controls button{min-width:135px;min-height:46px;padding:9px 13px;font-size:10px}.room-controls button span{display:inline}
+ .hotspot-layer{left:auto;right:12px;bottom:145px;display:flex;flex-direction:column;height:auto;gap:6px}.info-dock-button{min-width:135px;min-height:44px;justify-content:space-between;font-size:10px;padding:9px 12px}
+ .mobile-projects-link{left:12px;top:12px;bottom:auto;min-height:44px;font-size:9px;gap:6px}.museum-shell:not(.entered) .mobile-projects-link{display:none}
+ .wall-map-layer{inset:72px 12px 85px;padding:14px}.lighting-panel{top:53px;right:0;width:min(300px,calc(100vw - 24px))}
+ .walk-help{display:none}.annotation-card{max-width:calc(100% - 24px)}
+}
+@media(max-height:520px){.walk-pad:not([hidden]){transform:none}.hotspot-layer{display:none!important}.entry-card{bottom:16px;padding:14px 17px}.entry-card h1{font-size:30px}.entry-card p,.entry-card small{display:none}.room-title{display:none}.project-pager{bottom:12px}.museum-floor-controls{bottom:12px}}
+@media(prefers-reduced-motion:reduce){.move-knob,.project-pager{transition:none}}
+
+.light-presets button{min-height:44px}
+
+/* presentation-v9.css */
+/* Shared presentation finishes. Text colors have contrast headroom on every surface. */
+:root{--ui-paper:#f2efe7;--ui-surface:#f9f7f0;--ui-ink:#24392c;--ui-muted:#4e5e50;--ui-green:#365b43;--ui-brass:#72572c;--ui-clay:#814b3c;--ui-edge:#758474;--ui-night:#101b15;--ui-light:#f3f2e5}
+button,input,select,textarea{color:inherit;-webkit-text-fill-color:currentColor}
+button,a,summary,input{-webkit-tap-highlight-color:#a1b89255}
+body :is(a,button,summary,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #253d2d!important;outline-offset:3px!important;box-shadow:0 0 0 6px #f7f4e8!important}
+body :is(button,summary){touch-action:manipulation}
+body :is(button,a){text-underline-offset:4px}
+body button:disabled{cursor:default}
+
+/* The overview uses the same neutral paper, dark evergreen and restrained warm metal. */
+body.studio-page{--hub-ink:var(--ui-ink);--hub-sage:var(--ui-green);--hub-muted:var(--ui-muted)}
+body.studio-page :is(.direction-copy small,.direction-copy .direction-control-note,.studio-state,.media-status){color:var(--ui-muted)}
+body.studio-page .direction-copy small{font-weight:750;font-size:10px}
+body.studio-page .direction-copy .direction-control-note{font-size:12px;line-height:1.6}
+body.studio-page .direction-image span{padding:7px 10px;background:#14291fee;color:#fff9ee;font-size:10px;letter-spacing:.06em;border:1px solid #b9c5ad;border-radius:3px}
+body.studio-page .open-direction{border-color:var(--ui-edge);color:var(--ui-green);min-height:46px}
+body.studio-page .open-direction:hover{background:var(--ui-green);color:var(--ui-light)}
+body.studio-page .studio-footer{color:#f1eee4}
+
+/* A retains the paper/card character; small labels and all three subbrands gain depth. */
+body.variant-a{--a-ink:var(--ui-ink);--a-sage:var(--ui-green);--a-brass:var(--ui-brass);--firm-arch:var(--ui-green);--firm-plan:var(--ui-brass);--firm-real:var(--ui-clay)}
+body.variant-a :is(.maquette-measure,.hero-paths p span,.drawing-caption,.data-note,.stack-position,.process-controls,.company-tabs button small){color:var(--ui-muted)}
+body.variant-a :is(.hero-paths p b,.brand-word.plan,.firm-plan){color:var(--ui-brass)}
+body.variant-a :is(.brand-word.real,.firm-real){color:var(--ui-clay)}
+body.variant-a :is(.approach-heading>p:last-child,.process-list article p,.company-grid p,.contact-inner small,.dialog-copy p){color:var(--ui-muted)}
+body.variant-a .process-indexes button{color:var(--ui-ink);border-color:var(--ui-edge);min-width:44px;min-height:44px}
+body.variant-a .process-indexes button[aria-pressed=true]{color:#fff9ed;background:var(--ui-green)}
+body.variant-a .maquette-plane:not([data-active=true]),body.variant-a .process-list article[data-deck-position]{opacity:1}
+body.variant-a .company-tabs button[data-company-tab=hiplan][aria-selected=true]{color:var(--ui-brass)}
+body.variant-a .company-tabs button[data-company-tab=hireal][aria-selected=true]{color:var(--ui-clay)}
+body.variant-a :is(.project-card .card-meta,.project-card .card-city,.newspaper-sectionline,.newspaper-columns small,.newspaper-page footer){color:var(--ui-muted)}
+body.variant-a .dialog-facts :is(span,small){color:var(--ui-muted)}
+body.variant-a .drawing-caption{font-size:11px;line-height:1.6}
+body.variant-a .site-footer,body.variant-a .site-footer a,body.variant-a .site-footer small{color:#eeeede}
+
+/* B: explicit author colors prevent the blue iOS button defaults as well as legacy accents. */
+body[data-presentation=b]{--ink:var(--ui-ink);--muted:var(--ui-muted);--rust:var(--ui-green);color:var(--ui-ink);background:#e9ece2}
+body[data-presentation=b] :is(button,.project-row,.gallery-card,.preset-controls button,.filters button,.mode-toggle,.map-controls button){color:var(--ui-ink);-webkit-text-fill-color:currentColor}
+body[data-presentation=b] .site-header{background:#23382c;color:#f3f0e5}
+body[data-presentation=b] .site-header :is(a,.variant-nav a,.work-stamp){color:#f0efdf}
+body[data-presentation=b] .variant-nav a[aria-current]{border-color:#d2dec4;background:#36563f;color:#fff9ed}
+body[data-presentation=b] .side-panel{background:#f3f3e9}
+body[data-presentation=b] :is(.map-toolbar,.map-caption){background:#e9ede1}
+body[data-presentation=b] .map-stage{background:radial-gradient(ellipse at 53% 47%,#e9eee0,#d8dfcd 70%,#c7d1bd)}
+body[data-presentation=b] :is(.side-intro p,.side-note,.project-row small,.filter-head span:last-child,.empty-list,.gallery-heading p,.gallery-card small,.detail-inner p,.detail-meta dt,.page-facts dt,.page-hero-caption,.page-heading p){color:var(--ui-muted)}
+body[data-presentation=b] :is(.eyebrow,.list-head button,.project-row .arrow){color:var(--ui-green)}
+body[data-presentation=b] :is(.filters button,.preset-controls button,.mode-toggle,.page-back){min-height:44px;border-color:var(--ui-edge)}
+body[data-presentation=b] :is(.filters button.is-active,.preset-controls button.is-active,.map-marker.is-selected .marker-text,.marker-count,.detail-full){background:var(--ui-green);color:#fff9ed;border-color:var(--ui-green)}
+body[data-presentation=b] :is(.filters button.is-active,.preset-controls button.is-active,.marker-count,.map-marker.is-selected .marker-text) *{color:inherit}
+body[data-presentation=b] .map-marker.is-selected .marker-text small{color:#f3f3e6}
+body[data-presentation=b] :is(.marker-text,.marker-cluster-label){background:#f6f5e9;color:var(--ui-ink)}
+body[data-presentation=b] .marker-text small{color:var(--ui-muted)}
+body[data-presentation=b] :is(.country-label,.city-label,.city-label.major){color:#354e3b;text-shadow:0 1px 2px #f5f6e8,0 -1px 2px #f5f6e8}
+body[data-presentation=b] :is(.compass,.map-hint,.terrain-credit,.map-scale){color:#405740}
+body[data-presentation=b] :is(.map-hint,.terrain-credit){background:#f1f3e6f7;padding:5px 8px;border:1px solid #84937c;border-radius:5px}
+body[data-presentation=b] .compass{background:#f1f3e6f7;padding:5px 8px;border-radius:5px}
+body[data-presentation=b] :is(.detail-panel,.project-page,.page-top){background:#f8f7ee;color:var(--ui-ink)}
+body[data-presentation=b] .gallery{background:#f3f2e9}
+body[data-presentation=b] .gallery-card b{color:var(--ui-ink)}
+body[data-presentation=b] .page-gallery-item.is-active{border:3px solid var(--ui-green)}
+body[data-presentation=b] :is(.project-row:hover,.project-row.is-selected,.gallery-card:hover,.page-back:hover){background:#e2e9da}
+body[data-presentation=b] .gallery-card{padding-bottom:10px;border-bottom:1px solid #bdc9b4}
+
+/* C: the exhibition can be nearly black while its controls stay readable and stable. */
+body[data-presentation=c] .museum-header :is(a,.private-stamp){color:#f0efdf}
+body[data-presentation=c] .museum-header nav a[aria-current]{color:#24392c}
+body[data-presentation=c] .museum-shell{background:#030604}
+body[data-presentation=c] :is(.tool-button,.lighting-control>summary,.room-controls button,.info-dock-button,.project-pager){background:#102018;color:#f5f3e7;border-color:#bdcbae;box-shadow:0 8px 22px #0005}
+body[data-presentation=c] :is(.tool-button,.lighting-control>summary,.room-controls button,.info-dock-button):hover{background:#284a34;color:#fff9ed}
+body[data-presentation=c] .project-pager small{color:#c8d5bb}
+body[data-presentation=c] .project-pager button:hover{background:#304e36}
+body[data-presentation=c] .walk-pad:not([hidden]){background:#0d1b14e8;border-color:#e6efd9}
+body[data-presentation=c] .walk-pad .move-label{background:#102018;color:#f3f3e5;border-radius:5px;width:65px;margin:auto;padding:2px 0}
+body[data-presentation=c] .walk-help{padding:3px 9px;border-radius:5px;background:#102018;color:#dfe9d4;text-shadow:none;font-size:10px}
+body[data-presentation=c] .mobile-projects-link{padding:0 8px;border-radius:6px;background:#102018;color:#f4f2e3}
+body[data-presentation=c] .museum-shell[data-lighting] .room-title{background:#102018;color:#f2f3e5;border-color:#bdcbae}
+body[data-presentation=c] .museum-shell[data-lighting] .room-title b{color:#f2f3e5}
+body[data-presentation=c] .museum-shell[data-lighting] .room-title>.navigation-mode{color:#e4eddb;background:#294330;border-color:#95aa85;font-size:10px;letter-spacing:0}
+body[data-presentation=c] .museum-shell[data-lighting] .entry-card{background:#f2efe7;color:var(--ui-ink);border-color:#b3bfa7}
+body[data-presentation=c] .museum-shell[data-lighting] .entry-card h1{color:var(--ui-ink)}
+body[data-presentation=c] .museum-shell[data-lighting] .entry-card :is(p,small,.eyebrow){color:var(--ui-muted)}
+body[data-presentation=c] .museum-shell:is([data-lighting=evening],[data-lighting=neon]) .entry-card{background:#111e17f2;color:var(--ui-light);border-color:#93a584}
+body[data-presentation=c] .museum-shell:is([data-lighting=evening],[data-lighting=neon]) .entry-card h1{color:var(--ui-light)}
+body[data-presentation=c] .museum-shell:is([data-lighting=evening],[data-lighting=neon]) .entry-card :is(p,small,.eyebrow){color:#c8d4bd}
+body[data-presentation=c] .entry-card .enter-button{background:#d7e4c8;border-color:#d7e4c8;color:#1c3625;font-weight:750}
+body[data-presentation=c] .entry-card .enter-button:hover{background:#f3efde;color:#1c3625}
+body[data-presentation=c] .lighting-panel{background:#f2f0e5;color:var(--ui-ink);border-color:#74856c}
+body[data-presentation=c] .lighting-panel :is(.led-label,.lighting-level,p){color:var(--ui-muted);font-size:11px}
+body[data-presentation=c] .light-presets button{background:#e1e6d5;color:#263d2c;border-color:#708367;min-height:44px;font-size:12px}
+body[data-presentation=c] .light-presets button[aria-pressed=true]{background:#365b43;color:#fff9ed;border-color:#365b43}
+body[data-presentation=c] .led-colors button{border-color:#73856b}
+body[data-presentation=c] .led-colors button[aria-pressed=true]{outline-color:#345c3b}
+body[data-presentation=c] .museum-shell:is([data-lighting=evening],[data-lighting=neon]) .lighting-panel{background:#14221a;color:#f2f2e5;border-color:#a8ba98}
+body[data-presentation=c] .museum-shell:is([data-lighting=evening],[data-lighting=neon]) .lighting-panel :is(h3,.led-label,.lighting-level,p){color:#d1dec4}
+body[data-presentation=c] .museum-shell:is([data-lighting=evening],[data-lighting=neon]) .light-presets button{background:#243d2c;color:#f2f2e4;border-color:#a0b28f}
+body[data-presentation=c] .museum-shell:is([data-lighting=evening],[data-lighting=neon]) .light-presets button[aria-pressed=true]{background:#d7e5c6;color:#183021;border-color:#e1ebd5}
+body[data-presentation=c] .museum-shell:is([data-lighting=evening],[data-lighting=neon]) .led-colors button{border-color:#b1c19f}
+body[data-presentation=c] .museum-shell:is([data-lighting=evening],[data-lighting=neon]) .led-colors button[aria-pressed=true]{outline-color:#f1f2db}
+body[data-presentation=c] :is(.exhibition-index,.project-dialog,.company-dialog){color:var(--ui-ink);background:#eeece2}
+body[data-presentation=c] :is(.index-heading .eyebrow,.index-heading>p,.card-description>span:first-child,.card-description>p,.card-actions button,.project-detail-copy>p,.project-detail-copy .model-disclosure,.detail-facts dt,.company-sign span,.artwork-detail p,.company-profile .eyebrow,.company-profile>p){color:var(--ui-muted)}
+body[data-presentation=c] :is(.card-description h3,.card-description .card-open,.project-detail-copy h2,.artwork-detail h2,.company-profile h2){color:var(--ui-ink)}
+body[data-presentation=c] :is(.card-actions button,.company-profile>a,.artwork-detail a){color:var(--ui-green);border-color:#6e8165}
+body[data-presentation=c] :is(.card-description>span:first-child,.card-actions button,.model-disclosure,.detail-facts dt){font-size:11px}
+body[data-presentation=c] .card-photograph>span{color:#2b432e;background:#f2f1e5;font-size:10px}
+body[data-presentation=c] .museum-companies>.eyebrow{color:#d0ddc3}
+body[data-presentation=c] .museum-companies :is(span,i){color:#cad9bc}
+body[data-presentation=c] footer :is(a,small,span){color:#d5dfc8}
+body[data-presentation=c] .annotation-card{background:#f2f0e5;color:var(--ui-ink)}
+body[data-presentation=c] .annotation-card :is(.eyebrow,p,.note-close,.note-more){color:var(--ui-muted)}
+body[data-presentation=c] .wall-map-layer :is(b,small,i){color:#2d4832}
+@media(max-width:650px){body[data-presentation=c] .mobile-projects-link{font-size:9px;padding-inline:6px}body[data-presentation=c] .gallery-tools{gap:4px}body[data-presentation=c] .room-title{display:none}body[data-presentation=c] .project-pager #pagerName{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important}}
+/* Cartographic text keeps a quiet paper halo even above the darkest relief edges. */
+body[data-presentation=b] .city-label{background:#f1f3e7f5;border-radius:3px;padding:2px 4px}
+body[data-presentation=b] #mapLeaders path{stroke:#43694d;opacity:1}
+body[data-presentation=b] :is(.project-row small,.gallery-card small,.marker-text small,.side-note){font-size:11px}
+body[data-presentation=c] .walk-help{opacity:1}
+body[data-presentation=c] .museum-shell[data-lighting] .walk-help{color:#dfe9d4;background:#102018;opacity:1;text-shadow:none}
+body[data-presentation=c] .museum-shell[data-lighting] .museum-status{color:#dfe9d4}
+body.variant-a .company-tabs button[aria-selected=true]{box-shadow:inset 0 -3px 0 currentColor}
+body.variant-a .company-tabs button[aria-selected=true] b{font-weight:800}
+@media(max-width:340px){body[data-presentation=c] .mobile-projects-link{font-size:0;min-width:44px;justify-content:center;padding:0}body[data-presentation=c] .gallery-tools{gap:3px}}
+
+/* museum-v10.css */
+.orbit-toolbar:not([hidden]){
+  position:absolute;z-index:12;left:28px;bottom:30px;
+  display:flex;align-items:center;gap:6px;padding:7px;
+  border:1px solid #bdcbae;border-radius:14px;
+  background:#102018ed;box-shadow:0 8px 22px #0005;
+  backdrop-filter:blur(12px);pointer-events:auto;
+}
+.orbit-toolbar button{
+  display:grid;place-items:center;min-width:44px;min-height:44px;
+  border:1px solid #cbd9bb44;border-radius:9px;
+  background:#263b2d;color:#f5f3e7;font:500 24px/1 'Space Grotesk',sans-serif;
+  touch-action:manipulation;
+}
+.orbit-toolbar button:last-child{font-size:27px}
+.orbit-toolbar button:hover,.orbit-toolbar button:active{background:#dce6ce;color:#243321}
+.orbit-toolbar button:focus-visible{outline:2px solid #e7b56f;outline-offset:2px}
+.museum-shell[data-entry-complete=false] .orbit-toolbar{visibility:hidden;pointer-events:none}
+@media(min-width:651px) and (max-width:900px){.orbit-toolbar:not([hidden]){bottom:108px}}
+@media(max-width:650px){
+  .orbit-toolbar:not([hidden]){left:50%;bottom:145px;transform:translateX(-50%);gap:5px;padding:5px;max-width:calc(100vw - 24px)}
+  .orbit-toolbar button{min-width:44px;min-height:44px}
+  .museum-shell[data-mode=orbit] .hotspot-layer{bottom:207px}
+  .walk-help{display:block;top:96px;bottom:auto;left:12px;right:12px;transform:none;max-width:none;text-align:center;font-size:9px;line-height:1.35;pointer-events:none}
+}
+@media(max-height:520px){.orbit-toolbar:not([hidden]){bottom:80px}.walk-help{display:none}}
+
+/* Mouse controls are independent of touch-action. Keep touch scrolling native
+   in portrait, landscape and on mixed-input devices. */
+.museum-canvas,.museum-canvas canvas,.museum-shell.walking .museum-canvas{touch-action:pan-y!important}
+@media(max-width:650px){
+ #orbitToolbar{display:none!important}
+ .museum-shell[data-mode=orbit] .hotspot-layer{bottom:145px}
+ .walk-help{font-size:11px;line-height:1.4}
+}
+@media(max-width:650px),(pointer:coarse){
+ body.gallery-is-expanded{overflow:auto!important}
+ .museum-shell.expanded-gallery{position:relative;inset:auto;z-index:1;height:100svh;width:100%;max-height:none}
+}
+
+/* Opening shot: only the real gallery architecture. Controls return after the
+   doors finish opening. The page keeps native vertical scrolling throughout. */
+body.gallery-at-entry .museum-header{display:none}
+body.gallery-at-entry .museum-shell{height:100svh;min-height:0;max-height:none}
+body.gallery-at-entry .museum-shell :is(.museum-top,.museum-floor-controls,.walk-help,.mobile-projects-link,.project-pager,.orbit-toolbar,.walk-pad,.hotspot-layer){display:none!important}
+body.gallery-at-entry .museum-canvas{cursor:pointer}
+body.gallery-at-entry .museum-shell[data-renderer=loading] .museum-canvas{cursor:progress}
+body.gallery-at-entry .museum-canvas:focus-visible{outline:2px solid #e4d0a6;outline-offset:-5px}
+.museum-shell[data-renderer=loading]::after{
+ content:'';position:absolute;left:calc(50% - 24px);bottom:32px;
+ width:48px;height:2px;background:#dccba4;border-radius:2px;
+ box-shadow:0 0 14px #dbc79d55;pointer-events:none;
+ animation:entrance-loading 1.3s ease-in-out infinite alternate;
+}
+@keyframes entrance-loading{from{opacity:.2;transform:scaleX(.45)}to{opacity:.8;transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.museum-shell[data-renderer=loading]::after{animation:none}}
+
+/* Photo navigation stays usable on devices without a graphics context. */
+.gallery-fallback .card-actions,
+.gallery-fallback .museum-shell > :is(.museum-top,.museum-floor-controls,.orbit-toolbar,.walk-pad,.project-pager,.selected-exhibit,.hotspot-layer,.wall-map-layer,.chess-panel,.salon-panel,.annotation-card,.walk-help,.mobile-projects-link){display:none!important}
+.gallery-fallback .museum-canvas{visibility:hidden}
+.gallery-fallback .museum-shell{min-height:260px;height:42svh}
+
+/* A frame of the actual room is available during the first WebGL compilation. */
+.entrance-poster{position:absolute;inset:0;z-index:2;display:block;overflow:hidden;background:#141815;touch-action:pan-y}
+.entrance-poster picture,.entrance-poster img{display:block;width:100%;height:100%}
+.entrance-poster img{object-fit:cover}
+.entrance-poster:focus-visible{outline:2px solid #e4d0a6;outline-offset:-5px}
+
+/* The first stop is a free walk, with instructions instead of model controls. */
+.museum-shell[data-mode=walk][data-selected-project=""] .walk-help{
+ display:block;left:50%;right:auto;top:auto;bottom:32px;transform:translateX(-50%);
+ width:540px;max-width:calc(100% - 400px);padding:14px 20px;margin:0;
+ border:1px solid #b5c4ad80;border-radius:12px;background:#14251df2;
+ color:#f4f4e9;font-size:14px;line-height:1.65;text-align:center;text-shadow:none;
+ box-sizing:border-box;box-shadow:0 8px 24px #0003;pointer-events:none;
+}
+@media(max-width:650px){
+ .museum-shell[data-mode=walk][data-selected-project=""] .walk-help{
+  left:12px;right:12px;top:104px;bottom:auto;transform:none;width:auto;max-width:none;
+  padding:10px 12px;font-size:12px;line-height:1.5;
+ }
+}
+@media(max-height:520px) and (min-width:651px){
+ .museum-shell[data-mode=walk][data-selected-project=""] .walk-help{
+  top:72px;bottom:auto;max-width:calc(100% - 280px);padding:8px 14px;font-size:12px;
+ }
+}
+
+/* museum-v15.css */
+#museum .museum-top{z-index:20}
+.leisure-menu{position:relative;pointer-events:auto}
+.leisure-menu>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 15px;border:1px solid #bdcbae;border-radius:999px;background:#102018;color:#f2f0df;font:500 12px/1.2 Manrope,sans-serif}
+.leisure-menu>summary::-webkit-details-marker{display:none}
+.leisure-menu>summary svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.leisure-menu[open]>summary{background:#d7e4c8;color:#20372a}
+.leisure-popover{position:absolute;z-index:25;top:55px;right:0;width:225px;padding:7px;border:1px solid #acbc9d;border-radius:12px;background:#14261df7;box-shadow:0 15px 50px #0007;backdrop-filter:blur(15px)}
+#museum .leisure-popover button{display:flex;align-items:center;justify-content:space-between;width:100%!important;min-height:46px;min-width:0!important;padding:12px 14px!important;font:500 13px/1.3 Manrope,sans-serif!important;color:#f0efdd;background:transparent;border:0;border-radius:7px;text-align:left;cursor:pointer}
+#museum .leisure-popover button:hover{background:#d7e4c8;color:#21372b}
+.chess-panel:not([hidden]){position:absolute;right:28px;bottom:28px;z-index:14;width:330px;padding:20px;border:1px solid #b8a078b0;border-radius:13px;background:#14251ef7;color:#f0ecd9;box-shadow:0 15px 60px #0008;backdrop-filter:blur(16px)}
+.chess-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:15px}
+.chess-heading h2{font:500 30px/1.1 'Space Grotesk',sans-serif;margin:3px 0 0;color:#f5eed9}
+.chess-heading>div>span{font-size:8px;letter-spacing:.18em;color:#d7c398}
+.chess-player{padding:7px 9px;border:1px solid #a7bc9c66;border-radius:6px;font-size:10px;white-space:nowrap;color:#e4ebd7}
+.chess-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:0;margin:0 0 13px;border:0}
+.chess-levels legend{padding:0;margin-bottom:7px;color:#d8dec9;font:500 10px/1.4 Manrope,sans-serif}
+.chess-levels button,.chess-actions button,.chess-promotion button{min-height:44px;border:1px solid #a7bb9a8a;border-radius:6px;background:#294132;color:#f3efdc;font:500 10px/1.25 Manrope,sans-serif;padding:8px 7px;cursor:pointer}
+.chess-levels button[aria-pressed=true]{background:#ddc79f;color:#21352a;border-color:#eedbb5}
+.chess-status{font:500 14px/1.45 'Space Grotesk',sans-serif;color:#f0ecd7;min-height:38px;margin:0 0 6px}
+.chess-selection{font-size:11px;line-height:1.5;color:#cdd9be;margin:0 0 10px;min-height:30px}
+.chess-history{color:#d2bf96;font:500 11px/1.5 Manrope,sans-serif;padding:9px 0;border-block:1px solid #a8bb941f;margin:0 0 12px;min-height:18px}
+.chess-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.chess-actions #chessExit{grid-column:1/-1;background:transparent}
+.chess-actions button:disabled{opacity:.5;cursor:default}
+.chess-promotion:not([hidden]){display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.chess-promotion>span{grid-column:1/-1;font-size:11px;color:#e7d8b8}
+.chess-promotion button{font-size:27px;color:#e9ddc0}
+.chess-a11y-grid{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap}
+.chess-a11y-grid button{width:1px;height:1px;padding:0;border:0}
+.aquarium-panel:not([hidden]){position:absolute;z-index:14;left:50%;bottom:28px;transform:translateX(-50%);display:flex;align-items:center;gap:18px;padding:11px 13px 11px 21px;border:1px solid #adbb9d99;border-radius:12px;background:#13251df2;color:#f1ebd9;box-shadow:0 10px 40px #0006;backdrop-filter:blur(14px)}
+.aquarium-panel>span{font:500 17px/1.3 'Space Grotesk',sans-serif;white-space:nowrap}
+.aquarium-panel button{min-height:44px;border:1px solid #b3c3a080;border-radius:7px;padding:9px 12px;background:#2a4333;color:#f0efdb;font:500 11px/1.25 Manrope,sans-serif;cursor:pointer}
+.museum-shell:is(.playing-chess,.viewing-aquarium) :is(.museum-floor-controls,.orbit-toolbar,.walk-pad,.project-pager,.hotspot-layer,.walk-help){display:none!important}
+.museum-shell.playing-chess .museum-canvas{cursor:pointer}
+body.gallery-at-entry :is(.chess-panel,.aquarium-panel){display:none!important}
+.chess-panel button:focus-visible,.leisure-menu button:focus-visible,.leisure-menu>summary:focus-visible,.aquarium-panel button:focus-visible{outline:2px solid #ead2a7;outline-offset:3px}
+@media(max-width:650px){
+ .leisure-menu>summary{width:44px;min-height:44px;padding:0}.leisure-menu>summary>span{display:none}.leisure-menu>summary svg{width:21px;height:21px}
+ .chess-panel:not([hidden]){left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:auto;padding:12px 14px}
+ .chess-heading{margin-bottom:8px}.chess-heading h2{font-size:23px}.chess-heading>div>span{display:none}.chess-player{font-size:9px;padding:5px 7px}
+ .chess-levels{margin-bottom:7px}.chess-levels legend{margin-bottom:4px;font-size:9px}.chess-levels button{font-size:10px;min-height:44px}
+ .chess-status{font-size:12px;min-height:0;margin-bottom:3px}.chess-selection{font-size:10px;min-height:0;margin-bottom:8px}.chess-history{display:none}
+ .chess-actions{grid-template-columns:repeat(3,1fr);gap:5px}.chess-actions #chessExit{grid-column:auto}.chess-actions button{font-size:9px;min-height:44px;padding:7px 5px}
+ .aquarium-panel:not([hidden]){left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));transform:none;flex-wrap:wrap;gap:8px;padding:11px 13px}
+ .aquarium-panel>span{width:100%;font-size:16px}.aquarium-panel button{flex:1;font-size:10px}
+ .museum-shell:is(.playing-chess,.viewing-aquarium) .mobile-projects-link{display:none}
+}
+
+.lighting-panel .life-motion-toggle{width:100%;min-height:44px;margin-top:12px;border:1px solid #9caf90;border-radius:7px;background:#2b4133;color:#f2efdf;font:500 11px/1.3 Manrope,sans-serif;padding:10px;cursor:pointer}.lighting-panel .life-motion-toggle:focus-visible{outline:2px solid #ead2a7;outline-offset:3px}
+
+/* museum-portfolio-v23.css */
+.project-card>.project-card-link {
+  display:block; text-align:left; color:inherit; width:100%; text-decoration:none;
+}
+.project-card-link .card-photograph img {
+  display:block; width:100%; height:100%; object-fit:contain; background:#dbe0d4;
+  transition:transform .32s ease;
+}
+.project-card-link:hover .card-photograph img { transform:scale(1.025) }
+.project-card-link:hover .card-open { text-decoration:underline; text-underline-offset:4px }
+.project-card.is-featured>.project-card-link {
+  display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); align-items:center;
+}
+.project-card-link:focus-visible { outline:3px solid #926623; outline-offset:5px }
+.project-card .card-actions button { min-height:44px }
+@media(max-width:650px) {
+  .project-card.is-featured>.project-card-link { display:block }
+}
+@media(prefers-reduced-motion:reduce) {
+  .project-card-link .card-photograph img { transition:none }
+  .project-card-link:hover .card-photograph img { transform:none }
+}
+
+/* industrial-theme-v25.css */
+:is(body[data-presentation=c], body[data-project]) {
+  --gallery-steel: #262723;
+  --gallery-forest: #293a2d;
+  --gallery-forest-hover: #3b4c37;
+  --gallery-ink: #302820;
+  --gallery-muted: #645448;
+  --gallery-brick: #864728;
+  --gallery-concrete: #e6dccd;
+  --gallery-paper: #f1e8d9;
+  --gallery-mount: #faf4e9;
+  --gallery-cream: #f9efdc;
+  --gallery-linen: #dfcbb0;
+  --gallery-ochre: #e4bb80;
+  --gallery-line: #c0ae96;
+  --gallery-control-line: #95806a;
+  --gallery-dark-line: #ab9373;
+  --gallery-shadow: 0 4px 14px #2419102b;
+
+  accent-color: var(--gallery-brick);
+}
+
+body[data-presentation=c] {
+  --charcoal: var(--gallery-steel);
+  --paper: var(--gallery-cream);
+  --sage: var(--gallery-linen);
+  --amber: var(--gallery-ochre);
+  --line: #947c605e;
+  --muted: var(--gallery-linen);
+  --ui-ink: var(--gallery-ink);
+  --ui-muted: var(--gallery-muted);
+  --ui-green: var(--gallery-forest);
+  --ui-light: var(--gallery-cream);
+
+  background: var(--gallery-steel);
+  color: var(--gallery-cream);
+}
+
+body[data-presentation=c] .museum-header {
+  background: var(--gallery-steel);
+  border-color: var(--gallery-dark-line);
+}
+
+body[data-presentation=c] .museum-header :is(a, .private-stamp) { color: var(--gallery-cream) }
+body[data-presentation=c] .museum-header .museum-brand svg { stroke: var(--gallery-ochre) }
+body[data-presentation=c] .museum-header .museum-brand i { color: var(--gallery-ochre) }
+body[data-presentation=c] .museum-header nav a[aria-current] {
+  background: var(--gallery-linen);
+  color: var(--gallery-ink);
+}
+
+body[data-presentation=c] :is(.museum-shell, .entrance-poster) { background: var(--gallery-steel) }
+body[data-presentation=c] .museum-shell[data-renderer=loading]::after {
+  background: var(--gallery-ochre);
+  box-shadow: none;
+}
+
+/* Keep the controls readable against the brightest windows and the night scene. */
+body[data-presentation=c] :is(
+  .tool-button, .lighting-control > summary, .leisure-menu > summary,
+  .project-picker > summary, .room-controls button, .info-dock-button,
+  .project-pager, .walk-pad:not([hidden]), .orbit-toolbar:not([hidden]),
+  .museum-fallback, .leisure-popover, .salon-panel:not([hidden]), .chess-panel:not([hidden])
+),
+body[data-presentation=c] .museum-shell[data-lighting] :is(.room-title, .walk-help, .lighting-panel) {
+  background: var(--gallery-forest);
+  color: var(--gallery-cream);
+  border-color: var(--gallery-dark-line);
+  box-shadow: var(--gallery-shadow);
+  backdrop-filter: none;
+}
+
+body[data-presentation=c] :is(.walk-pad .move-label, .mobile-projects-link) {
+  background: var(--gallery-forest);
+  color: var(--gallery-cream);
+}
+
+body[data-presentation=c] .museum-shell[data-lighting] .room-title b { color: var(--gallery-cream) }
+body[data-presentation=c] .museum-shell[data-lighting] .room-title > span:first-child,
+body[data-presentation=c] :is(.project-pager small, .salon-panel p, .chess-selection, .chess-levels legend) {
+  color: var(--gallery-linen);
+}
+
+body[data-presentation=c] .museum-shell[data-lighting] .room-title > .navigation-mode,
+body[data-presentation=c] :is(
+  .walk-pad button, .orbit-toolbar button, .chess-levels button, .chess-actions button,
+  .chess-promotion button, .lighting-panel .life-motion-toggle
+),
+body[data-presentation=c] .museum-shell[data-lighting] .light-presets button {
+  background: var(--gallery-forest-hover);
+  color: var(--gallery-cream);
+  border-color: var(--gallery-dark-line);
+}
+
+body[data-presentation=c] :is(
+  .tool-button, .lighting-control > summary, .leisure-menu > summary, .room-controls button,
+  .info-dock-button, .project-pager button, .walk-pad button, .orbit-toolbar button
+):hover {
+  background: var(--gallery-forest-hover);
+  color: var(--gallery-cream);
+}
+
+body[data-presentation=c] :is(
+  .tool-button[aria-pressed=true], .lighting-control[open] > summary, .leisure-menu[open] > summary,
+  .room-controls button[aria-pressed=true], .chess-levels button[aria-pressed=true], .salon-panel button
+),
+body[data-presentation=c] .museum-shell[data-lighting] .light-presets button[aria-pressed=true],
+body[data-presentation=c] #museum .leisure-popover button:hover {
+  background: var(--gallery-ochre);
+  color: var(--gallery-ink);
+  border-color: var(--gallery-ochre);
+}
+
+body[data-presentation=c] :is(.move-knob, .salon-panel button:hover) {
+  background: var(--gallery-linen);
+  color: var(--gallery-ink);
+  border-color: var(--gallery-linen);
+}
+
+body[data-presentation=c] .move-knob svg { stroke: var(--gallery-ink) }
+body[data-presentation=c] .project-pager #pagerDetail { border-color: var(--gallery-dark-line) }
+body[data-presentation=c] .salon-panel #salonExit { color: var(--gallery-cream) }
+body[data-presentation=c] .salon-panel #salonExit:hover { color: var(--gallery-ink); background: var(--gallery-linen) }
+body[data-presentation=c] .museum-shell[data-lighting] .lighting-panel :is(h3, .led-label, .lighting-level, p),
+body[data-presentation=c] .museum-shell[data-lighting] .museum-status { color: var(--gallery-cream) }
+body[data-presentation=c] .museum-shell[data-lighting] .led-colors button { border-color: var(--gallery-dark-line) }
+body[data-presentation=c] .museum-shell[data-lighting] .led-colors button[aria-pressed=true] { outline-color: var(--gallery-ochre) }
+body[data-presentation=c] .lighting-panel input[type=range] { accent-color: var(--gallery-ochre) }
+
+body[data-presentation=c] :is(.museum-header, .museum-shell, .museum-companies, footer)
+  :is(a:not(.entrance-poster), button, summary, input):focus-visible {
+  outline: 2px solid var(--gallery-ochre);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--gallery-steel);
+}
+
+body[data-presentation=c] .project-pager button:focus-visible { outline-offset: -4px }
+
+/* Warm image surrounds echo the gallery floor without changing project photos. */
+body[data-presentation=c] .exhibition-index {
+  background: var(--gallery-paper);
+  color: var(--gallery-ink);
+}
+
+body[data-presentation=c] .index-heading .eyebrow { color: var(--gallery-brick) }
+body[data-presentation=c] .project-card { border-color: var(--gallery-line) }
+body[data-presentation=c] .project-card.is-featured { background: var(--gallery-mount) }
+body[data-presentation=c] .card-photograph,
+body[data-presentation=c] .project-card-link .card-photograph img { background: var(--gallery-concrete) }
+body[data-presentation=c] .card-photograph > span {
+  background: var(--gallery-mount);
+  color: var(--gallery-ink);
+}
+
+body[data-presentation=c] .card-description .card-open { border-color: var(--gallery-line); color: var(--gallery-brick) }
+body[data-presentation=c] .card-actions button:hover { color: var(--gallery-brick); border-color: var(--gallery-brick) }
+body[data-presentation=c] :is(.exhibition-index, dialog) :is(a, button):focus-visible {
+  outline: 3px solid var(--gallery-brick);
+  outline-offset: 4px;
+}
+
+body[data-presentation=c] .museum-companies { background: var(--gallery-forest) }
+body[data-presentation=c] .museum-companies button { color: var(--gallery-cream); border-color: var(--gallery-dark-line) }
+body[data-presentation=c] .museum-companies > .eyebrow,
+body[data-presentation=c] .museum-companies button i { color: var(--gallery-ochre) }
+body[data-presentation=c] .museum-companies button span,
+body[data-presentation=c] footer :is(a, small, span) { color: var(--gallery-linen) }
+
+body[data-presentation=c] :is(.project-dialog, .company-dialog, .annotation-card) {
+  background: var(--gallery-mount);
+  color: var(--gallery-ink);
+  border-color: var(--gallery-line);
+}
+
+body[data-presentation=c] :is(.project-dialog, .company-dialog)::backdrop { background: #211a15d1; backdrop-filter: none }
+body[data-presentation=c] .dialog-close { background: var(--gallery-mount); color: var(--gallery-ink); border-color: var(--gallery-control-line) }
+body[data-presentation=c] .project-detail-grid > img { background: var(--gallery-concrete) }
+
+body[data-project] {
+  --ink: var(--gallery-ink);
+  --forest: var(--gallery-forest);
+  --paper: var(--gallery-paper);
+  --mount: var(--gallery-mount);
+  --bronze: var(--gallery-brick);
+  --muted: var(--gallery-muted);
+  --line: var(--gallery-line);
+  --accent: var(--gallery-ochre);
+}
+
+body[data-project] .mast { background: var(--gallery-steel); color: var(--gallery-cream) }
+body[data-project] .mast :is(.atelier svg, .back-link i) { color: var(--gallery-ochre) }
+body[data-project] .atelier span { color: var(--gallery-linen); border-color: var(--gallery-dark-line) }
+body[data-project] .skip-link:focus { background: var(--gallery-mount) }
+body[data-project] :is(.neighbours, .exposure) { border-color: var(--gallery-line) }
+body[data-project] .exposure { box-shadow: 0 3px 12px #30211212 }
+body[data-project] :is(.slide-surface, .feature-pair a, .film-frame img) { background: var(--gallery-concrete) }
+body[data-project] :is(.slide-surface, .light-surface)[data-kind=plan] { background: var(--gallery-mount) }
+body[data-project] .film-frame[data-kind=plan] img { background: #fff }
+body[data-project] :is(.enlarge, .feature-pair i, .film-frame span) { background: var(--gallery-steel); color: var(--gallery-cream) }
+body[data-project] :is(.enlarge, .light-head button) { border-color: var(--gallery-dark-line) }
+body[data-project] :is(.folio, .project-notes > p, .feature-pair figcaption) { color: var(--gallery-muted) }
+body[data-project] .filmstrip { scrollbar-color: var(--gallery-control-line) transparent }
+body[data-project] .film-frame:hover { border-color: var(--gallery-control-line) }
+body[data-project] .film-frame[aria-current=true] { border-color: var(--gallery-brick); box-shadow: inset 0 -2px var(--gallery-brick) }
+body[data-project] .image-arrows button { border-color: var(--gallery-control-line) }
+body[data-project] :is(.image-arrows button, .near-project):hover { background: var(--gallery-concrete) }
+body[data-project] .media-filters button[aria-pressed=true] { border-color: var(--gallery-brick) }
+body[data-project] .model-link { color: var(--gallery-cream) }
+body[data-project] .model-link:hover { background: var(--gallery-forest-hover) }
+body[data-project] .model-link svg:first-child { color: var(--gallery-ochre) }
+body[data-project] #lightbox,
+body[data-project] .light-surface { background: var(--gallery-steel); color: var(--gallery-cream) }
+body[data-project] #lightbox::backdrop { background: #211a15e8 }
+body[data-project] :is(a, button):focus-visible { outline-color: var(--gallery-brick) }
+body[data-project] :is(.mast a, .light-head button):focus-visible { outline-color: var(--gallery-ochre) }
+
+/* museum-loading-v30.css */
+.museum-shell[data-renderer="loading"]::after { display: none }
+.gallery-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  color: #fff7e7;
+  background: radial-gradient(ellipse at center, rgb(12 22 18 / 86%), rgb(15 24 20 / 73%) 52%, rgb(18 25 22 / 62%));
+  cursor: progress;
+  touch-action: pan-y;
+}
+.gallery-loading[hidden],
+.entrance-poster[hidden] { display: none }
+.gallery-loading-center {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: min(18.5rem, calc(100% - 3rem));
+  font-family: "Space Grotesk", system-ui, sans-serif;
+}
+.gallery-loading-mark {
+  display: block;
+  width: clamp(5rem, 13vmin, 7rem);
+  height: auto;
+  margin-bottom: clamp(1.35rem, 3.5vh, 2.15rem);
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: square;
+  pointer-events: none;
+}
+.gallery-mark-track { stroke: #b5b5a0 }
+.gallery-mark-fill {
+  stroke: #ffe4a9;
+  clip-path: inset(calc(100% - var(--gallery-loaded, 0%)) 0 0);
+  transition: clip-path .18s linear;
+}
+.gallery-loading-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .75rem;
+  width: 100%;
+  min-height: 1.65em;
+  margin-bottom: .55rem;
+  font-size: clamp(1rem, 2.2vmin, 1.2rem);
+  font-weight: 500;
+  line-height: 1.3;
+}
+#galleryLoadingValue {
+  color: #ffe4a9;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#galleryProgress {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: .375rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1px;
+  background: #807f70;
+  accent-color: #ffe4a9;
+}
+#galleryProgress::-webkit-progress-bar { background: #807f70 }
+#galleryProgress::-webkit-progress-value { background: #ffe4a9; transition: width .18s linear }
+#galleryProgress::-moz-progress-bar { background: #ffe4a9 }
+#galleryProgress:indeterminate {
+  background: linear-gradient(90deg,#807f70 18%,#ffe4a9 50%,#807f70 82%) 0 0 / 200% 100%;
+  animation: museum-prepare 1.4s ease-in-out infinite alternate;
+}
+#galleryProgress:indeterminate::-webkit-progress-bar { background: transparent }
+@keyframes museum-prepare { to { background-position: 100% 0 } }
+@media (prefers-reduced-motion: reduce) {
+  #galleryProgress:indeterminate { animation: none }
+  #galleryProgress::-webkit-progress-value, .gallery-mark-fill { transition: none }
+}
+#loadingProjects:not([hidden]) {
+  position: absolute;
+  top: calc(100% + .65rem);
+  color: #fff6e7;
+  padding: .65rem .45rem;
+  text-underline-offset: .22em;
+  text-align: center;
+  font: 500 .85rem/1.4 system-ui, sans-serif;
+  cursor: pointer;
+}
+#museumFallback button {
+  background: #f1e5d0;
+  color: #212a23;
+  border: 1px solid currentColor;
+  border-radius: 2rem;
+  padding: .65rem 1.15rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* workshop-v32.css */
+/* Keep both finishes visible during walking and while examining a model. */
+.finish-switch{position:absolute;top:calc(100% + 8px);left:0;display:inline-flex;align-items:stretch;padding:3px;gap:0;background:#26362d;border:1px solid #536055;border-radius:8px;pointer-events:auto;box-shadow:0 3px 14px #1115}
+.finish-switch button{border:0;border-radius:5px;padding:9px 13px;min-height:36px;background:transparent;color:#f6f3e8;font:600 14px/1.2 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.finish-switch button[aria-pressed=true]{background:#f2eee3;color:#252e27}
+.finish-switch button:focus-visible{outline:2px solid #cfab73;outline-offset:2px}
+body[data-presentation=c] .gallery-loading{align-items:end;justify-items:start;background:linear-gradient(0deg,#1219115c,transparent 28%);padding:0 clamp(16px,4vw,54px) clamp(44px,7vh,82px)}
+body[data-presentation=c] .gallery-loading-center{display:block;border:1px solid #e3ddc63d;border-radius:7px;padding:12px 16px;background:#202a24f2;width:min(18.5rem,100%);box-shadow:0 4px 22px #0002}
+.gallery-loading-mark{display:none}
+#loadingProjects:not([hidden]){left:0;top:100%;color:white;background:#202a24;border-radius:5px}
+.gallery-loading-label{font-size:14px;margin-bottom:5px;min-height:1.3em}
+@media(max-width:650px){.finish-switch{top:calc(100% + 6px)}.finish-switch button{min-height:40px;padding:7px 11px}.museum-shell:has(.lighting-control[open]) .finish-switch{visibility:hidden}}
+
+/* Keep the photographic portfolio and the architectural close-up reachable in one row. */
+#projectPager{grid-template-columns:44px minmax(130px,234px) minmax(96px,145px) 44px;align-items:stretch}
+#projectPager #modelDetailView{border-inline-end:1px solid var(--gallery-dark-line);text-align:left}
+#projectPager #detailAction{display:block;font:600 14px/1.2 "Space Grotesk",system-ui,sans-serif}
+#projectPager small{font-size:11px;line-height:1.26}
+#projectPager #modelDetailView[aria-pressed=true]{background:#ebe8da;color:#24362c}
+#projectPager #modelDetailView[aria-pressed=true] small{color:#455649}
+#projectPager:has(#modelDetailView[hidden]){grid-template-columns:44px minmax(130px,234px) 44px}
+#museum[data-mode=orbit] #walkHelp{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:650px){
+ #projectPager{grid-template-columns:40px minmax(78px,1fr) minmax(96px,.87fr) 40px}
+ #projectPager>button{min-width:0;padding:7px 8px}
+ #projectPager>button:first-child,#projectPager>button:last-child{padding:0}
+ #projectPager #detailAction{font-size:13px}
+ #museum .finish-switch button{min-height:44px}
+}
+#keyAngleControl{padding:9px 0 5px}
+#keyAngleControl label{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font:600 13px/1.4 system-ui,sans-serif}
+#keyAngleControl output{font-variant-numeric:tabular-nums}
+#keyAngleControl input{width:100%;height:24px;margin:1px 0 0;accent-color:#d8bc88;cursor:pointer}
+.museum-shell[data-lighting=day] .lighting-panel .led-label,
+.museum-shell[data-lighting=day] .lighting-panel .led-colors,
+.museum-shell[data-lighting=day] .lighting-panel .lighting-level,
+.museum-shell[data-lighting=day] .lighting-panel #ledIntensity{display:none}
+
+@media(max-width:650px){
+ #museum[data-mode=walk][data-selected-project=""] #walkHelp{top:120px}
+ #museum.walk-guidance-used[data-mode=walk] #walkHelp{clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
+@media(max-width:350px){
+ #museum .gallery-tools #wallMapButton,#museum .gallery-tools .lighting-control>summary{width:44px;min-width:44px;padding:0;gap:0;font-size:0}
+}
+@media(max-height:520px){
+ #museum .lighting-panel{max-height:calc(100vh - 165px);max-height:calc(100dvh - 165px);overflow-y:auto;overscroll-behavior:contain}
+}
+
+/* workshop-light-controls-v35.css */
+body[data-presentation=c] #museum .lighting-panel{
+  width:min(326px,calc(100vw - 24px));
+  background:#233029f7;
+  border:1px solid #8b93836e;
+  box-shadow:0 10px 35px #111d1666;
+  color:#f6f3e8;
+}
+#museum .lighting-panel h3{margin-bottom:14px;font:600 20px/1.15 "Space Grotesk",system-ui,sans-serif}
+#museum .light-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#museum .light-presets button{
+  min-height:64px;padding:0 0 6px;overflow:hidden;
+  border:1px solid #758276;border-radius:5px;
+  color:#eeeae0;background:#28372f;font:600 12px/1.2 system-ui,sans-serif;
+}
+#museum .light-presets button::before{
+  display:block;content:"";height:34px;margin-bottom:6px;
+  background:var(--light-sample) center/cover no-repeat;
+}
+#museum .lighting-control[open] [data-light-preset=day]{--light-sample:url('assets/v36/light-sample-day.webp')}
+#museum .lighting-control[open] [data-light-preset=evening]{--light-sample:url('assets/v36/light-sample-evening.webp')}
+#museum .lighting-control[open] [data-light-preset=neon]{--light-sample:url('assets/v36/light-sample-neon.webp')}
+#museum .light-presets button[aria-pressed=true]{border-color:#ecd5ab;color:#1e2e26;background:#e1c999}
+#museum #keyAngleControl{padding:16px 0 8px}
+#museum #keyAngleValue{min-width:3.2em;text-align:right;color:#f2d7a9}
+#museum #keyAngle{display:block;margin:3px 0 0}
+#museum .angle-scale{height:5px;margin:0 7px;background:repeating-linear-gradient(to right,#98a396 0 1px,transparent 1px 10%);border-inline-end:1px solid #98a396}
+#museum .lighting-control :is(button,summary,input):focus-visible{outline:2px solid #edc78f;outline-offset:2px}
+#museum .finish-switch{box-shadow:0 2px 8px #10171438}
+#museum .finish-switch button{display:inline-flex;align-items:center;gap:7px}
+#museum .finish-switch button::before{content:"";width:.72em;height:.72em;flex:none;border:1px solid #808577;border-radius:2px}
+#museum [data-model-finish=plastic]::before{background:linear-gradient(128deg,#fff 15%,#f1eee6 55%,#c4c5ba)}
+#museum [data-model-finish=original]::before{background:linear-gradient(120deg,#a98267 0 32%,#acb8a0 33% 65%,#777d7f 66%)}
+@media(max-width:350px){
+  #museum .finish-switch button{gap:5px;padding-inline:8px}
+}
+.selected-scale{display:block;color:#54614f;font-size:11px;margin:7px 0 10px;line-height:1.4}
+.model-scale-note{font-size:13px;line-height:1.6;color:#56644f;border-left:2px solid #8b9f7c;padding-left:12px}
+
+#museum #viewLamps:not([hidden]){
+  display:block;width:100%;min-height:42px;margin:10px 0 3px;padding:8px;
+  border:1px solid #9d997c;border-radius:4px;background:#34423a;color:#f8f2e4;font:600 13px/1.2 system-ui,sans-serif;
+}
+#museum[data-lighting=evening] .lighting-panel :is(.led-label,.led-colors){display:none}
+/* The printed project sheets echo the beech tops and green enamel of the workshop. */
+body[data-presentation=c] .exhibition-index {background:#f4efe5;color:#282d25}
+body[data-presentation=c] .index-heading h2{color:#283b30;letter-spacing:-.055em;line-height:1.04}
+body[data-presentation=c] .card-description h3{color:#253d2f;line-height:1.09;letter-spacing:-.035em}
+body[data-presentation=c] .project-card .card-photograph{border-radius:2px;isolation:isolate}
+body[data-presentation=c] .card-photograph>span{border:1px solid #c6b89f;border-radius:2px;background:#fff9ecef;color:#3b4034}
+body[data-presentation=c] .project-card.is-featured{background:#e8dfce}
+body[data-presentation=c] .card-actions button{color:#304636;text-underline-offset:4px}
+body[data-presentation=c] .project-card .card-photograph img{background:#e3ddcf}
+body[data-presentation=c] .project-card-link:focus-visible,body[data-presentation=c] .card-actions button:focus-visible {outline:3px solid #6e501e;outline-offset:3px}

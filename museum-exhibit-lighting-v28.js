@@ -69,7 +69,11 @@ totalEmissiveRadiance+=diffuseColor.rgb*v28Warm*uGalleryUpperFill*v28Upper*v28Fa
   current={preset,color,intensity};
   const amount=Math.max(0,Math.min(1.5,Number(intensity)||0));
   const tint=new THREE.Color(preset==='neon'?color:0xEBCB9B);
-  if(preset==='neon'){const h={};tint.getHSL(h);tint.setHSL(h.h,Math.max(.8,h.s),.48)}
+  // Keep the near-white LED's warm phosphor instead of amplifying its hue.
+  if(preset==='neon'&&Math.min(tint.r,tint.g,tint.b)<=.68){
+   const {h,s}=tint.getHSL({});
+   tint.setHSL(h,Math.max(.8,s),.48);
+  }
   const strength=preset==='day'?0:preset==='neon'?.40*amount:.10*amount;
   const upperFill = preset === 'day' ? 0 : preset === 'neon' ? .14 : .18;
   for(const {uniforms} of records) {

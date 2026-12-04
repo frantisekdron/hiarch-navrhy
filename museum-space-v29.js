@@ -1,24 +1,13 @@
 // All camera and walking coordinates are Three world units (two per physical metre).
-// The portal and side room are anchored independently of the exhibition furniture.
 export function createGallerySpace(metadata) {
-  const {width, depth, eaves}=metadata.hall.physicalMetres;
-  const {min,max}=metadata.salon.bounds;
-  const portal=metadata.salon.entrance.lookAt;
+  const {width,depth,eaves}=metadata.hall.physicalMetres;
   const stretch=metadata.architectureHorizontalScale || width/9.6;
-  const doorHalf=metadata.salon.doorwayHalfWidth || 1.4*stretch;
-  const inside=(x,z,r)=>x>=r[0]&&z>=r[1]&&x<=r[2]&&z<=r[3];
   const hall=[-width+.48,-depth+.48,width-.48,depth-.48];
-  const salon=[min[0]+.3,min[2]+.42,max[0]-.42,max[2]-.42];
-  const passage=[width-.8,portal[2]-doorHalf+.2,salon[0]+.4,portal[2]+doorHalf-.2];
-  const boundsOpen=[hall[0],Math.min(hall[1],salon[1]),salon[2],Math.max(hall[3],salon[3])];
-  return { width,depth,eaves,stretch,portal,doorHalf,salonBounds:metadata.salon.bounds,
-    // Clearance includes the face of the wall frames and the projecting steel columns.
+  return {
+    width,depth,eaves,stretch,
     orbitBounds:[-width+1.1,width-1.05,-depth+.90,depth-.9,.32,2*eaves-.42],
-    hallPoint:(x,y,z)=>[x*stretch,y,z*stretch],
-    navigationBounds:open=>open?boundsOpen:hall,
-    walkable:(x,z,open)=>Number.isFinite(x)&&Number.isFinite(z)&&(inside(x,z,hall)||open&&(inside(x,z,passage)||inside(x,z,salon))),
-    insideSalon:(x,z)=>x>portal[0]+.10 && z>min[2] && z<max[2],
-    portalPoint:(offsetX,y,offsetZ=0)=>[portal[0]+offsetX,y,portal[2]+offsetZ]
+    navigationBounds:()=>hall,
+    walkable:(x,z)=>x>=hall[0] && z>=hall[1] && x<=hall[2] && z<=hall[3]
   };
 }
 

@@ -47,29 +47,22 @@ export function instanceGalleryFittings(THREE, scene, tables, benches, capGeomet
   return {originals,batches:batched};
 }
 
-// Geometry beyond the east wall is reachable only through the physical opening.
-// Three's raycaster also returns hits under invisible groups, so test both.
-export function reachableHit(hit,eye,door,limit,space) {
-  if(hit.distance>limit) return false;
-  for(let node=hit.object;node;node=node.parent) if(!node.visible) return false;
-  const point=hit.point, wall=space.portal[0];
-  if((eye.x-wall)*(point.x-wall)>=0) return true;
-  const t=(wall-eye.x)/(point.x-eye.x);
-  const y=eye.y+(point.y-eye.y)*t,z=eye.z+(point.z-eye.z)*t;
-  if(hit.object.userData.chessPortal && Math.abs(point.x-wall)<1.9) return true;
-  return door>.001 && Math.abs(z-space.portal[2])<=space.doorHalf && y>=0 && y<=4.5;
+// A ray cast also intersects descendants of hidden groups.
+export function reachableHit(hit,limit) {
+  if(hit.distance>limit)return false;
+  for(let node=hit.object;node;node=node.parent)if(!node.visible)return false;
+  return true;
 }
 
 export function galleryPixelRatio(deviceRatio,width,height,mobile,limited) {
-  const budget=limited?850000:mobile?1050000:1500000;
+  const budget=limited?850000:mobile?1250000:1900000;
   const byArea=Math.sqrt(budget/Math.max(1,width*height));
-  return Math.min(deviceRatio||1,limited?1:1.35,byArea);
+  return Math.min(deviceRatio||1,limited?1:mobile?1.75:1.55,byArea);
 }
 
-export function galleryFieldOfView(width,height,stage,playingChess,walking=false) {
+export function galleryFieldOfView(width,height,walking=false) {
   // Preserve the doorway composition on tall screens by holding the horizontal walking FOV.
   const aspect=width/Math.max(height,1);
   const portraitWalk=2*Math.atan(Math.tan(31*Math.PI/180)/aspect)*180/Math.PI;
-  const base=width<650?(aspect<.8?(walking?Math.min(110,portraitWalk):84):68):walking?68:52;
-  return stage==='inside'&&!playingChess ? Math.max(base,72) : base;
+  return width<650?(aspect<.8?(walking?Math.min(110,portraitWalk):84):68):walking?68:52;
 }

@@ -1,13 +1,21 @@
+import { createPracticalLights } from './workshop-practicals-v36.js?v=37.0';
+import { createWorkshopContacts } from './workshop-contacts-v35.js';
+import { installWorkshopRoom, loadWorkshopTextures } from './workshop-room.js?v=36.0';
 import {
   loadMaterialFinishes, hasHallFinish, refineHallMaterial, bakedReliefStrength,
-  createRoomProbe, applyFloorReflection, applyHallGlassFresnel, refineExhibitMaterials, calibrateExhibitFixture
+  createRoomProbe, applyFloorReflection, applyHallGlassFresnel, refineExhibitMaterials
 } from './museum-materials-v29.js?v=29.0';
 import { PICK_LAYER } from './museum-performance-v25.js?v=25.0';
-import { addExhibitUplighting } from './museum-exhibit-lighting-v28.js?v=28.0';
+import { addExhibitUplighting } from './museum-exhibit-lighting-v28.js?v=37.0';
 import {
   DISPLAY_DENOMINATOR, EXHIBIT_SCALE, WORLD_UNITS_PER_METRE,
   placeExhibitModel
-} from './museum-placement-v29.js?v=31.0';
+} from './museum-placement-v29.js?v=35.0';
+
+import { consultationPrints, consultationBrands, takeDownFrames, fitSlidingDoors } from './workshop-stations-v34.js?v=36.0';
+import { installWorkshopEquipment, loadEquipmentTextures } from './workshop-equipment-v34.js';
+import { applyWorkshopSurfaces, loadWorkshopSurfaces } from './workshop-surfaces-v34.js';
+import { createWorkshopModels } from './workshop-models.js?v=37.0';
 
 const assetDirectory = new URL('./assets/v25/', import.meta.url);
 const capTop = 2.1;
@@ -15,9 +23,9 @@ const capTop = 2.1;
 const hustopeceDatumLift = .42 * EXHIBIT_SCALE;
 const studioNames = { hiarch: 'HiARCH', hiplan: 'HiPLAN', hireal: 'HiREAL', entrance: 'HiARCH  ·  HiPLAN  ·  HiREAL' };
 const lightLevels = {
-  day: { sky: 0xC5B6A0, hemisphere: .78, sun: .62, spots: 15, environment: .68, park: 1, print: 1, fixture: .58 },
-  evening: { sky: 0x171815, hemisphere: .045, sun: 0, spots: 27, environment: .061, park: .018, print: .80, fixture: 1.25 },
-  neon: { sky: 0x101512, hemisphere: .032, sun: 0, spots: 23, environment: .046, park: .008, print: .70, fixture: 1.15 }
+  day: { sky: 0xC5B6A0, hemisphere: .78, sun: .62, environment: .68, park: 1, print: 1 },
+  evening: { sky: 0x171815, hemisphere: .045, sun: 0, environment: .061, park: .018, print: .80 },
+  neon: { sky: 0x101512, hemisphere: .032, sun: 0, environment: .046, park: .008, print: .70 }
 };
 
 function assetUrl(name) {
@@ -26,31 +34,34 @@ function assetUrl(name) {
 
 export async function loadIndustrialAssets({ THREE, mobile = false, onHallProgress }) {
   const [response, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
-    fetch(assetUrl('assets/v30/scene.json')),
+    fetch(assetUrl('assets/v37/scene.json')),
     import('./assets/vendor/GLTFLoader.js'),
     import('./assets/vendor/meshopt_decoder.module.js')
   ]);
   if (!response.ok) throw new Error(`Industrial gallery manifest: HTTP ${response.status}`);
   const metadata = await response.json();
-  if (metadata.revision !== 30 || metadata.hall?.rootScale !== WORLD_UNITS_PER_METRE) {
+  if (metadata.revision !== 35 || metadata.hall?.rootScale !== WORLD_UNITS_PER_METRE) {
     throw new Error('Industrial gallery manifest has an unsupported scale or revision.');
   }
   const textures = new THREE.TextureLoader();
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const mobileAtlas = typeof mobile === 'boolean' ? mobile : mobile.matches;
   const atlas = mobileAtlas ? metadata.lightmap.mobile : metadata.lightmap.desktop;
-  const [gltf, lightmap, foliage, finishes, catalogue] = await Promise.all([
+  const [gltf, lightmap, foliage, finishes, catalogue, craft, surfaces, equipment] = await Promise.all([
     loader.loadAsync(assetUrl(metadata.hall.url), onHallProgress),
     textures.loadAsync(assetUrl(atlas)),
     textures.loadAsync(assetUrl(metadata.foliage.url)),
     loadMaterialFinishes(THREE, mobileAtlas, metadata.hall.physicalMetres),
-    loader.loadAsync(assetUrl('assets/v31/nameplates.glb'))
+    loader.loadAsync(assetUrl('assets/v31/nameplates.glb')),
+    loadWorkshopTextures(THREE),
+    loadWorkshopSurfaces(THREE, mobileAtlas),
+    loadEquipmentTextures(THREE)
   ]);
   lightmap.channel = metadata.lightmap.uvChannel;
   lightmap.flipY = metadata.lightmap.flipY;
   lightmap.colorSpace = THREE.SRGBColorSpace;
   foliage.colorSpace = THREE.NoColorSpace;
-  return { root: gltf.scene, catalogue: catalogue.scene, metadata, lightmap, foliage, loader, finishes };
+  return { root: gltf.scene, catalogue: catalogue.scene, metadata, lightmap, foliage, loader, finishes, craft, surfaces, equipment };
 }
 
 function named(root, name) {
@@ -135,6 +146,7 @@ function addPrints(THREE, parent, pickables, anchors, artworks, scope, metres = 
     print.name = art.title;
     print.position.fromArray(anchor.position).multiplyScalar(scale);
     print.rotation.y = anchor.rotationY;
+    if(anchor.roll)print.rotateZ(anchor.roll);
     print.userData.artworkId = anchor.id;
     parent.add(print);
     pickables.push(print);
@@ -197,22 +209,6 @@ function releaseUplightInputs(model, inputs) {
     if (mesh.isMesh) for (const material of meshMaterials(mesh)) inputs.delete(material);
   });
   for (const material of inputs) material.dispose();
-}
-
-function contactTexture(THREE) {
-  const size = 48;
-  const pixels = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const r = Math.hypot((x + .5) / size * 2 - 1, (y + .5) / size * 2 - 1);
-      const px = (y * size + x) * 4;
-      pixels.fill(Math.round(255 * Math.max(0, 1 - r) ** 1.65), px, px + 4);
-    }
-  }
-  const texture = new THREE.DataTexture(pixels, size, size);
-  texture.magFilter = texture.minFilter = THREE.LinearFilter;
-  texture.needsUpdate = true;
-  return texture;
 }
 
 function prepareHall(THREE, root, lightmap, foliage, domain, finishes) {
@@ -366,12 +362,6 @@ export function buildGalleryRoom({
   root.scale.setScalar(WORLD_UNITS_PER_METRE);
   root.name = 'Industrial gallery · Blender';
 
-  const salon = new THREE.Group();
-  salon.name = 'Industrial chess salon · Blender';
-  salon.scale.setScalar(WORLD_UNITS_PER_METRE);
-  const salonNames = [metadata.salon.root, metadata.salon.portal || 'Salon_Portal', ...metadata.salon.doors.map(door => door.name)];
-  for (const name of salonNames) salon.add(named(root, name));
-  industrialAssets.salon = salon;
   scene.add(root);
 
   const doors = metadata.doors.map(record => {
@@ -429,8 +419,9 @@ export function buildGalleryRoom({
     return { ...record, object };
   });
 
-  const prints = addPrints(THREE, scene, pickables, metadata.artworks, artworks, 'hall');
-  for (const brand of metadata.brands) {
+  takeDownFrames(THREE,root,metadata.artworks);
+  const prints = addPrints(THREE, scene, pickables, consultationPrints(metadata.artworks), artworks, 'hall');
+  for (const brand of consultationBrands(metadata.brands)) {
     const caption = textPlane(THREE, labelTexture, [studioNames[brand.id]], brand.width * .90, brand.height * .79);
     caption.position.fromArray(brand.position);
     caption.rotation.y = brand.rotationY;
@@ -441,13 +432,17 @@ export function buildGalleryRoom({
     scene.add(caption);
   }
 
-  const fixtureGlow = glowMaterials(THREE, named(root, 'Glow_Fixtures'));
+  installWorkshopRoom({ THREE, scene, root, tables, artAnchors: metadata.artworks,
+    drawingMap: artworks.find(a=>a.id==='floor-5np')?.texture, craft: industrialAssets.craft });
+  installWorkshopEquipment({THREE,scene,craft:industrialAssets.craft,textures:industrialAssets.equipment});
+  named(root, 'Glow_Fixtures').visible=false;
   const parkMaterials = prepareParkMaterials(root);
   // Capture only the static shell before applying any of the final PBR materials.
   finishes.projectedProbe = createRoomProbe(THREE, renderer, scene, root, finishes);
   if (!finishes.projectedProbe) configureEnvironment(THREE, renderer, scene);
   const hall = prepareHall(THREE, root, lightmap, foliage, metadata.foliage.domain, finishes);
-  const salonFinishes = prepareHall(THREE, salon, null, null, metadata.foliage.domain, finishes);
+  applyWorkshopSurfaces(THREE, root, industrialAssets.surfaces);
+  fitSlidingDoors(THREE,doors);
   const hemisphere = new THREE.HemisphereLight(0xFFF0D6, 0x9A7762);
   const sun = new THREE.DirectionalLight(0xFFE0B4);
   // Match the sun used in the Cycles atlas. Only movable exhibit LODs need a shadow map.
@@ -459,41 +454,41 @@ export function buildGalleryRoom({
   Object.assign(sun.shadow.camera,{left:-34,right:34,top:28,bottom:-28,near:12,far:110});
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.normalBias=.045;sun.shadow.bias=-.00031;sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;
+  const structuralCasters=[];
   for(const name of ['Hall_IronBlack','Hall_SteelEdge','Hall_BrushedNickel']){
-    root.getObjectByName(name)?.traverse(node=>{if(node.isMesh){node.castShadow=name!=='Hall_BrushedNickel';node.receiveShadow=true}});
+    root.getObjectByName(name)?.traverse(node=>{if(node.isMesh){node.castShadow=name!=='Hall_BrushedNickel';if(node.castShadow)structuralCasters.push(node);node.receiveShadow=true}});
   }
   let shadowRefresh;
   function refreshDayShadows(){
     clearTimeout(shadowRefresh);
-    shadowRefresh=setTimeout(()=>{sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;requestRender()},160);
+    shadowRefresh=setTimeout(()=>{practicals.refresh();sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;requestRender()},160);
   }
   scene.add(hemisphere, sun);
 
-  const fixtureTables = new Map(tables.map(table => [table.group.userData.projectId, table]));
-  const fixtures = metadata.fixtures.map(({ id, position, target, projectId }) => {
-    const light = new THREE.SpotLight(0xFFF0D8, 0, 25, .32, .82, 1.45);
-    light.name = id;
-    light.position.fromArray(position);
-    light.target.position.fromArray(target);
-    light.userData.finishGain = calibrateExhibitFixture(THREE, light, fixtureTables.get(projectId));
-    scene.add(light, light.target);
-    return light;
-  });
-  const fixturePositions = fixtures.map(light => ({
-    id: light.name, position: light.position.toArray(), target: light.target.position.toArray(), shadow: false, intensity: 0
-  }));
-  scene.userData.fixedExhibitLights = fixturePositions;
+  const practicals=createPracticalLights(THREE,scene,renderer,tables,metadata,industrialAssets.finishes.mobile);
+  scene.userData.fixedExhibitLights=practicals.positions;
   scene.userData.staticArchitecture = { batches: hall.batches };
-  scene.userData.entranceDesign = 'industrial-steel-sliding-doors-v25';
+  scene.userData.entranceDesign = 'workshop-steel-sliding-doors-v32';
   scene.userData.roomFinish = hall.baked.size ? 'blender-uv1-day-lightmap-pbr-v28' : 'blender-pbr-v28';
 
   const inputs = tables.map(table => ownModelMaterials(table.model));
   const uplighting = addExhibitUplighting({ THREE, tables });
   tables.forEach((table, index) => releaseUplightInputs(table.model, inputs[index]));
 
+  const workshop = createWorkshopModels({ THREE, sun, hemisphere, renderer, requestRender, practicalFill: practicals.fill });
+  tables.forEach(table => workshop.mount(table.model));
+  let currentLighting = {};
+
+  function setModelFinish(value) {
+    if (workshop.setFinish(value)) setLighting(currentLighting);
+    return workshop.finish;
+  }
+
   const baseEnvironment = new WeakMap();
   let preset = 'day', environmentLevel = lightLevels.day.environment;
-  let contactMaterial, contactGeometry, neonStrength = 0;
+  const contacts = createWorkshopContacts(THREE, tables, requestRender);
+  const contactLevel = {opacity: .34};
+  let neonStrength = 0;
   const amber = new THREE.Color(0xFFE1AD), tint = new THREE.Color();
 
   function updateEnvironment(material) {
@@ -515,6 +510,7 @@ export function buildGalleryRoom({
 
   function setLighting({ preset: mode = 'day', color = '#a9dcc6', intensity = 1 } = {}) {
     preset = Object.hasOwn(lightLevels, mode) ? mode : 'day';
+    currentLighting = { preset, color, intensity };
     const level = lightLevels[preset], day = preset === 'day', neon = preset === 'neon';
     const amount = THREE.MathUtils.clamp(Number(intensity) || 0, 0, 1.5);
     scene.background.setHex(level.sky);
@@ -527,7 +523,6 @@ export function buildGalleryRoom({
     sun.intensity = level.sun;
     environmentLevel = level.environment;
     hall.furniture.forEach(updateEnvironment);
-    salonFinishes.furniture.forEach(updateEnvironment);
     for (const table of tables) {
       updateModelEnvironment(table.model);
       if (table.approach) updateModelEnvironment(table.approach);
@@ -536,12 +531,6 @@ export function buildGalleryRoom({
     hall.goboStrength.value = day ? .10 : 0;
     if (!day) hall.time.value = 0;
     prints.forEach(print => print.material.color.setScalar(level.print));
-    fixtures.forEach((light, index) => {
-      light.intensity = level.spots * light.userData.finishGain;
-      light.color.setHex(neon ? 0xFFF2EE : 0xFFF0D8);
-      fixturePositions[index].intensity = light.intensity;
-    });
-    setGlow(fixtureGlow, amber, level.fixture);
     tint.set(neon ? color : amber);
     if (neon) {
       const hsl = tint.getHSL({});
@@ -550,21 +539,16 @@ export function buildGalleryRoom({
     neonStrength = (day ? 0 : neon ? 1.65 : .36) * amount;
     plinthGlows.forEach(materials => setGlow(materials, tint, neonStrength));
     setUplightCount(uplighting.setLighting({ preset, color, intensity: amount }));
-    if (contactMaterial) contactMaterial.opacity = day ? .25 : .16;
+    contactLevel.opacity = day ? .25 : .16;
+    // The large roof shadows are already baked into the room. The studio
+    // key on the white maquettes should describe their own small relief.
+    for(const caster of structuralCasters)caster.castShadow=workshop.finish==='original';
+    sun.castShadow=day;
+    practicals.update(preset,tint,amount,color);
+    workshop.light(preset,contactLevel);
+    contacts.setStrength(contactLevel.opacity);
+    practicals.refresh();
     requestRender();
-  }
-
-  function updateContact(table) {
-    if (!contactMaterial) return;
-    if (!table.contact) {
-      table.contact = new THREE.Mesh(contactGeometry, contactMaterial);
-      table.contact.position.y = table.surfaceY + .002;
-      table.contact.rotation.x = -Math.PI / 2;
-      table.contact.raycast = () => {};
-      table.frame.add(table.contact);
-    }
-    table.contact.visible = !table.model.userData.loading;
-    table.contact.scale.set(table.scaledSize.x + .16, table.scaledSize.z + .16, 1);
   }
 
   const siteJobs = new Map();
@@ -592,8 +576,10 @@ export function buildGalleryRoom({
         });
         table.frame.add(mount);
         table.approach = mount;
+        workshop.mount(mount, true);
         updateModelEnvironment(mount);
       });
+      practicals.refresh();
       requestRender();
       return ids;
     }).catch(error => {
@@ -602,17 +588,6 @@ export function buildGalleryRoom({
     });
     siteJobs.set(kind, job);
     return job;
-  }
-
-  function loadPlinthContact() {
-    if (contactMaterial) return;
-    contactGeometry = new THREE.PlaneGeometry(1, 1);
-    contactMaterial = new THREE.MeshBasicMaterial({
-      alphaMap: contactTexture(THREE), color: 0x2D2219, depthWrite: false,
-      transparent: true, opacity: preset === 'day' ? .25 : .16
-    });
-    tables.forEach(updateContact);
-    requestRender();
   }
 
   function replaceModel(id, tier) {
@@ -627,8 +602,9 @@ export function buildGalleryRoom({
     table.frame.add(model);
     setUplightCount(uplighting.replaceTable(table));
     releaseUplightInputs(model, inputs);
+    workshop.mount(model);
     updateModelEnvironment(model);
-    updateContact(table);
+    contacts.update(table);
     refreshDayShadows();
     if (table.approach) {
       table.approach.visible = true;
@@ -637,6 +613,7 @@ export function buildGalleryRoom({
         table.approach.position.z = model.position.z;
       }
     }
+    workshop.release(previous);
     disposeModel(previous, finishes.textures);
     requestRender();
     return true;
@@ -656,96 +633,5 @@ export function buildGalleryRoom({
 
   setLighting();
   refreshDayShadows();
-  return { scene, tables, benches, pickables, doors, replaceModel, setLighting, loadPlinthContact, loadSiteWorks, updateAtmosphere, hasVisibleAtmosphere };
-}
-
-export function addIndustrialSalon({
-  THREE, scene, pickables, industrialAssets, artworks = [], labelTexture, requestRender = () => {}
-}) {
-  const { metadata, salon: group } = industrialAssets;
-  const config = metadata.salon;
-  const interior = named(group, config.root);
-  const portal = named(group, config.portal || 'Salon_Portal');
-  const doors = config.doors.map(record => {
-    const door = named(group, record.name);
-    door.userData.hingeSign = record.hingeSign;
-    door.userData.closedY = door.rotation.y;
-    return door;
-  });
-  const targets = [portal, ...doors];
-  const printWall=new THREE.Group();
-  group.add(printWall);
-  const prints = addPrints(THREE, printWall, pickables, metadata.artworks, artworks, 'salon', true);
-  if (labelTexture && config.label) {
-    const { width, height, position, rotationY } = config.label;
-    const label = textPlane(THREE, labelTexture, ['ŠACHOVÝ SALONEK'], width / 2, height / 2);
-    label.position.fromArray(position).multiplyScalar(.5);
-    label.rotation.y = rotationY;
-    label.userData.chessPortal=true;
-    group.add(label);
-    pickables.push(label);
-  }
-  for (const target of targets) {
-    target.traverse(object => {
-      if (object === target || object.isMesh) object.userData.chessPortal = true;
-    });
-  }
-  pickables.push(...targets);
-
-  const tint = new THREE.Color(0xFFDEAC);
-  const glow = glowMaterials(THREE, named(interior, 'Glow_Salon'));
-  const lights = (config.lights || [[14.2, 5.7, -12.6], [15.7, 5.7, -17.1]]).map(position => {
-    const light = new THREE.PointLight(tint, 0, 14, 1.65);
-    light.position.fromArray(position).multiplyScalar(.5);
-    group.add(light);
-    return light;
-  });
-  scene.add(group);
-  const state = group.userData.chessSalon = { doorOpen: 0, interiorVisible: true };
-  let power = 12, disposed = false;
-
-  function setDoorOpen(value, redraw = true) {
-    const amount = THREE.MathUtils.clamp(Number(value) || 0, 0, 1);
-    for (const door of doors) {
-      door.rotation.y = door.userData.closedY + door.userData.hingeSign * amount * Math.PI / 2;
-      door.userData.doorOpen = amount;
-    }
-    state.doorOpen = amount;
-    if (redraw) requestRender();
-  }
-
-  function setInteriorVisible(visible) {
-    printWall.visible = interior.visible = state.interiorVisible = !!visible;
-    lights.forEach(light => { light.intensity = visible ? power : 0; });
-    requestRender();
-  }
-
-  function setLighting({ preset = 'day', intensity = 1 } = {}) {
-    power = preset === 'day' ? 18 : 24 + THREE.MathUtils.clamp(Number(intensity) || 0, 0, 1.5) * 3;
-    setGlow(glow, tint, preset === 'day' ? .62 : 1.16);
-    prints.forEach(print => print.material.color.setScalar(preset === 'day' ? .95 : .78));
-    lights.forEach(light => { light.intensity = state.interiorVisible ? power : 0; });
-    requestRender();
-  }
-
-  function dispose() {
-    if (disposed) return;
-    disposed = true;
-    group.removeFromParent();
-    for (const target of [...targets, ...prints]) {
-      const index = pickables.indexOf(target);
-      if (index >= 0) pickables.splice(index, 1);
-    }
-    const resources = new Set();
-    group.traverse(object => {
-      if (!object.isMesh) return;
-      resources.add(object.geometry);
-      meshMaterials(object).forEach(material => resources.add(material));
-    });
-    for (const resource of resources) resource.dispose();
-  }
-
-  setDoorOpen(0, false);
-  setLighting();
-  return { group, setDoorOpen, setLighting, setInteriorVisible, doorTargets: doors, bounds: config.bounds, entrance: config.entrance, dispose };
+  return { scene, tables, benches, pickables, doors, replaceModel, setLighting, setModelFinish, focusModelShadows(table){workshop.focus(table);practicals.focus(table)}, updateLampShadow:practicals.viewpoint, setKeyAngle: workshop.setKeyAngle, get modelFinish() { return workshop.finish; }, loadPlinthContact: contacts.load, loadSiteWorks, updateAtmosphere, hasVisibleAtmosphere };
 }

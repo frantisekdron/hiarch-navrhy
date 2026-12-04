@@ -7,7 +7,7 @@ const slots = new Map();
 const active = new Set();
 const errors = new Map(), detailErrors = new Map();
 let preferred = null, revision = null, transferred = 0, ready, initialBatch, loadAsset, notify;
-let loadingPaused = false;
+let loadingPaused = false, backgroundDetail = false;
 
 export function getModelState() {
  const withTier = tier => ids.filter(id => slots.get(id)?.visible === tier);
@@ -24,8 +24,7 @@ function present(id) {
  const slot = slots.get(id);
  if (!slot) return;
  // Keep the current building on the plinth while its other representation is loading.
- let next = slot.full ? 'full' : null;
- if (slot.preview && (id !== preferred || !slot.full)) next = 'preview';
+ const next = slot.full ? 'full' : slot.preview ? 'preview' : null;
  if (next && next !== slot.visible) {
   slot.visible = next;
   notify(id);
@@ -37,7 +36,7 @@ function nextJob() {
  for (const [id,slot] of slots) {
   const tier = !slot.visible ? (slot.entry.preview && !slot.previewFailed ? 'preview' : 'full') : 'full';
   if (active.has(id) || errors.has(id) || slot[tier]) continue;
-  if (slot.visible && (preferred !== id || detailErrors.has(id))) continue;
+  if (slot.visible && (detailErrors.has(id) || (preferred !== id && (!backgroundDetail || active.size)))) continue;
   const asset = tier === 'full' ? slot.entry : slot.entry.preview;
   candidates.push({id,slot,tier,asset});
  }
@@ -85,6 +84,11 @@ function pump() {
 
 // Keep already requested assets, but do not start another decode while hidden.
 // Priority and retry changes remain queued until the caller resumes loading.
+export function loadRemainingDetails() {
+ backgroundDetail = true;
+ pump();
+}
+
 export function setModelLoadingPaused(paused) {
  loadingPaused = !!paused;
  if (!loadingPaused) pump();
@@ -96,7 +100,6 @@ export function prioritizeModel(id,{retry=false}={}) {
  const old = preferred;
  preferred = next;
  if (retry || old !== next) { detailErrors.delete(next); if (slots.has(next)) errors.delete(next); }
- if (old !== next) present(old);
  present(next);
  pump();
 }

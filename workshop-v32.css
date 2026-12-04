@@ -1,0 +1,47 @@
+/* Keep both finishes visible during walking and while examining a model. */
+.finish-switch{position:absolute;top:calc(100% + 8px);left:0;display:inline-flex;align-items:stretch;padding:3px;gap:0;background:#26362d;border:1px solid #536055;border-radius:8px;pointer-events:auto;box-shadow:0 3px 14px #1115}
+.finish-switch button{border:0;border-radius:5px;padding:9px 13px;min-height:36px;background:transparent;color:#f6f3e8;font:600 14px/1.2 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.finish-switch button[aria-pressed=true]{background:#f2eee3;color:#252e27}
+.finish-switch button:focus-visible{outline:2px solid #cfab73;outline-offset:2px}
+body[data-presentation=c] .gallery-loading{align-items:end;justify-items:start;background:linear-gradient(0deg,#1219115c,transparent 28%);padding:0 clamp(16px,4vw,54px) clamp(44px,7vh,82px)}
+body[data-presentation=c] .gallery-loading-center{display:block;border:1px solid #e3ddc63d;border-radius:7px;padding:12px 16px;background:#202a24f2;width:min(18.5rem,100%);box-shadow:0 4px 22px #0002}
+.gallery-loading-mark{display:none}
+#loadingProjects:not([hidden]){left:0;top:100%;color:white;background:#202a24;border-radius:5px}
+.gallery-loading-label{font-size:14px;margin-bottom:5px;min-height:1.3em}
+@media(max-width:650px){.finish-switch{top:calc(100% + 6px)}.finish-switch button{min-height:40px;padding:7px 11px}.museum-shell:has(.lighting-control[open]) .finish-switch{visibility:hidden}}
+
+/* Keep the photographic portfolio and the architectural close-up reachable in one row. */
+#projectPager{grid-template-columns:44px minmax(130px,234px) minmax(96px,145px) 44px;align-items:stretch}
+#projectPager #modelDetailView{border-inline-end:1px solid var(--gallery-dark-line);text-align:left}
+#projectPager #detailAction{display:block;font:600 14px/1.2 "Space Grotesk",system-ui,sans-serif}
+#projectPager small{font-size:11px;line-height:1.26}
+#projectPager #modelDetailView[aria-pressed=true]{background:#ebe8da;color:#24362c}
+#projectPager #modelDetailView[aria-pressed=true] small{color:#455649}
+#projectPager:has(#modelDetailView[hidden]){grid-template-columns:44px minmax(130px,234px) 44px}
+#museum[data-mode=orbit] #walkHelp{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:650px){
+ #projectPager{grid-template-columns:40px minmax(78px,1fr) minmax(96px,.87fr) 40px}
+ #projectPager>button{min-width:0;padding:7px 8px}
+ #projectPager>button:first-child,#projectPager>button:last-child{padding:0}
+ #projectPager #detailAction{font-size:13px}
+ #museum .finish-switch button{min-height:44px}
+}
+#keyAngleControl{padding:9px 0 5px}
+#keyAngleControl label{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font:600 13px/1.4 system-ui,sans-serif}
+#keyAngleControl output{font-variant-numeric:tabular-nums}
+#keyAngleControl input{width:100%;height:24px;margin:1px 0 0;accent-color:#d8bc88;cursor:pointer}
+.museum-shell[data-lighting=day] .lighting-panel .led-label,
+.museum-shell[data-lighting=day] .lighting-panel .led-colors,
+.museum-shell[data-lighting=day] .lighting-panel .lighting-level,
+.museum-shell[data-lighting=day] .lighting-panel #ledIntensity{display:none}
+
+@media(max-width:650px){
+ #museum[data-mode=walk][data-selected-project=""] #walkHelp{top:120px}
+ #museum.walk-guidance-used[data-mode=walk] #walkHelp{clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
+@media(max-width:350px){
+ #museum .gallery-tools #wallMapButton,#museum .gallery-tools .lighting-control>summary{width:44px;min-width:44px;padding:0;gap:0;font-size:0}
+}
+@media(max-height:520px){
+ #museum .lighting-panel{max-height:calc(100vh - 165px);max-height:calc(100dvh - 165px);overflow-y:auto;overscroll-behavior:contain}
+}

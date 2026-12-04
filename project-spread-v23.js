@@ -12,14 +12,19 @@
   let current = 0;
   let returnFocus;
 
-  const selectedLight = new URLSearchParams(location.search).get('svetlo');
-  if (selectedLight === 'noc' || selectedLight === 'neon') {
-    document.querySelectorAll('[data-model-link]').forEach(link => {
-      const url = new URL(link.href);
-      url.searchParams.set('svetlo', selectedLight);
-      link.href = url;
-    });
-  }
+  const query = new URLSearchParams(location.search);
+  const preferences = new URLSearchParams();
+  const light = query.get('svetlo');
+  if (['den','noc','neon'].includes(light)) preferences.set('svetlo', light);
+  if (query.get('material') === 'puvodni') preferences.set('material','puvodni');
+  const angle = Number(query.get('uhel'));
+  if (angle && Number.isInteger(angle) && Math.abs(angle)<=75) preferences.set('uhel', String(angle));
+  document.querySelectorAll('[data-model-link],.back-link,.atelier,.neighbours a').forEach(link=>{
+    const url = new URL(link.href);
+    for(const [key,value] of preferences)url.searchParams.set(key,value);
+    if(link.hasAttribute('data-model-link') && query.get('pohled')==='detail')url.searchParams.set('pohled','detail');
+    link.href=url;
+  });
   const pad = n => String(n).padStart(2, '0');
 
   function showLarge() {
