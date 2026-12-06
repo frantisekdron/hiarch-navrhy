@@ -13,6 +13,25 @@ const companyDialog=document.getElementById('companyDialog');
 const preferences=new URLSearchParams(location.search);
 let started=false;
 
+// Keep the full-quality catalogue photos off the network while the visitor stays at the door.
+const photoFrames = catalogue.querySelectorAll('.card-photograph');
+function loadPhoto(frame) {
+  const template = frame.querySelector('template');
+  if (template) template.replaceWith(template.content);
+}
+if ('IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      loadPhoto(entry.target);
+      observer.unobserve(entry.target);
+    }
+  }, { rootMargin: '96px 0px' });
+  for (const frame of photoFrames) observer.observe(frame);
+} else {
+  for (const frame of photoFrames) loadPhoto(frame);
+}
+
 function useCatalogueBeforeRoom(event){
   const company=event.target.closest('button[data-company]');
   if(company){showCompany(company.dataset.company);return}
