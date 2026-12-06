@@ -190,12 +190,12 @@ function visitLamps(){
 function entryPoint(){
  if(pendantVisit)return lampView().eye;
  if(benchVisit)return [-8.15,3.2,14.85];
- return mobile.matches ? [-1.62,3.2,26.07] : [-1.29,3.2,26.10];
+ return [0,3.2,layout.entrance.doorPlaneZ-1.5];
 }
 function entryAim(){
  if(pendantVisit)return lampView().at;
  if(benchVisit)return [-14.48,3.02,11.25];
- return mobile.matches ? [-4.69,2.77,21.69] : [-4.53,2.77,21.85];
+ return [0,3.0,layout.entrance.doorPlaneZ-9.5];
 }
 let resumeEntryAnimation=null;
 let pauseEntryAnimation=null;
@@ -212,31 +212,49 @@ function enterGallery(){
  $('navigationMode').textContent='Vstup do dílny';
  say('Dveře se otevírají. Vstupujete do dílny.');
 
- const from=camera.position.clone(),fromTarget=cameraTarget.clone();
+ const from=camera.position.clone();
  const end=new THREE.Vector3(...entryPoint()),target=new THREE.Vector3(...entryAim());
- const curve=new THREE.CatmullRomCurve3([
-   from,new THREE.Vector3(.05,3.16,space.depth+1.35),
-   new THREE.Vector3(0,3.18,space.depth-.65),end
- ],false,'centripetal');
+ const startDirection=cameraTarget.clone().sub(from).normalize();
+ const endDirection=target.clone().sub(end).normalize();
  const poster=$('entrancePoster');
  const shortVisit=reduced.matches;
  const directLink=benchVisit||pendantVisit||atlasVisit;
- const handoff=shortVisit?0:210, opening=shortVisit?550:950, doorHold=shortVisit?250:200;
- const walkStart=handoff+opening+doorHold, crossing=shortVisit?0:1450;
+ const handoff=210, opening=shortVisit?850:1350;
+ const walkStart=handoff+(shortVisit?660:700), crossing=shortVisit?2850:4050;
  let elapsed=0,previousFrame=null,move=0;
+ function setEntryLens(){
+   const width=host.clientWidth,height=host.clientHeight;
+   const walkLens=galleryFieldOfView(width,height,true);
+   const openingLens=shortVisit?walkLens:galleryFieldOfView(width,height,false);
+   const fov=THREE.MathUtils.lerp(openingLens,walkLens,move);
+   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
+ }
+ function pose(progress){
+   move=progress;
+   camera.position.lerpVectors(from,end,progress);
+   cameraTarget.lerpVectors(startDirection,endDirection,progress).normalize()
+     .multiplyScalar(8).add(camera.position);
+   camera.lookAt(cameraTarget);
+   setEntryLens();
+ }
  completeEntry=()=>{
    resumeEntryAnimation=null;
    pauseEntryAnimation=null;
    poster.hidden=true;
-   doorProgress=1;doorPose();
-   camera.position.copy(end);cameraTarget.copy(target);camera.lookAt(cameraTarget);
-   camera.fov=galleryFieldOfView(host.clientWidth,host.clientHeight,true);
-   camera.updateProjectionMatrix();
-   renderer.shadowMap.needsUpdate=true;
+   doorProgress=1;doorPose();pose(1);
+   // Free walking takes over the final pose without asking the navigation
+   // system to pick a new start position or start a second camera flight.
+   setTravelMode(true);
+   yaw=Math.atan2(-endDirection.x,-endDirection.z);
+   pitch=Math.asin(endDirection.y);
    shell.dataset.entryComplete='true';
-   setWalking(true,true);
+   document.body.classList.remove('gallery-entering','gallery-at-entry');
+   updateSelection();
+   syncControls();
+   if(shell.contains(document.activeElement)||document.activeElement===document.body)host.focus({preventScroll:true});
    say($('walkHelp').textContent);
-   scheduleRender();
+   renderer.shadowMap.needsUpdate=true;
+   render();
  };
  const finish=()=>{
    const callback=completeEntry;
@@ -244,29 +262,20 @@ function enterGallery(){
    callback?.();
  };
  if(directLink){finish();return}
- if(shortVisit)poster.hidden=true;
- else poster.classList.add('entrance-dissolve');
+ pose(0);
+ poster.classList.add('entrance-dissolve');
  const canAnimate=()=>visible&&!document.hidden&&!contextLost&&!document.querySelector('dialog[open]');
  function step(now){
    cameraFrame=0;
    if(!canAnimate()){previousFrame=null;return}
-   // A slow first GPU frame must not consume the opening. Limit catch-up to
-   // one small change in pose per frame, and reset after an off-screen pause.
+   // Keep tab switches and expensive frames from skipping the threshold.
    if(previousFrame!==null)elapsed+=Math.min(48,now-previousFrame);
    previousFrame=now;
    if(elapsed>=walkStart+crossing){finish();return}
    if(elapsed>=handoff)poster.hidden=true;
    doorProgress=THREE.MathUtils.smoothstep(elapsed,handoff,handoff+opening);
    doorPose();
-   if(crossing && elapsed>=walkStart){
-     move=THREE.MathUtils.smoothstep(elapsed,walkStart,walkStart+crossing);
-     const width=host.clientWidth,height=host.clientHeight;
-     camera.fov=THREE.MathUtils.lerp(galleryFieldOfView(width,height,false),galleryFieldOfView(width,height,true),move);
-     camera.updateProjectionMatrix();
-     camera.position.copy(curve.getPointAt(move));
-     cameraTarget.lerpVectors(fromTarget,target,move);
-     camera.lookAt(cameraTarget);
-   }
+   pose(THREE.MathUtils.smoothstep(elapsed,walkStart,walkStart+crossing));
    render();
    cameraFrame=requestAnimationFrame(step);
  }
@@ -711,6 +720,7 @@ function setFallback(){
  host.inert=true;
  host.setAttribute('aria-disabled','true');
  host.setAttribute('aria-hidden','true');
+ document.body.classList.remove('gallery-entering');
  document.body.classList.add('gallery-fallback');
  document.body.classList.remove('gallery-at-entry');
  if(restoreFocus)$('retryGallery').focus({preventScroll:true});
@@ -784,7 +794,7 @@ async function init(){
    loadProgress('interior',1);
    await Promise.all(['streets','quay'].map(kind=>requestSiteWorks(kind,true)));
    loadProgress('surroundings',1);
-   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='41.3';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
+   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='42.0';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
  let lastOrientation=globalThis.screen?.orientation?.type;
  const resize=()=>{
    const w=host.clientWidth,h=host.clientHeight;
@@ -831,7 +841,7 @@ async function init(){
  if(!frameCount||renderer.getContext().isContextLost())throw Error('First gallery frame unavailable');
  loadProgress('frame',1);
  await new Promise(requestAnimationFrame);
- const animatesEntry=!linkedProject&&!atlasVisit&&!benchVisit&&!pendantVisit&&!reduced.matches;
+ const animatesEntry=!linkedProject&&!atlasVisit&&!benchVisit&&!pendantVisit;
  unlockEntrance(animatesEntry);
  if(linkedProject){
    focusProject(linkedProject.id,false,true,0);

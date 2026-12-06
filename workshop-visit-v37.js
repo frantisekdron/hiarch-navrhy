@@ -53,14 +53,19 @@ function startRoom({fromDoor=false}={}){
   const wasFocused=document.activeElement===door;
   room.dataset.renderer='loading';
   canvas.setAttribute('aria-busy','true');
-  if(fromDoor)room.dataset.explicitEntry='true';
+  if(fromDoor || location.hash==='#vstoupit'){
+    room.dataset.explicitEntry='true';
+    // Reserve the header space while loading, so it cannot shift the scene
+    // when the visitor takes control at the threshold.
+    document.body.classList.replace('gallery-at-entry','gallery-entering');
+  }
   door.hidden=true;
   entranceProjects.hidden=true;
   loading.hidden=false;
   if(wasFocused)document.getElementById('galleryLoadingCenter').focus({preventScroll:true});
   for(const button of modelButtons)button.disabled=true;
   document.head.append(document.getElementById('roomPreloads').content);
-  import('./museum-v10.js?v=41.3').then(()=>{
+  import('./museum-v10.js?v=42.0').then(()=>{
     document.removeEventListener('click',useCatalogueBeforeRoom);
     companyDialog.removeEventListener('click',closeCompanyBeforeRoom);
   }).catch(()=>{
@@ -70,7 +75,8 @@ function startRoom({fromDoor=false}={}){
     loading.hidden=true;
     poster.hidden=true;
     document.getElementById('museumFallback').hidden=false;
-    document.body.classList.replace('gallery-at-entry','gallery-fallback');
+    document.body.classList.remove('gallery-at-entry','gallery-entering');
+    document.body.classList.add('gallery-fallback');
     if(hadFocus)retry.focus({preventScroll:true});
   });
 }

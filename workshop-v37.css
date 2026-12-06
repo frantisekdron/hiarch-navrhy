@@ -352,7 +352,7 @@ body.variant-a .company-tabs button[aria-selected=true] b{font-weight:800}
    doors finish opening. The page keeps native vertical scrolling throughout. */
 body.gallery-at-entry .museum-header{display:none}
 body.gallery-at-entry .museum-shell{height:100svh;min-height:0;max-height:none}
-body.gallery-at-entry .museum-shell :is(.museum-top,.museum-floor-controls,.walk-help,.mobile-projects-link,.project-pager,.orbit-toolbar,.walk-pad,.hotspot-layer){display:none!important}
+body:is(.gallery-at-entry,.gallery-entering) .museum-shell :is(.museum-top,.museum-floor-controls,.walk-help,.mobile-projects-link,.project-pager,.orbit-toolbar,.walk-pad,.hotspot-layer){display:none!important}
 body.gallery-at-entry .museum-canvas{cursor:pointer}
 body.gallery-at-entry .museum-shell[data-renderer=loading] .museum-canvas{cursor:progress}
 body.gallery-at-entry .museum-canvas:focus-visible{outline:2px solid #e4d0a6;outline-offset:-5px}
@@ -903,7 +903,7 @@ body[data-presentation=c] .project-card-link:focus-visible,body[data-presentatio
   display:inline-flex;align-items:center;min-height:44px;
 }
 body.gallery-at-entry .museum-canvas{cursor:default}
-body.gallery-at-entry .museum-status{visibility:hidden}
+body:is(.gallery-at-entry,.gallery-entering) .museum-status{visibility:hidden}
 @media(max-width:650px) and (orientation:portrait){
   .entrance-image{--photo-ratio:.5}
   .entrance-door{inset:14.3% 0 16.5%}
