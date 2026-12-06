@@ -60,7 +60,7 @@ function startRoom({fromDoor=false}={}){
   if(wasFocused)document.getElementById('galleryLoadingCenter').focus({preventScroll:true});
   for(const button of modelButtons)button.disabled=true;
   document.head.append(document.getElementById('roomPreloads').content);
-  import('./museum-v10.js?v=41.1').then(()=>{
+  import('./museum-v10.js?v=41.2').then(()=>{
     document.removeEventListener('click',useCatalogueBeforeRoom);
     companyDialog.removeEventListener('click',closeCompanyBeforeRoom);
   }).catch(()=>{

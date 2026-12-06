@@ -569,7 +569,7 @@ async function showWallMap(projectId=null,trigger=host){
    if(!mapMode||mapBookmark!==view)return;
    $('wallMapLayer').hidden=false;
    shell.classList.add('atlas-reading');host.inert=true;
-   ui.open(projectId);
+   ui.open(projectId || view.project);
  }catch{
    if(!mapMode||mapBookmark!==view)return;
    leaveWallMap();
@@ -784,7 +784,7 @@ async function init(){
    loadProgress('interior',1);
    await Promise.all(['streets','quay'].map(kind=>requestSiteWorks(kind,true)));
    loadProgress('surroundings',1);
-   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='41.1';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
+   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='41.2';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
  let lastOrientation=globalThis.screen?.orientation?.type;
  const resize=()=>{
    const w=host.clientWidth,h=host.clientHeight;
