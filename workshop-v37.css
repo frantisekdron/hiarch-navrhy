@@ -775,6 +775,7 @@ body[data-presentation=c] #loadingProjects:not([hidden]){
   position:static;display:inline-block;margin-top:8px;
   padding:0;background:transparent;text-underline-offset:3px;
 }
+.gallery-loading-note{margin:0 0 .7rem;color:#fff7e7;font-size:1rem;line-height:1.4;text-wrap:pretty}
 .gallery-loading-label{font-size:14px;margin-bottom:5px;min-height:1.3em}
 @media(max-width:650px){.finish-switch{top:calc(100% + 6px)}.finish-switch button{min-height:40px;padding:7px 11px}.museum-shell:has(.lighting-control[open]) .finish-switch{visibility:hidden}}
 
