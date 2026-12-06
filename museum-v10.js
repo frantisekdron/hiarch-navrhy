@@ -118,7 +118,7 @@ function render(force=false){
 }
 function scheduleRender(){if(!renderer||renderFrame)return;renderFrame=requestAnimationFrame(()=>{renderFrame=0;render()})}
 function stopFrames(){cancelAnimationFrame(cameraFrame);cancelAnimationFrame(movementFrame);cameraFrame=0;movementFrame=0;clearMovementKeys();route=null;routeOnArrival=null;finishFlight=null;touchController?.reset();padController?.reset();lastMove=0;if(completeEntry){const finish=completeEntry;completeEntry=null;finish()}}
-function doorPose(){doors.forEach(d=>{const side=d.userData.doorSide===-1||d.userData.doorSide==='left'?-1:1;d.rotation.y=0;d.position.x=(d.userData.closedX??side*3.75)+side*doorProgress*(d.userData.slideDistance??3.6)})}
+function doorPose(){shell.dataset.doorProgress=doorProgress.toFixed(3);doors.forEach(d=>{const side=d.userData.doorSide===-1||d.userData.doorSide==='left'?-1:1;d.rotation.y=0;d.position.x=(d.userData.closedX??side*3.75)+side*doorProgress*(d.userData.slideDistance??3.6)})}
 function syncControls(){
  if(!controls)return;
  controls.target.copy(cameraTarget);
@@ -198,43 +198,87 @@ function entryAim(){
  if(benchVisit)return [-14.48,3.02,11.25];
  return mobile.matches ? [-4.69,2.77,21.69] : [-4.53,2.77,21.85];
 }
+let resumeEntryAnimation=null;
+let pauseEntryAnimation=null;
 function enterGallery(){
  if(!galleryReady||entered||!camera||!tables.length)return;
+ stopFrames();
  shell.dataset.entryComplete='false';
- const from=camera.position.clone(),fromTarget=cameraTarget.clone();stopFrames();selected=-1;activeNote=null;mapMode=false;seatMode=null;markEntered();controls.enabled=false;
+ selected=-1;activeNote=null;mapMode=false;seatMode=null;
+ markEntered();
+ controls.enabled=false;
  if(!lightWasChosen&&lighting.preset!=='day'){lighting.preset='day';applyLighting()}
- updateSelection();$('selectedExhibit').hidden=true;$('navigationMode').textContent='Vstup do dílny';say('Dveře se otevírají. Vstupujete do dílny.');
- // Stop just inside the entrance, within the walkable floor. No exhibit is selected.
+ updateSelection();
+ $('selectedExhibit').hidden=true;
+ $('navigationMode').textContent='Vstup do dílny';
+ say('Dveře se otevírají. Vstupujete do dílny.');
+
+ const from=camera.position.clone(),fromTarget=cameraTarget.clone();
  const end=new THREE.Vector3(...entryPoint()),target=new THREE.Vector3(...entryAim());
- const curve=new THREE.CatmullRomCurve3([from,new THREE.Vector3(.05,3.16,space.depth+1.35),new THREE.Vector3(0,3.18,space.depth-.65),end],false,'centripetal');
- completeEntry=()=>{doorProgress=1;doorPose();camera.position.copy(end);cameraTarget.copy(target);camera.lookAt(cameraTarget);renderer.shadowMap.needsUpdate=true;setWalking(true,true);shell.dataset.entryComplete='true';markEntered();if(transferEntryFocus&&document.activeElement===document.body)host.focus({preventScroll:true});say($('walkHelp').textContent);scheduleRender()};
- // Let both leaves start opening before the visitor crosses the threshold.
- const duration=reduced.matches||benchVisit||pendantVisit?1:2600;
- const entryFov=camera.fov, walkFov=galleryFieldOfView(host.clientWidth,host.clientHeight,true);
- let began=null;
- const step=now=>{
-   if(began===null)began=now;
-   const t=Math.min(1,(now-began)/duration);
-   doorProgress=THREE.MathUtils.smoothstep(t,0,.53);
-   doorPose();
-   const move=THREE.MathUtils.smoothstep(t,.18,1);
-   camera.fov=THREE.MathUtils.lerp(entryFov,walkFov,move);
+ const curve=new THREE.CatmullRomCurve3([
+   from,new THREE.Vector3(.05,3.16,space.depth+1.35),
+   new THREE.Vector3(0,3.18,space.depth-.65),end
+ ],false,'centripetal');
+ const poster=$('entrancePoster');
+ const shortVisit=reduced.matches;
+ const directLink=benchVisit||pendantVisit;
+ const handoff=shortVisit?0:210, opening=shortVisit?550:950, doorHold=shortVisit?250:200;
+ const walkStart=handoff+opening+doorHold, crossing=shortVisit?0:1450;
+ let elapsed=0,previousFrame=null,move=0;
+ completeEntry=()=>{
+   resumeEntryAnimation=null;
+   pauseEntryAnimation=null;
+   poster.hidden=true;
+   doorProgress=1;doorPose();
+   camera.position.copy(end);cameraTarget.copy(target);camera.lookAt(cameraTarget);
+   camera.fov=galleryFieldOfView(host.clientWidth,host.clientHeight,true);
    camera.updateProjectionMatrix();
-   camera.position.copy(curve.getPointAt(move));
-   cameraTarget.lerpVectors(fromTarget,target,move);
-   camera.lookAt(cameraTarget);
-   render();
-   if(t<1){cameraFrame=requestAnimationFrame(step);return}
-   cameraFrame=0;
-   const finish=completeEntry;
-   completeEntry=null;
-   finish?.();
+   renderer.shadowMap.needsUpdate=true;
+   shell.dataset.entryComplete='true';
+   setWalking(true,true);
+   say($('walkHelp').textContent);
+   scheduleRender();
  };
- cameraFrame=requestAnimationFrame(step);
+ const finish=()=>{
+   const callback=completeEntry;
+   completeEntry=null;
+   callback?.();
+ };
+ if(directLink){finish();return}
+ if(shortVisit)poster.hidden=true;
+ else poster.classList.add('entrance-dissolve');
+ const canAnimate=()=>visible&&!document.hidden&&!contextLost&&!document.querySelector('dialog[open]');
+ function step(now){
+   cameraFrame=0;
+   if(!canAnimate()){previousFrame=null;return}
+   // A slow first GPU frame must not consume the opening. Limit catch-up to
+   // one small change in pose per frame, and reset after an off-screen pause.
+   if(previousFrame!==null)elapsed+=Math.min(48,now-previousFrame);
+   previousFrame=now;
+   if(elapsed>=walkStart+crossing){finish();return}
+   if(elapsed>=handoff)poster.hidden=true;
+   doorProgress=THREE.MathUtils.smoothstep(elapsed,handoff,handoff+opening);
+   doorPose();
+   if(crossing && elapsed>=walkStart){
+     move=THREE.MathUtils.smoothstep(elapsed,walkStart,walkStart+crossing);
+     const width=host.clientWidth,height=host.clientHeight;
+     camera.fov=THREE.MathUtils.lerp(galleryFieldOfView(width,height,false),galleryFieldOfView(width,height,true),move);
+     camera.updateProjectionMatrix();
+     camera.position.copy(curve.getPointAt(move));
+     cameraTarget.lerpVectors(fromTarget,target,move);
+     camera.lookAt(cameraTarget);
+   }
+   render();
+   cameraFrame=requestAnimationFrame(step);
+ }
+ resumeEntryAnimation=()=>{if(!cameraFrame&&canAnimate())cameraFrame=requestAnimationFrame(step)};
+ pauseEntryAnimation=()=>{cancelAnimationFrame(cameraFrame);cameraFrame=0;previousFrame=null};
+ resumeEntryAnimation();
 }
 function focusProject(id,scroll=false,move=true,duration=900){
  if(!galleryReady||contextLost)return;
  const i=projects.findIndex(p=>p.id===id);if(i<0)return;
+ if(completeEntry)stopFrames();
  if(!lightWasChosen&&lighting.preset!=='day'){lighting.preset='day';applyLighting()}
  if(id==='bystrc')requestSiteWorks('quay');
  if(shell.dataset.streetStatus==='unavailable')requestSiteWorks('streets');
@@ -636,7 +680,7 @@ function setFallback(){
  say('Fotografie a výkresy jsou v přehledu projektů.');
 }
 let transferEntryFocus=false;
-function unlockEntrance(){
+function unlockEntrance(keepPoster=false){
  transferEntryFocus=$('galleryLoading').contains(document.activeElement);
  galleryReady=true;
  shell.dataset.renderer='webgl';
@@ -644,7 +688,7 @@ function unlockEntrance(){
  shell.dataset.readyMs=performance.now().toFixed(1);
  host.setAttribute('aria-busy','false');
  $('galleryLoading').hidden=true;
- $('entrancePoster').hidden=true;
+ $('entrancePoster').hidden=!keepPoster;
  $('museumFallback').hidden=true;
  host.inert=false;host.tabIndex=0;
  host.removeAttribute('aria-hidden');
@@ -704,7 +748,7 @@ async function init(){
    loadProgress('interior',1);
    await Promise.all(['streets','quay'].map(kind=>requestSiteWorks(kind,true)));
    loadProgress('surroundings',1);
-   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='39.0';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
+   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='40.0';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
  let lastOrientation=globalThis.screen?.orientation?.type;
  const resize=()=>{
    const w=host.clientWidth,h=host.clientHeight;
@@ -751,7 +795,8 @@ async function init(){
  if(!frameCount||renderer.getContext().isContextLost())throw Error('First gallery frame unavailable');
  loadProgress('frame',1);
  await new Promise(requestAnimationFrame);
- unlockEntrance();
+ const animatesEntry=!linkedProject&&!benchVisit&&!pendantVisit&&!reduced.matches;
+ unlockEntrance(animatesEntry);
  if(linkedProject){
    focusProject(linkedProject.id,false,true,0);
    if(query.get('pohled')==='detail')setDetailView(true);
@@ -791,7 +836,9 @@ $('keyAngle').addEventListener('input',event=>{
 });
 $('modelDetailView').addEventListener('click',()=>setDetailView());
 $('orbitToolbar').addEventListener('click',event=>{const action=event.target.closest('button[data-orbit]')?.dataset.orbit;if(action)orbitAction(action)});
-for(const dialog of document.querySelectorAll('dialog')){dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});dialog.addEventListener('close',scheduleRender)}
+for(const dialog of document.querySelectorAll('dialog'))dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
+// The guestbook dialog is created on demand, including during the entrance.
+document.addEventListener('close',event=>{if(event.target instanceof HTMLDialogElement)resumeNavigation()},true);
 // FD Prohlidka bindings: W/S forward/back, A/D strafe, left/right arrows turn.
 const keyMap={w:'forward',arrowup:'forward',s:'back',arrowdown:'back',a:'left',d:'right',arrowleft:'turnLeft',arrowright:'turnRight'};
 document.addEventListener('keydown',event=>{if(event.defaultPrevented)return;if(event.key==='Escape'&&mapMode&&!document.querySelector('dialog[open]')){event.preventDefault();leaveWallMap();return}if(event.key==='Escape'&&!document.querySelector('dialog[open]')&&shell.classList.contains('expanded-gallery')){toggleExpanded();return}if(event.metaKey||event.ctrlKey||event.altKey||!entered||completeEntry||!shell.contains(document.activeElement)||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;if(seatMode){const angles={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]},delta=angles[event.key];if(delta){event.preventDefault();yaw+=delta[0];pitch=THREE.MathUtils.clamp(pitch+delta[1],-.8,.7);lookFromWalk();scheduleRender()}return}if(!walking){if(selected<0||mapMode)return;const action=event.key==='ArrowLeft'?'left':event.key==='ArrowRight'?'right':event.key==='+'||event.key==='='?'near':event.key==='-'||event.key==='_'?'far':null;if(action){event.preventDefault();orbitAction(action)}return}
@@ -869,6 +916,7 @@ $('pagerPrevious').addEventListener('click',()=>focusProject(projects[selected<0
 $('pagerNext').addEventListener('click',()=>focusProject(projects[(selected+1+projects.length)%projects.length].id));
 $('pagerDetail').addEventListener('click',()=>{if(selected>=0)openProject(projects[selected].id)});
 function suspendNavigation(){
+ if(completeEntry){pauseEntryAnimation?.();return}
  const finish=finishFlight;
  stopFrames();finish?.();
  gesture=null;host.classList.remove('is-dragging');
@@ -878,6 +926,19 @@ function syncModelLoading(){
  setModelLoadingPaused(paused);
  shell.dataset.modelLoadingPaused=String(paused);
 }
-new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;syncModelLoading();if(!visible)suspendNavigation();else{scheduleRender()}},{threshold:.03}).observe(shell);
-document.addEventListener('visibilitychange',()=>{syncModelLoading();if(document.hidden)suspendNavigation();else{scheduleRender()}});window.addEventListener('blur',suspendNavigation);window.addEventListener('focus',scheduleRender);
+function resumeNavigation(){
+ resumeEntryAnimation?.();
+ scheduleRender();
+}
+new IntersectionObserver(entries=>{
+ visible=entries[0].isIntersecting;
+ syncModelLoading();
+ if(!visible)suspendNavigation();else resumeNavigation();
+},{threshold:.03}).observe(shell);
+document.addEventListener('visibilitychange',()=>{
+ syncModelLoading();
+ if(document.hidden)suspendNavigation();else resumeNavigation();
+});
+window.addEventListener('blur',()=>{if(!completeEntry)suspendNavigation()});
+window.addEventListener('focus',resumeNavigation);
 init();

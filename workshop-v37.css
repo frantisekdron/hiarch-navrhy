@@ -871,6 +871,11 @@ body[data-presentation=c] .project-card-link:focus-visible,body[data-presentatio
 
 /* The interaction rectangle follows the same centered cover crop as the door photograph. */
 .entrance-poster{container-type:size}
+.entrance-poster.entrance-dissolve{
+  opacity:0;
+  pointer-events:none;
+  transition:opacity 180ms ease-out;
+}
 .entrance-image{
   --photo-ratio:calc(1366 / 840);
   position:absolute;top:50%;left:50%;
