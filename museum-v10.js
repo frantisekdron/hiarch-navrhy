@@ -507,7 +507,7 @@ function loadAtlasUI(){
    atlasStyles=new Promise((resolve,reject)=>{
      const link=document.createElement('link');
      link.rel='stylesheet';
-     link.href=new URL('./workshop-atlas-v41.css',import.meta.url);
+     link.href=new URL('./workshop-atlas-v41.css?v=41.3',import.meta.url);
      link.onload=resolve;
      link.onerror=()=>{link.remove();atlasStyles=null;reject(new Error('Atlas stylesheet unavailable'))};
      document.head.append(link);
@@ -784,7 +784,7 @@ async function init(){
    loadProgress('interior',1);
    await Promise.all(['streets','quay'].map(kind=>requestSiteWorks(kind,true)));
    loadProgress('surroundings',1);
-   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='41.2';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
+   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='41.3';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
  let lastOrientation=globalThis.screen?.orientation?.type;
  const resize=()=>{
    const w=host.clientWidth,h=host.clientHeight;

@@ -165,10 +165,10 @@
 }
 #wallMapLayer.workshop-atlas .atlas-grid{opacity:.42;stroke-dasharray:3 5}
 #wallMapLayer.workshop-atlas .atlas-map-point path{opacity:.75}
-#wallMapLayer.workshop-atlas .atlas-map-point circle{
+#wallMapLayer.workshop-atlas .atlas-map-point circle:not(.atlas-pin-hit){
   fill:#fefaf0;stroke:#465039;stroke-width:2;
 }
-#wallMapLayer.workshop-atlas .atlas-map-point.is-current circle{
+#wallMapLayer.workshop-atlas .atlas-map-point.is-current circle:not(.atlas-pin-hit){
   fill:#9c652c;stroke:#fffaf2;stroke-width:2;
 }
 #wallMapLayer.workshop-atlas .atlas-map-point .atlas-pin-hit{
