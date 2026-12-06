@@ -908,3 +908,9 @@ body.gallery-at-entry .museum-status{visibility:hidden}
   .entrance-image{--photo-ratio:.5}
   .entrance-door{inset:14.3% 0 16.5%}
 }
+
+/* Leave the wall atlas on its own while the visitor reads the project cards. */
+#museum.atlas-reading > :is(.museum-top,.museum-floor-controls,.walk-help,.museum-status,.mobile-projects-link){display:none}
+#museum #wallMapLayer[hidden]{display:none}
+
+.index-heading .catalogue-atlas-link{display:block;width:fit-content;padding:.6em 0;color:inherit;text-underline-offset:.2em;font-weight:650}

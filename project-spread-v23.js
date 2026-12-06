@@ -19,8 +19,19 @@
   if (query.get('material') === 'puvodni') preferences.set('material','puvodni');
   const angle = Number(query.get('uhel'));
   if (angle && Number.isInteger(angle) && Math.abs(angle)<=75) preferences.set('uhel', String(angle));
+  const source = query.get('z');
+  const fromAtlas = source==='atlas' || source==='atlas-lehky';
   document.querySelectorAll('[data-model-link],.back-link,.atelier,.neighbours a').forEach(link=>{
-    const url = new URL(link.href);
+    const isAtlasReturn = fromAtlas && link.classList.contains('back-link');
+    const url = new URL(isAtlasReturn ? (source==='atlas-lehky' ? '../atlas.html' : '../') : link.href,location.href);
+    if(isAtlasReturn){
+      if(source==='atlas')url.searchParams.set('misto','atlas');
+      url.searchParams.set('stavba',document.body.dataset.project);
+      const arrow=link.querySelector('i');
+      link.textContent='';
+      if(arrow)link.append(arrow);
+      link.append(' Zpět do Atlasu míst');
+    }
     for(const [key,value] of preferences)url.searchParams.set(key,value);
     if(link.hasAttribute('data-model-link') && query.get('pohled')==='detail')url.searchParams.set('pohled','detail');
     link.href=url;

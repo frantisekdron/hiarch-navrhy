@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#414d38">
+  <title>Atlas míst · HiARCH</title>
+  <link rel="stylesheet" href="workshop-atlas-v41.css">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#f6f1e4;color:#272d24;font:1rem/1.5 system-ui,sans-serif}
+    #wallMapLayer.workshop-atlas{inset:0;border:0;border-radius:0;box-shadow:none}
+    button{cursor:pointer}
+    #atlasStatus{padding:1.75rem}
+    #atlasStatus a{color:inherit;text-underline-offset:.2em}
+  </style>
+</head>
+<body>
+  <main>
+    <p id="atlasStatus" role="status">Načítám Atlas míst… <a href="./#projekty">Zpět do katalogu staveb</a></p>
+    <div id="wallMapLayer" class="workshop-atlas" hidden></div>
+  </main>
+  <script type="module">
+    const query=new URLSearchParams(location.search);
+    const status=document.getElementById('atlasStatus');
+    function urlFor(path,modelId){
+      const url=new URL(path,location.href);
+      for(const key of ['svetlo','material','uhel']){
+        if(query.has(key))url.searchParams.set(key,query.get(key));
+      }
+      if(modelId)url.searchParams.set('projekt',modelId);
+      return url;
+    }
+    try{
+      const [{createWorkshopAtlas},{projects},geo]=await Promise.all([
+        import('./workshop-atlas-v41.js?v=41.1'),
+        fetch('assets/v29/projects.json').then(r=>r.json()),
+        fetch('assets/v2/czech-detailed.geojson').then(r=>r.json()).catch(()=>null)
+      ]);
+      const atlas=createWorkshopAtlas({
+        layer:document.getElementById('wallMapLayer'),projects,geo,standalone:true,
+        projectUrl:id=>urlFor('projekty/'+encodeURIComponent(id)+'.html').href,
+        onModel:id=>location.assign(urlFor('./',id)),
+        onClose:()=>location.assign(urlFor('./'))
+      });
+      const project=projects.find(item=>item.id===query.get('stavba'));
+      status.hidden=true;
+      atlas.open(project?.id);
+    }catch{
+      status.hidden=false;
+      status.firstChild.textContent='Atlas se nepodařilo načíst. ';
+    }
+  </script>
+</body>
+</html>

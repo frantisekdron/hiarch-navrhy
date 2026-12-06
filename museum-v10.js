@@ -11,7 +11,7 @@ import {createStaticWindowGlazing} from './museum-window-life-v16.js?v=39.0';
 import * as THREE from './assets/vendor/three.module.min.js';
 import {makeProjectModel,loadClientModels,prioritizeModel,setModelLoadingPaused,setOriginalDetails} from './museum-models-v22.js?v=39.0';
 import {buildGalleryRoom} from './museum-room-v25.js?v=39.1';
-import {addWallMap} from './museum-wallmap-v18.js?v=39.0';
+import {addWallMap} from './museum-wallmap-v18.js?v=41.1';
 import {OrbitControls} from './assets/vendor/OrbitControls.js';
 import {bindGalleryTouch} from './museum-touch-v25.js?v=25.0';
 import {findPath} from './fd-pathfinding-v8.js?v=39.0';
@@ -27,7 +27,7 @@ let projects=[],renderer=null,scene=null,camera=null,selected=-1,entered=false,w
 let cameraTarget=new THREE.Vector3(),cameraFrame=0,movementFrame=0,renderFrame=0,frameCount=0;
 let yaw=0,pitch=-.05,gesture=null,lastMove=0;
 let controls=null,doors=[],doorProgress=0,activeNote=null,completeEntry=null;
-let mapMode=false,wallMap=null,czGeo=null,lightRig=null,lastProject=null,artworks=[],benches=[],seatMode=null;
+let mapMode=false,wallMap=null,lightRig=null,lastProject=null,artworks=[],benches=[],seatMode=null;
 let loadPlinthContact=null,galleryMapLight=null,installModel=null;const mapColors=new Map();
 let sceneObstacles=[],floorNavigation=null;
 let windowGlazing=null,windowLayouts={};
@@ -114,7 +114,6 @@ function render(force=false){
  shell.dataset.cameraY=camera.position.y.toFixed(3);shell.dataset.lookYaw=yaw.toFixed(4);
  shell.dataset.lookPitch=pitch.toFixed(4);shell.dataset.cameraZ=camera.position.z.toFixed(2);shell.dataset.cameraX=camera.position.x.toFixed(2);
  shell.dataset.cameraAngle=Math.atan2(camera.position.x-cameraTarget.x,camera.position.z-cameraTarget.z).toFixed(3);
- if(mapMode)updateWallMap();
 }
 function scheduleRender(){if(!renderer||renderFrame)return;renderFrame=requestAnimationFrame(()=>{renderFrame=0;render()})}
 function stopFrames(){cancelAnimationFrame(cameraFrame);cancelAnimationFrame(movementFrame);cameraFrame=0;movementFrame=0;clearMovementKeys();route=null;routeOnArrival=null;finishFlight=null;touchController?.reset();padController?.reset();lastMove=0;if(completeEntry){const finish=completeEntry;completeEntry=null;finish()}}
@@ -174,7 +173,7 @@ function markEntered(){
 }
 function overview(){setWalking(false);selected=-1;activeNote=null;$('selectedExhibit').hidden=true;updateSelection();markEntered();flyTo([0,4.3,space.depth-1.2],layout.entryLookAt);say('Pohled do dílny. Klikněte na model, nebo na volnou podlahu pro přechod.')}
 const entryStation=new URLSearchParams(location.search).get('misto');
-const benchVisit=entryStation==='ponk', pendantVisit=entryStation==='svitidla';
+const benchVisit=entryStation==='ponk', pendantVisit=entryStation==='svitidla', atlasVisit=entryStation==='atlas';
 function lampView(){
  return mobile.matches ? {eye:[-4.95,3.2,27.6],at:[-2.95,4.06,22.55]} :
    {eye:[-4.8,3.2,27.3],at:[-2.0,4.35,21.65]};
@@ -221,7 +220,7 @@ function enterGallery(){
  ],false,'centripetal');
  const poster=$('entrancePoster');
  const shortVisit=reduced.matches;
- const directLink=benchVisit||pendantVisit;
+ const directLink=benchVisit||pendantVisit||atlasVisit;
  const handoff=shortVisit?0:210, opening=shortVisit?550:950, doorHold=shortVisit?250:200;
  const walkStart=handoff+opening+doorHold, crossing=shortVisit?0:1450;
  let elapsed=0,previousFrame=null,move=0;
@@ -329,7 +328,7 @@ function updateSelection(){syncMapLighting();$('walkPad').hidden=!entered||!walk
  syncProjectLinks();
  $('walkHelp').textContent=walking&&selected<0?(mobile.matches?'Projděte si dílnu. Šipkami se pohybujte, tahem do stran se rozhlížejte. Klepnutím vyberte stavbu.':'Projděte si dílnu. Šipky nebo WASD pro chůzi · podržte Shift pro běh · tažením se rozhlédnete.'):
  mobile.matches?(seatMode?'Tahem do stran se rozhlédněte. Svisle posouváte stránku.':walking?'Šipkou uděláte krok. Tahem do stran se rozhlédnete.':'Svisle posouváte stránku · do stran otáčíte model · dvěma prsty přibližujete.'):(seatMode?'Tažením nebo šipkami se rozhlédněte · tlačítkem Vstát pokračujete':walking?'Šipky / WASD pro chůzi · Shift pro běh · tažením se rozhlédnete.':selected>=0&&!mapMode&&!seatMode?'Tažením otáčejte model. Šipky ← → otáčejí, + / − přibližují.':'Klikněte na projekt a prohlédněte si model.');
- if($('navigationMode'))$('navigationMode').textContent=mapMode?'Mapa projektů':seatMode?'Pohled z lavičky':walking?'Chůze dílnou':selected>=0?'Obcházení modelu':'Vstup do dílny';
+ if($('navigationMode'))$('navigationMode').textContent=mapMode?'Atlas míst':seatMode?'Pohled z lavičky':walking?'Chůze dílnou':selected>=0?'Obcházení modelu':'Vstup do dílny';
  $('tourPosition').textContent=selected<0?'PŘEHLED DÍLNY':`STŮL ${selected+1} / ${projects.length}`;
  document.querySelectorAll('[data-focus]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.focus===projects[selected]?.id)));
  if(camera){
@@ -340,9 +339,12 @@ function updateSelection(){syncMapLighting();$('walkPad').hidden=!entered||!walk
 }
 function clearFloor(x,z){return floorNavigation.clear(x,z)}
 function walkPosition(x,z){return clearFloor(x,z)?[x,z]:null}
-function setWalking(value,keepPosition=false){
+function setTravelMode(value){
  walking=value;seatMode=null;mapMode=false;activeNote=null;shell.classList.toggle('walking',value);$('walkPad').hidden=!entered||!value;$('walkToggle').setAttribute('aria-pressed',String(value));$('walkToggle').innerHTML=value?'Prohlédnout model <span>↗</span>':'Procházet dílnu <span>↗</span>';if(controls)controls.enabled=!value&&selected>=0;
  clearMovementKeys();cancelAnimationFrame(movementFrame);movementFrame=0;lastMove=0;
+}
+function setWalking(value,keepPosition=false){
+ setTravelMode(value);
  if(value){markEntered();$('selectedExhibit').hidden=true;let pos=keepPosition?walkPosition(camera.position.x,camera.position.z):null;const direction=cameraTarget.clone().sub(camera.position);yaw=keepPosition?Math.atan2(-direction.x,-direction.z):0;pitch=keepPosition?Math.asin(THREE.MathUtils.clamp(direction.clone().normalize().y,-.7,.7)):-.05;const x=pos?pos[0]:entryPoint()[0],z=pos?pos[1]:entryPoint()[2];flyTo([x,3.2,z],[x-Math.sin(yaw)*Math.cos(pitch)*8,3.2+Math.sin(pitch)*8,z-Math.cos(yaw)*Math.cos(pitch)*8],keepPosition?0:600);say('Pohyb: šipky nebo palcový ovladač. Rozhlížení: tažením. Klikněte na model, obraz nebo volnou podlahu.');host.focus({preventScroll:true})}
  updateSelection();
 }
@@ -471,7 +473,7 @@ function buildRoom(){
  const room=buildGalleryRoom({THREE,renderer,projects,makeProjectModel:(id,T)=>makeProjectModel(id,T,Math.min(renderer.capabilities.getMaxAnisotropy(),mobile.matches||limitedDevice?2:6)),labelTexture:textureText,artworks,requestRender:scheduleRender,industrialAssets});roomAtmosphere=room;scene=room.scene;benches=room.benches||[];pickOccluders=pickOccluderNames.map(name=>scene.getObjectByName(name)).filter(Boolean);windowGlazing=createStaticWindowGlazing({THREE,scene,layouts:windowLayouts});setModelFinish(modelFinish);tables.length=0;shell.dataset.floorReflections='room-probe';shell.dataset.floorMirrorPasses='0';shell.dataset.architectureBatches=String(scene.userData.staticArchitecture?.batches||0);shell.dataset.entranceDesign=scene.userData.entranceDesign||'';shell.dataset.modelWindows=String(room.tables.find(t=>t.featured)?.model?.userData.windowCount||0);tables.push(...room.tables);sceneObstacles.push(...workshopObstacles(tables));floorNavigation=createFloorNavigation(space,[
    ...sceneObstacles.map(obstacle=>floorBox(obstacle)),
    ...tables.map(table=>floorBox({...table,halfWidth:table.width/2,halfDepth:table.depth/2},.35))
- ]);for(const table of tables){table.planters=[];table.neighbours=tables;table.orbitBounds=space.orbitBounds;table.focusViews=layout.focusViews?.[table.group.userData.projectId];addGlazedTable(table)}shell.dataset.modelSizing=DISPLAY_SCALE_LABEL;shell.dataset.hallAuthoring='Blender';shell.dataset.hallPhysicalMetres=space.width+' × '+space.depth;shell.dataset.modelPlacement=JSON.stringify(tables.map(t=>({id:t.group.userData.projectId,...t.model.userData.displayPlacement})));shell.dataset.koupelniBatches=JSON.stringify(tables.find(t=>t.featured)?.model.userData.staticBatches || {});pickables.push(...room.pickables);doors=room.doors;doors.forEach(d=>d.userData.closedX=d.position.x);installModel=room.replaceModel;loadPlinthContact=room.loadPlinthContact;lightRig=room.setLighting;wallMap=addWallMap({THREE,scene,geo:czGeo,projects,pickables,labelTexture:textureText});const mapLight=galleryMapLight=new THREE.PointLight(0xf4f4dd,5,7,2);const atlas=layout.atlasCenter||layout.atlasPosition||[-space.width+.40,3.3,14.65*space.stretch];wallMap.group.position.fromArray(atlas);wallMap.group.rotation.y=Math.PI/2;const mapScale=.46;
+ ]);for(const table of tables){table.planters=[];table.neighbours=tables;table.orbitBounds=space.orbitBounds;table.focusViews=layout.focusViews?.[table.group.userData.projectId];addGlazedTable(table)}shell.dataset.modelSizing=DISPLAY_SCALE_LABEL;shell.dataset.hallAuthoring='Blender';shell.dataset.hallPhysicalMetres=space.width+' × '+space.depth;shell.dataset.modelPlacement=JSON.stringify(tables.map(t=>({id:t.group.userData.projectId,...t.model.userData.displayPlacement})));shell.dataset.koupelniBatches=JSON.stringify(tables.find(t=>t.featured)?.model.userData.staticBatches || {});pickables.push(...room.pickables);doors=room.doors;doors.forEach(d=>d.userData.closedX=d.position.x);installModel=room.replaceModel;loadPlinthContact=room.loadPlinthContact;lightRig=room.setLighting;wallMap=addWallMap({THREE,scene,projects,pickables,requestRender:scheduleRender});const mapLight=galleryMapLight=new THREE.PointLight(0xf4f4dd,5,7,2);const atlas=layout.atlasCenter||layout.atlasPosition||[-space.width+.40,3.3,14.65*space.stretch];wallMap.group.position.fromArray(atlas);wallMap.group.rotation.y=Math.PI/2;const mapScale=.46;
  wallMap.group.scale.setScalar(mapScale);
  const mapView=(position)=>position.map((v,i)=>atlas[i]+(v-atlas[i])*mapScale/.74);
  wallMap.lookFrom=mapView(layout.atlasCamera);wallMap.mobileLookFrom=mapView(layout.atlasCameraMobile);wallMap.lookAt=atlas;wallMap.group.updateMatrixWorld(true);mapLight.position.set(atlas[0]+.9,atlas[1]+1.8,atlas[2]);scene.add(mapLight);
@@ -498,53 +500,80 @@ function updateHotspots(){
 }
 function syncMapLighting(){if(galleryMapLight)galleryMapLight.intensity=lighting.preset==='day'||mapMode?5:.3;if(!wallMap)return;wallMap.group.traverse(o=>{for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m?.isMeshBasicMaterial&&!m?.isLineBasicMaterial)continue;if(!mapColors.has(m))mapColors.set(m,m.color.clone());m.color.copy(mapColors.get(m)).multiplyScalar(lighting.preset==='day'||mapMode?1:.27)}})}
 function applyLighting(){if(!lightRig)return;lightRig(lighting);$('viewLamps').hidden=lighting.preset==='day';$('accentLabel').textContent=lighting.preset==='neon'?'Síla neonu':'Síla podsvícení';updateKeyControl();windowGlazing?.setLighting(lighting);shell.dataset.litExhibits=String(scene.userData.fixedExhibitLights?.filter(l=>l.intensity>0).length||0);shell.dataset.neonModels=String(scene.userData.allExhibitLighting?.count||0);shell.dataset.fixturePositions=JSON.stringify(scene.userData.fixedExhibitLights||[]);shell.dataset.exhibitLightStrength=String(scene.userData.allExhibitLighting?.strength||0);shell.dataset.roomFinish=scene.userData.roomFinish||'';syncMapLighting();renderer.toneMappingExposure=lighting.preset==='day'?1.05:lighting.preset==='neon'?.84:.89;shell.dataset.lightingProfile=roomAtmosphere?.modelFinish==='plastic'?'workshop-side-light':'original';shell.dataset.lighting=lighting.preset;shell.dataset.ledColor=lighting.color;$('lightingValue').textContent=Math.round(lighting.intensity*100)+' %';document.querySelectorAll('.light-presets button[data-light-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lightPreset===lighting.preset)));document.querySelectorAll('.led-colors button[data-led-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ledColor===lighting.color)));scheduleRender()}
-let mapBookmark=null;
+let atlasUI, atlasReady, atlasStyles, mapBookmark=null;
+function loadAtlasUI(){
+ if(atlasReady)return atlasReady;
+ if(!atlasStyles){
+   atlasStyles=new Promise((resolve,reject)=>{
+     const link=document.createElement('link');
+     link.rel='stylesheet';
+     link.href=new URL('./workshop-atlas-v41.css',import.meta.url);
+     link.onload=resolve;
+     link.onerror=()=>{link.remove();atlasStyles=null;reject(new Error('Atlas stylesheet unavailable'))};
+     document.head.append(link);
+   });
+ }
+ const boundary=fetch('assets/v2/czech-detailed.geojson').then(r=>r.ok?r.json():null).catch(()=>null);
+ atlasReady=Promise.all([import('./workshop-atlas-v41.js?v=41.1'),boundary,atlasStyles]).then(([module,geo])=>{
+   atlasUI=module.createWorkshopAtlas({
+     layer:$('wallMapLayer'),projects,geo,projectUrl:projectPageUrl,
+     onClose:leaveWallMap,
+     onModel:id=>{focusProject(id);host.focus({preventScroll:true})}
+   });
+   return atlasUI;
+ }).catch(error=>{atlasReady=null;throw error});
+ return atlasReady;
+}
+function updateWallMap(){
+ $('wallMapButton').setAttribute('aria-expanded',String(mapMode));
+ if(mapMode)return;
+ mapBookmark=null;
+ if(shell.classList.contains('atlas-reading')){
+   atlasUI?.hide();
+   $('wallMapLayer').hidden=true;
+   shell.classList.remove('atlas-reading');
+   host.inert=false;
+ }
+}
 function leaveWallMap(){
  const view=mapBookmark;
- mapMode=false;mapBookmark=null;
- if(!view){setWalking(true);return}
+ if(!view)return;
+ mapMode=false;updateWallMap();
  if(view.seat){
    seatMode=view.seat;walking=false;selected=-1;
    updateSelection();$('walkToggle').innerHTML='Vstát a projít dílnu <span>↗</span>';
  }else if(view.project&&!view.walk){
    focusProject(view.project,false,false);detailProject=view.detail;updateSelection();
  }else{
-   selected=-1;walking=true;shell.classList.add('walking');$('walkToggle').setAttribute('aria-pressed','true');updateSelection();
+   setTravelMode(view.walk);
+   updateSelection();
  }
- flyTo(view.eye,view.aim,reduced.matches?0:620,()=>host.focus({preventScroll:true}));
+ flyTo(view.eye,view.aim,reduced.matches?0:620);
+ view.trigger.focus({preventScroll:true});
 }
-function showWallMap(){
- if(!galleryReady||!wallMap)return;
+async function showWallMap(projectId=null,trigger=host){
+ if(!galleryReady||!wallMap||completeEntry)return;
  if(mapMode){leaveWallMap();return}
- mapBookmark={seat:seatMode,project:projects[selected]?.id,detail:detailProject,walk:walking,eye:camera.position.toArray(),aim:cameraTarget.toArray()};
- setWalking(false);mapMode=true;activeNote=null;selected=-1;
+ const view={seat:seatMode,project:projects[selected]?.id,detail:detailProject,walk:walking,
+   eye:camera.position.toArray(),aim:cameraTarget.toArray(),trigger};
+ setWalking(false);
+ mapMode=true;mapBookmark=view;selected=-1;activeNote=null;
  $('selectedExhibit').hidden=true;markEntered();updateSelection();
- $('walkToggle').innerHTML='Zavřít mapu <span>↩</span>';
- flyTo(mobile.matches?wallMap.mobileLookFrom:wallMap.lookFrom,wallMap.lookAt,850);
- say('Vyberte na mapě stavbu. Zavřením mapy se vrátíte na své místo.');
-}
-const pinPosition=new THREE.Vector3();
-const lastMapProjection=new THREE.Matrix4();
-let mapPins=null,mapWidth=0,mapHeight=0;
-function updateWallMap(){
- const layer=$('wallMapLayer');
- if(!layer||!camera||!wallMap)return;
- if(layer.hidden===mapMode)layer.hidden=!mapMode;
- const button=$('wallMapButton');
- if(button.getAttribute('aria-pressed')!==String(mapMode))button.setAttribute('aria-pressed',String(mapMode));
- if(!mapMode)return;
- if(!mapPins){
-   layer.innerHTML='<h2>Mapa projektů</h2>'+projects.map(p=>`<button class="map-project-hit" data-focus="${esc(p.id)}" aria-label="Přejít k modelu ${esc(p.name)}"><b>${esc(p.name)}</b><small>${esc(p.city)}</small><i>↗</i></button>`).join('');
-   mapPins=wallMap.pins.map(pin=>({point:pin.object.getWorldPosition(new THREE.Vector3()),button:layer.querySelector(`[data-focus="${pin.id}"]`)}));
- }
- const width=host.clientWidth,height=host.clientHeight;
- if(width===mapWidth&&height===mapHeight&&lastMapProjection.equals(viewProjection))return;
- mapWidth=width;mapHeight=height;lastMapProjection.copy(viewProjection);
- for(const pin of mapPins){
-   pinPosition.copy(pin.point).project(camera);
-   pin.button.style.left=`${(pinPosition.x+1)*width/2}px`;
-   pin.button.style.top=`${(1-pinPosition.y)*height/2}px`;
-   pin.button.hidden=!mobile.matches&&(pinPosition.z>1||Math.abs(pinPosition.x)>1.05||Math.abs(pinPosition.y)>1.05);
+ $('walkToggle').innerHTML='Zavřít atlas <span>↩</span>';
+ say('Otevírám Atlas míst.');
+ const arrival=new Promise(resolve=>{
+   flyTo(mobile.matches?wallMap.mobileLookFrom:wallMap.lookFrom,wallMap.lookAt,850,resolve);
+ });
+ try{
+   const [ui]=await Promise.all([loadAtlasUI(),arrival]);
+   if(!mapMode||mapBookmark!==view)return;
+   $('wallMapLayer').hidden=false;
+   shell.classList.add('atlas-reading');host.inert=true;
+   ui.open(projectId);
+ }catch{
+   if(!mapMode||mapBookmark!==view)return;
+   leaveWallMap();
+   say('Atlas se nepodařilo načíst. Otevřete jej znovu nebo vyberte stavbu v katalogu.');
  }
 }
 function showNote(key){const n=noteContent[key];if(!n)return;activeNote=activeNote===key?null:key;$('annotationCard').innerHTML=`<button class="note-close" data-note-close aria-label="Zavřít popisek">×</button><span class="eyebrow">KOUPELNÍ 2 / DETAIL</span><h3>${esc(n.title)}</h3><p>${esc(n.copy)}</p>${key==='hiarch'?'<button data-company="hiarch" class="note-more">O ateliéru HiARCH ↗</button>':'<button class="note-more" data-open="koupelni">Fotografie projektu ↗</button>'}`;updateHotspots();shell.dataset.annotation=activeNote||''}
@@ -605,7 +634,7 @@ function hoverExhibit(event){
  pointPicker(event);
  const hit=firstPick(hoverRoots,visiblePickDistance())?.object;
  host.style.cursor=hit?'pointer':'grab';
- host.title=hit?.userData.guestbook?'Otevřít knihu hostů':hit?.userData.artworkId?'Otevřít projektový panel':hit?.userData.seatId?'Posadit se na lavičku':'';
+ host.title=hit&&wallMap?.group.getObjectById(hit.id)?'Otevřít Atlas míst':hit?.userData.guestbook?'Otevřít knihu hostů':hit?.userData.artworkId?'Otevřít projektový panel':hit?.userData.seatId?'Posadit se na lavičku':'';
 }
 let hoverFrame=0;host.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse'||gesture||hoverFrame)return;hoverFrame=requestAnimationFrame(()=>{hoverFrame=0;hoverExhibit(event)})});
 function sitAtBench(id){
@@ -633,16 +662,24 @@ function standFromBench(onComplete){
  });
 }
 function pick(event){
- if(!renderer||contextLost||completeEntry||!entered)return;pointPicker(event);
+ if(!renderer||contextLost||completeEntry||mapMode||!entered)return;pointPicker(event);
  const floorHit=pickerRay.ray.intersectPlane(floorPlane,floorPoint);
  const obstruction=visiblePickDistance();
  const floorDistance=floorHit?camera.position.distanceTo(floorHit):Infinity;
  const hit=firstPick(hitRoots,Math.min(obstruction,floorDistance+.01));
+ if(hit){
+   let part=hit.object, atlasProject=null;
+   while(part){
+     atlasProject??=part.userData.projectId;
+     if(part.userData.wallMap){showWallMap(atlasProject);return}
+     part=part.parent;
+   }
+ }
  if(hit?.object.userData.guestbook){suspendNavigation();document.dispatchEvent(new Event('workshop:open-book'));return}
  if(hit?.object.userData.linkedStudio && hit.uv?.x>=hit.object.userData.companyMinU){
    openCompany(hit.object.userData.linkedStudio);return;
  }
- if(hit){let o=hit.object;while(o&&!o.userData.wallMap&&!o.userData.annotationId&&!o.userData.companyId&&!o.userData.projectId&&!o.userData.artworkId&&!o.userData.seatId)o=o.parent;if(o?.userData.wallMap){if(!mapMode)showWallMap();return}if(o?.userData.artworkId){openArtwork(o.userData.artworkId);return}if(o?.userData.seatId){sitAtBench(o.userData.seatId);return}if(o?.userData.annotationId){showNote(o.userData.annotationId);return}if(o?.userData.companyId){openCompany(o.userData.companyId);return}if(o?.userData.projectId){if(!walking&&projects[selected]?.id===o.userData.projectId)openProject(o.userData.projectId);else focusProject(o.userData.projectId);return}}
+ if(hit){let o=hit.object;while(o&&!o.userData.wallMap&&!o.userData.annotationId&&!o.userData.companyId&&!o.userData.projectId&&!o.userData.artworkId&&!o.userData.seatId)o=o.parent;if(o?.userData.artworkId){openArtwork(o.userData.artworkId);return}if(o?.userData.seatId){sitAtBench(o.userData.seatId);return}if(o?.userData.annotationId){showNote(o.userData.annotationId);return}if(o?.userData.companyId){openCompany(o.userData.companyId);return}if(o?.userData.projectId){if(!walking&&projects[selected]?.id===o.userData.projectId)openProject(o.userData.projectId);else focusProject(o.userData.projectId);return}}
  if(seatMode||!floorHit||floorDistance>obstruction)return;const pos=walkPosition(floorHit.x,floorHit.z);if(!pos)return;walkTo(pos[0],pos[1]);
 }
 function addGlazedTable(table){
@@ -721,7 +758,6 @@ async function init(){
      }}).then(assets=>{industrialAssets=assets;loadProgress('hall',1)}),
      document.fonts.load('500 20px "Space Grotesk"','Modelářská dílna · Koupelní 2').catch(()=>{}),
      fetch('assets/v21/window-layouts.json').then(r=>r.json()).then(d=>windowLayouts=d.layouts||{}).catch(()=>{shell.dataset.windowGlazingError='window-layout'}),
-     fetch('assets/v2/czech-detailed.geojson').then(r=>r.json()).then(g=>czGeo=g).catch(()=>{}),
      fetch('assets/v7/art/artworks.json?v=20.1').then(r=>r.json()).then(data=>{
        const paper=document.createElement('canvas');paper.width=paper.height=1;
        const ctx=paper.getContext('2d');ctx.fillStyle='#b6ad98';ctx.fillRect(0,0,1,1);
@@ -748,7 +784,7 @@ async function init(){
    loadProgress('interior',1);
    await Promise.all(['streets','quay'].map(kind=>requestSiteWorks(kind,true)));
    loadProgress('surroundings',1);
-   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='40.0';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
+   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='41.1';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
  let lastOrientation=globalThis.screen?.orientation?.type;
  const resize=()=>{
    const w=host.clientWidth,h=host.clientHeight;
@@ -795,12 +831,16 @@ async function init(){
  if(!frameCount||renderer.getContext().isContextLost())throw Error('First gallery frame unavailable');
  loadProgress('frame',1);
  await new Promise(requestAnimationFrame);
- const animatesEntry=!linkedProject&&!benchVisit&&!pendantVisit&&!reduced.matches;
+ const animatesEntry=!linkedProject&&!atlasVisit&&!benchVisit&&!pendantVisit&&!reduced.matches;
  unlockEntrance(animatesEntry);
  if(linkedProject){
    focusProject(linkedProject.id,false,true,0);
    if(query.get('pohled')==='detail')setDetailView(true);
    if(transferEntryFocus)host.focus({preventScroll:true});
+ }
+ else if(atlasVisit){
+   enterGallery();
+   showWallMap(projects.find(project=>project.id===query.get('stavba'))?.id,$('wallMapButton'));
  }
  else if(shell.dataset.explicitEntry==='true'||benchVisit||pendantVisit||wasEntryLink||query.get('projekt'))enterGallery();
  renderer.domElement.addEventListener('webglcontextlost',event=>{
@@ -825,7 +865,7 @@ function syncTouchPolicy(){
 mobile.addEventListener('change',()=>{syncTouchPolicy();if(camera)updateSelection()});
 host.addEventListener('wheel',event=>{if((mobile.matches||matchMedia('(pointer:coarse)').matches)&&!event.ctrlKey&&!event.metaKey)event.stopImmediatePropagation()},{capture:true,passive:true});
 host.addEventListener('wheel',event=>{if(!walking)return;event.preventDefault();const step=event.deltaY>0?-1:1;const pos=walkPosition(camera.position.x-Math.sin(yaw)*step,camera.position.z-Math.cos(yaw)*step);if(pos)walkTo(...pos)},{passive:false});
-$('wallMapButton').addEventListener('click',showWallMap);$('ledIntensity').addEventListener('input',event=>{lighting.intensity=Number(event.target.value)/100;applyLighting()});
+$('wallMapButton').addEventListener('click',event=>showWallMap(null,event.currentTarget));$('ledIntensity').addEventListener('input',event=>{lighting.intensity=Number(event.target.value)/100;applyLighting()});
 // Interface works independently of the 3D canvas.
 document.addEventListener('click',event=>{const b=event.target.closest('button');if(!b)return;if(b.dataset.modelFinish){setModelFinish(b.dataset.modelFinish);return}if(b.dataset.lightPreset){lighting.preset=b.dataset.lightPreset;lightWasChosen=true;applyLighting();syncProjectLinks();return}if(b.dataset.ledColor){lighting.color=b.dataset.ledColor;applyLighting();return}if(b.hasAttribute('data-note-close')){activeNote=null;updateHotspots();return}if(b.dataset.note){showNote(b.dataset.note);return}if(b.dataset.company){openCompany(b.dataset.company);return}if(b.dataset.focus){focusProject(b.dataset.focus,b.hasAttribute('data-scroll'));return}if(b.dataset.open){openProject(b.dataset.open);return}if(b.hasAttribute('data-close'))b.closest('dialog')?.close()});
 $('overviewButton').addEventListener('click',overview);$('walkToggle').addEventListener('click',()=>{if(seatMode){standFromBench();return}if(mapMode){leaveWallMap();return}if(walking)focusProject(lastProject);else {selected=-1;setWalking(true,true)}});$('nextExhibit').addEventListener('click',()=>focusProject(projects[(selected+1+projects.length)%projects.length]?.id));$('previousExhibit').addEventListener('click',()=>focusProject(projects[selected<0?projects.length-1:(selected-1+projects.length)%projects.length]?.id));$('openProject').addEventListener('click',()=>{if(selected>=0)openProject(projects[selected].id)});
