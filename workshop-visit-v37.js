@@ -2,52 +2,91 @@ import {showCompany} from './workshop-company-v37.js';
 
 const room=document.getElementById('museum');
 const catalogue=document.getElementById('projectIndex');
-const roomPreloads=document.getElementById('roomPreloads');
+const door=document.getElementById('openEntrance');
+const poster=document.getElementById('entrancePoster');
+const entranceProjects=document.getElementById('entranceProjects');
+const loading=document.getElementById('galleryLoading');
+const canvas=document.getElementById('museumCanvas');
+const retry=document.getElementById('retryGallery');
+const modelButtons=catalogue.querySelectorAll('[data-focus]');
+const companyDialog=document.getElementById('companyDialog');
+const preferences=new URLSearchParams(location.search);
 let started=false;
-let observer;
 
-function startRoom(){
+function useCatalogueBeforeRoom(event){
+  const company=event.target.closest('button[data-company]');
+  if(company){showCompany(company.dataset.company);return}
+  const model=event.target.closest('button[data-focus]');
+  if(!model)return;
+  const url=new URL(location.href);
+  url.hash='';
+  url.searchParams.set('projekt',model.dataset.focus);
+  location.assign(url);
+}
+
+function closeCompanyBeforeRoom(event){
+  if(event.target===companyDialog||event.target.closest('[data-close]'))companyDialog.close();
+}
+
+function startRoom({fromDoor=false}={}){
   if(started)return;
   started=true;
-  observer?.disconnect();
-  room.setAttribute('aria-busy','true');
-  for(const button of catalogue.querySelectorAll('[data-focus]'))button.disabled=true;
-  document.head.append(roomPreloads.content);
-  const slow=setTimeout(()=>{
-    if(room.getAttribute('aria-busy')==='true')document.getElementById('loadingProjects').hidden=false;
-  },7000);
-  import('./museum-v10.js?v=38.0').catch(()=>{
-    clearTimeout(slow);
-    room.dataset.renderer='html';room.setAttribute('aria-busy','false');
-    document.getElementById('galleryLoading').hidden=true;
-    document.getElementById('entrancePoster').hidden=true;
+  const wasFocused=document.activeElement===door;
+  room.dataset.renderer='loading';
+  canvas.setAttribute('aria-busy','true');
+  if(fromDoor)room.dataset.explicitEntry='true';
+  door.hidden=true;
+  entranceProjects.hidden=true;
+  loading.hidden=false;
+  if(wasFocused)document.getElementById('galleryLoadingCenter').focus({preventScroll:true});
+  for(const button of modelButtons)button.disabled=true;
+  document.head.append(document.getElementById('roomPreloads').content);
+  import('./museum-v10.js?v=39.1').then(()=>{
+    document.removeEventListener('click',useCatalogueBeforeRoom);
+    companyDialog.removeEventListener('click',closeCompanyBeforeRoom);
+  }).catch(()=>{
+    const hadFocus=loading.contains(document.activeElement);
+    room.dataset.renderer='html';
+    canvas.setAttribute('aria-busy','false');
+    loading.hidden=true;
+    poster.hidden=true;
     document.getElementById('museumFallback').hidden=false;
     document.body.classList.replace('gallery-at-entry','gallery-fallback');
+    if(hadFocus)retry.focus({preventScroll:true});
   });
 }
 
-document.getElementById('retryGallery').addEventListener('click',()=>location.reload());
-if(window.catalogueEntry){
-  room.setAttribute('aria-busy','false');
-  for(const button of catalogue.querySelectorAll('[data-focus]'))button.disabled=false;
-  const dial=document.getElementById('companyDialog');
-  document.addEventListener('click',e=>{
-    if(started)return;
-    const company=e.target.closest('button[data-company]');
-    if(company){showCompany(company.dataset.company);return}
-    const model=e.target.closest('button[data-focus]');
-    if(model){const to=new URL(location.href);to.hash='';to.searchParams.set('projekt',model.dataset.focus);location.assign(to)}
-  });
-  dial.addEventListener('click',e=>{if(!started&&(e.target===dial||e.target.closest('[data-close]')))dial.close()});
-  const prefs=new URLSearchParams(location.search);
-  for(const a of catalogue.querySelectorAll('.project-card-link')){
-    const url=new URL(a.href);
-    for(const key of ['svetlo','material','uhel','pohled'])if(prefs.has(key))url.searchParams.set(key,prefs.get(key));
-    a.href=url;
+door.disabled=false;
+door.addEventListener('click',()=>startRoom({fromDoor:true}));
+retry.addEventListener('click',()=>{
+  const url=new URL(location.href);
+  if(!url.searchParams.has('projekt')&&!url.searchParams.has('misto'))url.hash='vstoupit';
+  if(url.href!==location.href)history.replaceState(history.state,'',url);
+  location.reload();
+});
+document.addEventListener('click',useCatalogueBeforeRoom);
+companyDialog.addEventListener('click',closeCompanyBeforeRoom);
+for(const button of modelButtons)button.disabled=false;
+for(const link of catalogue.querySelectorAll('.project-card-link')){
+  const url=new URL(link.href);
+  for(const key of ['svetlo','material','uhel','pohled']){
+    if(preferences.has(key))url.searchParams.set(key,preferences.get(key));
   }
-  function observeAfterAnchor(){requestAnimationFrame(()=>{
-    observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.intersectionRatio>=.3))startRoom()},{threshold:.3});
-    observer.observe(room);
-  })}
-  if(document.readyState==='complete')observeAfterAnchor();else window.addEventListener('load',observeAfterAnchor,{once:true});
-}else startRoom();
+  link.href=url;
+}
+if(preferences.get('projekt')||['ponk','svitidla'].includes(preferences.get('misto'))||location.hash==='#vstoupit')startRoom();
+
+async function openBook(trigger) {
+  try {
+    const {openGuestbook}=await import('./guestbook-v39.js');
+    openGuestbook(trigger);
+  } catch {
+    const link=document.getElementById('openGuestbook');
+    link.textContent='Znovu otevřít knihu hostů ↗';
+    link.focus();
+  }
+}
+const bookLink=document.getElementById('openGuestbook');
+bookLink.addEventListener('click',event=>{event.preventDefault();openBook(bookLink)});
+document.addEventListener('workshop:open-book',()=>openBook(document.getElementById('museumCanvas')));
+if(location.hash==='#kniha-hostu')openBook(bookLink);

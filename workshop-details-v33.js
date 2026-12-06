@@ -1,5 +1,5 @@
-import { EXHIBIT_SCALE } from './museum-placement-v29.js?v=35.0';
-import { orbitDistance } from './museum-space-v29.js?v=35.0';
+import { EXHIBIT_SCALE } from './museum-placement-v29.js?v=39.0';
+import { orbitDistance } from './museum-space-v29.js?v=39.0';
 
 // Survey offsets and the visible spans are in architectural metres, along the
 // axes of the installed table. Each point sits on the detail of the full model.

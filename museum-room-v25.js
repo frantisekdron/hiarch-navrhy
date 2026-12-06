@@ -1,21 +1,23 @@
-import { createPracticalLights } from './workshop-practicals-v36.js?v=37.0';
+import { createPracticalLights } from './workshop-practicals-v36.js?v=39.0';
 import { createWorkshopContacts } from './workshop-contacts-v35.js';
-import { installWorkshopRoom, loadWorkshopTextures } from './workshop-room.js?v=36.0';
+import { installWorkshopRoom, loadWorkshopTextures } from './workshop-room.js?v=39.1';
 import {
   loadMaterialFinishes, hasHallFinish, refineHallMaterial, bakedReliefStrength,
   createRoomProbe, applyFloorReflection, applyHallGlassFresnel, refineExhibitMaterials
-} from './museum-materials-v29.js?v=29.0';
+} from './museum-materials-v29.js?v=39.0';
 import { PICK_LAYER } from './museum-performance-v25.js?v=25.0';
 import { addExhibitUplighting } from './museum-exhibit-lighting-v28.js?v=37.0';
 import {
   DISPLAY_DENOMINATOR, EXHIBIT_SCALE, WORLD_UNITS_PER_METRE,
   placeExhibitModel
-} from './museum-placement-v29.js?v=35.0';
+} from './museum-placement-v29.js?v=39.0';
 
 import { consultationPrints, consultationBrands, takeDownFrames, fitSlidingDoors } from './workshop-stations-v34.js?v=36.0';
 import { installWorkshopEquipment, loadEquipmentTextures } from './workshop-equipment-v34.js';
 import { applyWorkshopSurfaces, loadWorkshopSurfaces } from './workshop-surfaces-v34.js';
-import { createWorkshopModels } from './workshop-models.js?v=38.0';
+import { createWorkshopModels } from './workshop-models.js?v=39.0';
+import { loadWorkshopMaquettes } from './workshop-maquettes.js?v=39.0';
+import { loadWorkshopSite } from './workshop-siteworks.js?v=39.0';
 
 const assetDirectory = new URL('./assets/v25/', import.meta.url);
 const capTop = 2.1;
@@ -34,7 +36,7 @@ function assetUrl(name) {
 
 export async function loadIndustrialAssets({ THREE, mobile = false, onHallProgress }) {
   const [response, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
-    fetch(assetUrl('assets/v37/scene.json')),
+    fetch(assetUrl('assets/v37/scene.json?v=39.1')),
     import('./assets/vendor/GLTFLoader.js'),
     import('./assets/vendor/meshopt_decoder.module.js')
   ]);
@@ -47,38 +49,22 @@ export async function loadIndustrialAssets({ THREE, mobile = false, onHallProgre
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const mobileAtlas = typeof mobile === 'boolean' ? mobile : mobile.matches;
   const atlas = mobileAtlas ? metadata.lightmap.mobile : metadata.lightmap.desktop;
-  const [gltf, lightmap, foliage, finishes, catalogue, craft, surfaces, equipment, maquettes] = await Promise.all([
+  const surfaceJob = loadWorkshopSurfaces(THREE, mobileAtlas);
+  const [gltf, lightmap, leafShadow, finishes, catalogue, craft, surfaces, equipment, maquettes] = await Promise.all([
     loader.loadAsync(assetUrl(metadata.hall.url), onHallProgress),
     textures.loadAsync(assetUrl(atlas)),
-    textures.loadAsync(assetUrl(metadata.foliage.url)),
-    loadMaterialFinishes(THREE, mobileAtlas, metadata.hall.physicalMetres),
+    textures.loadAsync(assetUrl(metadata.foliage.url)).catch(()=>null),
+    loadMaterialFinishes(THREE, mobileAtlas, metadata.hall.physicalMetres, surfaceJob),
     loader.loadAsync(assetUrl('assets/v31/nameplates.glb')),
     loadWorkshopTextures(THREE),
-    loadWorkshopSurfaces(THREE, mobileAtlas),
+    surfaceJob,
     loadEquipmentTextures(THREE),
-    loadMaquettes(loader)
+    loadWorkshopMaquettes()
   ]);
   lightmap.channel = metadata.lightmap.uvChannel;
   lightmap.flipY = metadata.lightmap.flipY;
   lightmap.colorSpace = THREE.SRGBColorSpace;
-  foliage.colorSpace = THREE.NoColorSpace;
-  return { root: gltf.scene, catalogue: catalogue.scene, metadata, lightmap, foliage, loader, finishes, craft, surfaces, equipment, maquettes };
-}
-
-async function loadMaquettes(loader) {
-  const library = new Map();
-  await Promise.all(['maquettes', 'koupelni'].map(async file => {
-    try {
-      const { scene } = await loader.loadAsync(assetUrl('assets/v38/' + file + '.glb'));
-      scene.traverse(node => {
-        if (node.name.startsWith('model_')) library.set(node.name.slice(6), node);
-      });
-    } catch (error) {
-      // The material-only finish still works if either geometry download fails.
-      console.warn('Workshop maquette unavailable:', file, error);
-    }
-  }));
-  return library;
+  return { root: gltf.scene, catalogue: catalogue.scene, metadata, lightmap, leafShadow, loader, finishes, craft, surfaces, equipment, maquettes };
 }
 
 function named(root, name) {
@@ -228,10 +214,10 @@ function releaseUplightInputs(model, inputs) {
   for (const material of inputs) material.dispose();
 }
 
-function prepareHall(THREE, root, lightmap, foliage, domain, finishes) {
-  const baked = new Set(), furniture = new Set(), leaves = [];
-  const time = { value: 0 }, goboStrength = { value: 0 };
-  const bounds = new THREE.Vector4(...domain);
+function prepareHall(THREE, root, lightmap, leafShadow, shadowDomain, finishes) {
+  const baked = new Set(), furniture = new Set();
+  const leafShadowStrength = { value: 0 };
+  const leafShadowBounds = leafShadow && new THREE.Vector4(...shadowDomain);
   const floor = root.getObjectByName('Baked_Floor');
   if (lightmap && !floor) throw new Error('Industrial hall floor missing.');
   const variants = new Map();
@@ -250,9 +236,10 @@ function prepareHall(THREE, root, lightmap, foliage, domain, finishes) {
     if (kind === 'baked' && !usesDayBake) return material;
     const relief = bakedReliefStrength(material).toFixed(2);
     const projectedFloor = kind === 'floor' && Boolean(finishes.projectedProbe);
+    const usesLeafShadow = kind === 'floor' && Boolean(leafShadowBounds);
     const glass = material.name === 'ClearGlass';
     material.customProgramCacheKey = () =>
-      `industrial-v28-${kind}-${usesDayBake}-${relief}-${projectedFloor}-${glass}`;
+      `industrial-v28-${kind}-${usesDayBake}-${relief}-${projectedFloor}-${usesLeafShadow}-${glass}`;
     material.onBeforeCompile = shader => {
       if (projectedFloor) applyFloorReflection(THREE, shader, finishes.projectedProbe);
       if (glass) applyHallGlassFresnel(shader);
@@ -272,57 +259,45 @@ function prepareHall(THREE, root, lightmap, foliage, domain, finishes) {
           #endif`
         );
       }
-      if (kind === 'baked' || !kind) return;
-      shader.uniforms.uIndustrialTime = time;
-      if (kind === 'leaves') {
-        shader.vertexShader = `uniform float uIndustrialTime;\n${shader.vertexShader}`.replace(
-          '#include <begin_vertex>', `#include <begin_vertex>
-          float galleryLeaf = clamp((transformed.y - 0.5) * 0.42, 0.0, 1.0);
-          float galleryPhase = transformed.x * 0.51 + transformed.z * 0.47;
-          transformed.x += 0.035 * galleryLeaf * sin(uIndustrialTime * 1.38 + galleryPhase);
-          transformed.z += 0.022 * galleryLeaf * sin(uIndustrialTime * 0.92 - galleryPhase);`
+      if (usesLeafShadow) {
+        shader.uniforms.uLeafShadow = { value: leafShadow };
+        shader.uniforms.uLeafShadowBounds = { value: leafShadowBounds };
+        shader.uniforms.uLeafShadowStrength = leafShadowStrength;
+        shader.vertexShader = `varying vec2 vIndustrialFloor;
+${shader.vertexShader}`.replace(
+          '#include <worldpos_vertex>', `#include <worldpos_vertex>
+          vIndustrialFloor = (modelMatrix * vec4(transformed, 1.0)).xz;`
         );
-        return;
+        shader.fragmentShader = `uniform sampler2D uLeafShadow;
+          uniform vec4 uLeafShadowBounds;
+          uniform float uLeafShadowStrength;
+          varying vec2 vIndustrialFloor;
+${shader.fragmentShader}`.replace(
+          '#include <opaque_fragment>', `if (uLeafShadowStrength > 0.0) {
+            vec2 span = uLeafShadowBounds.zw - uLeafShadowBounds.xy;
+            vec2 shadowUv = (vIndustrialFloor - uLeafShadowBounds.xy) / span;
+            shadowUv.y = 1.0 - shadowUv.y;
+            outgoingLight *= 1.0 - texture2D(uLeafShadow, clamp(shadowUv, 0.0, 1.0)).r * uLeafShadowStrength;
+          }
+          #include <opaque_fragment>`
+        );
       }
-      shader.uniforms.uIndustrialGobo = { value: foliage };
-      shader.uniforms.uIndustrialBounds = { value: bounds };
-      shader.uniforms.uIndustrialGoboStrength = goboStrength;
-      shader.vertexShader = `varying vec2 vIndustrialFloor;\n${shader.vertexShader}`.replace(
-        '#include <worldpos_vertex>', `#include <worldpos_vertex>
-        vIndustrialFloor = (modelMatrix * vec4(transformed, 1.0)).xz;`
-      );
-      shader.fragmentShader = `uniform sampler2D uIndustrialGobo;
-        uniform vec4 uIndustrialBounds;
-        uniform float uIndustrialTime;
-        uniform float uIndustrialGoboStrength;
-        varying vec2 vIndustrialFloor;\n${shader.fragmentShader}`.replace(
-        '#include <opaque_fragment>', `if (uIndustrialGoboStrength > 0.0) {
-          vec2 span = uIndustrialBounds.zw - uIndustrialBounds.xy;
-          vec2 goboUV = (vIndustrialFloor - uIndustrialBounds.xy) / span;
-          goboUV.y = 1.0 - goboUV.y;
-          goboUV += vec2(sin(uIndustrialTime * 0.62) * 0.003, sin(uIndustrialTime * 0.87) * 0.0015);
-          outgoingLight *= 1.0 - texture2D(uIndustrialGobo, clamp(goboUV, 0.0, 1.0)).r * uIndustrialGoboStrength;
-        }
-        #include <opaque_fragment>`
-      );
     };
     return material;
   }
 
   function visit(node, kind = '') {
-    if (node === floor) kind = foliage ? 'floor' : 'baked';
+    if (node === floor) kind = 'floor';
     else if (node.name.startsWith('Baked_') && kind !== 'floor') kind = 'baked';
-    else if (node.name.startsWith('Garden_Leaves') || node.name.startsWith('Leaf_')) kind = 'leaves';
     if (node.isMesh) {
       batches++;
       node.castShadow = node.receiveShadow = false;
-      if (kind === 'leaves') leaves.push(node);
       if (lightmap && (kind === 'baked' || kind === 'floor') && !node.geometry.hasAttribute('uv1')) {
         throw new Error(`Industrial gallery mesh ${node.name} is missing UV1.`);
       }
       const authoredBake = kind && node.geometry.hasAttribute('uv1');
-      mapMaterials(node, material => authoredBake || kind === 'leaves' || hasHallFinish(material)
-        ? finish(material, authoredBake || kind === 'leaves' ? kind : '') : material);
+      mapMaterials(node, material => authoredBake || hasHallFinish(material)
+        ? finish(material, authoredBake ? kind : '') : material);
       meshMaterials(node).forEach(material => furniture.add(material));
     }
     for (const child of node.children) visit(child, kind);
@@ -331,18 +306,7 @@ function prepareHall(THREE, root, lightmap, foliage, domain, finishes) {
   visit(root);
   if (lightmap && !baked.size) throw new Error('Industrial gallery has no baked meshes with UV1.');
   root.updateWorldMatrix(true, true);
-  const visibleBounds = [floor, ...leaves].filter(Boolean).map(mesh => new THREE.Box3().setFromObject(mesh).expandByScalar(.08));
-  const frustum = new THREE.Frustum(), cameraProjection = new THREE.Matrix4();
-  return {
-    baked, furniture, batches, goboStrength, time,
-    animated: !!foliage || leaves.length > 0,
-    inView(camera) {
-      if (!camera) return true;
-      camera.updateWorldMatrix(true, false);
-      frustum.setFromProjectionMatrix(cameraProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      return visibleBounds.some(box => frustum.intersectsBox(box));
-    }
-  };
+  return { baked, furniture, batches, leafShadowStrength };
 }
 
 function glowMaterials(THREE, object) {
@@ -372,7 +336,7 @@ export function buildGalleryRoom({
   THREE, renderer, projects, makeProjectModel, labelTexture, artworks = [],
   requestRender = () => {}, industrialAssets
 }) {
-  const { root, catalogue, metadata, lightmap, foliage, finishes } = industrialAssets;
+  const { root, catalogue, metadata, lightmap, leafShadow, finishes } = industrialAssets;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(lightLevels.day.sky);
   scene.fog = new THREE.Fog(lightLevels.day.sky, 47, 110);
@@ -430,7 +394,8 @@ export function buildGalleryRoom({
     const object = new THREE.Group();
     object.position.set(record.x, 0, record.z);
     object.userData.seatId = record.id;
-    pickProxy(THREE, object, proxyMaterial, record.halfWidth * 2, 1.52, record.halfDepth * 2, .76, object.userData);
+    const height=record.pickHeight;
+    pickProxy(THREE, object, proxyMaterial, record.halfWidth * 2, height, record.halfDepth * 2, height / 2, object.userData);
     pickables.push(object);
     scene.add(object);
     return { ...record, object };
@@ -457,7 +422,7 @@ export function buildGalleryRoom({
   // Capture only the static shell before applying any of the final PBR materials.
   finishes.projectedProbe = createRoomProbe(THREE, renderer, scene, root, finishes);
   if (!finishes.projectedProbe) configureEnvironment(THREE, renderer, scene);
-  const hall = prepareHall(THREE, root, lightmap, foliage, metadata.foliage.domain, finishes);
+  const hall = prepareHall(THREE, root, lightmap, leafShadow, metadata.foliage.domain, finishes);
   applyWorkshopSurfaces(THREE, root, industrialAssets.surfaces);
   fitSlidingDoors(THREE,doors);
   const hemisphere = new THREE.HemisphereLight(0xFFF0D6, 0x9A7762);
@@ -496,8 +461,16 @@ export function buildGalleryRoom({
   tables.forEach(table => workshop.mount(table.model));
   let currentLighting = {};
 
+  const sourceSiteMaps = new Map();
+  function restoreSiteSources(load) {
+    load().then(requestRender).catch(error => console.warn('Workshop site textures unavailable:', error));
+  }
+
   function setModelFinish(value) {
-    if (workshop.setFinish(value)) setLighting(currentLighting);
+    if (workshop.setFinish(value)) {
+      setLighting(currentLighting);
+      if (value === 'original') sourceSiteMaps.forEach(restoreSiteSources);
+    }
     return workshop.finish;
   }
 
@@ -529,6 +502,7 @@ export function buildGalleryRoom({
     preset = Object.hasOwn(lightLevels, mode) ? mode : 'day';
     currentLighting = { preset, color, intensity };
     const level = lightLevels[preset], day = preset === 'day', neon = preset === 'neon';
+    hall.leafShadowStrength.value = day ? .10 : 0;
     const amount = THREE.MathUtils.clamp(Number(intensity) || 0, 0, 1.5);
     scene.background.setHex(level.sky);
     scene.fog.color.copy(scene.background);
@@ -545,8 +519,6 @@ export function buildGalleryRoom({
       if (table.approach) updateModelEnvironment(table.approach);
     }
     for (const material of hall.baked) material.lightMapIntensity = day ? (metadata.lightmap.gain ?? 1) : 0;
-    hall.goboStrength.value = day ? .10 : 0;
-    if (!day) hall.time.value = 0;
     prints.forEach(print => print.material.color.setScalar(level.print));
     tint.set(neon ? color : amber);
     if (neon) {
@@ -572,10 +544,14 @@ export function buildGalleryRoom({
   function loadSiteWorks(kind) {
     if (siteJobs.has(kind)) return siteJobs.get(kind);
     const quay = kind === 'quay';
-    const asset = quay ? 'assets/v31/bystrc-quay.glb' : 'assets/v31/streets.glb';
+    const asset = quay ? 'bystrc-quay' : 'streets';
     const ids = quay ? ['bystrc'] : ['hustopece', 'transped'];
     // Source metres, centred on the building. Keep site works out of its orbit bounds.
-    const job = industrialAssets.loader.loadAsync(assetUrl(asset)).then(({ scene: site }) => {
+    const job = loadWorkshopSite(industrialAssets.loader, assetUrl, asset, THREE).then(({ scene: site, loadSourceMaps }) => {
+      if (loadSourceMaps) {
+        sourceSiteMaps.set(kind, loadSourceMaps);
+        if (workshop.finish === 'original') restoreSiteSources(loadSourceMaps);
+      }
       const parts = ids.map(id => named(site, 'site_' + id));
       ids.forEach((id, index) => {
         const table = tables.find(item => item.group.userData.projectId === id);
@@ -636,19 +612,7 @@ export function buildGalleryRoom({
     return true;
   }
 
-  function hasVisibleAtmosphere(camera) {
-    if (preset !== 'day' || !hall.animated) return false;
-    for (let ancestor = root; ancestor; ancestor = ancestor.parent) if (!ancestor.visible) return false;
-    return hall.inView(camera);
-  }
-
-  function updateAtmosphere(timeSeconds, { animate = true } = {}) {
-    if (!animate || preset !== 'day' || !hall.animated || !Number.isFinite(timeSeconds)) return false;
-    hall.time.value = timeSeconds;
-    return true;
-  }
-
   setLighting();
   refreshDayShadows();
-  return { scene, tables, benches, pickables, doors, replaceModel, setLighting, setModelFinish, focusModelShadows(table){workshop.focus(table);practicals.focus(table)}, updateLampShadow:practicals.viewpoint, setKeyAngle: workshop.setKeyAngle, get modelFinish() { return workshop.finish; }, loadPlinthContact: contacts.load, loadSiteWorks, updateAtmosphere, hasVisibleAtmosphere };
+  return { scene, tables, benches, pickables, doors, replaceModel, setLighting, setModelFinish, focusModelShadows(table){workshop.focus(table);practicals.focus(table)}, updateLampShadow:practicals.viewpoint, setKeyAngle: workshop.setKeyAngle, get modelFinish() { return workshop.finish; }, loadPlinthContact: contacts.load, loadSiteWorks };
 }

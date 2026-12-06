@@ -59,7 +59,7 @@ export function createWorkshopModels({ THREE, sun, hemisphere, renderer, request
   const stock = { Sheet: 0xe9e7df, Recess: 0xcac8c0, Base: 0xdfdcd1 };
 
   function apply(record, plastic) {
-    if (record.maquette) record.maquette.visible = plastic;
+    if (record.maquette) record.maquette.visible = plastic || record.waitingForOriginal;
     for (const part of record.parts) {
       if (record.maquette) {
         part.mesh.visible = part.visible && !plastic;
@@ -78,7 +78,8 @@ export function createWorkshopModels({ THREE, sun, hemisphere, renderer, request
     const bounds = direction && !terrain ? new THREE.Box3().setFromObject(root) : null;
     const height = bounds && !bounds.isEmpty() ? new THREE.Vector2(bounds.min.y, Math.max(.15, bounds.max.y-bounds.min.y)) : null;
     const maquette = maquettes.get(id)?.clone(true);
-    const record = { parts: [], materials: new Map(), maquette };
+    const record = { parts: [], materials: new Map(), maquette,
+      waitingForOriginal: root.userData.assetTier === 'white' };
     function sheet(role, side) {
       const key = role + ':' + side;
       if (!record.materials.has(key)) {

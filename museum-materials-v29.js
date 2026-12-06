@@ -14,7 +14,7 @@ const METAL = new Map([
   ['IronBlack', { metalness: .58, roughness: .41, anisotropy: .28, environment: .74 }]
 ]);
 
-export async function loadMaterialFinishes(THREE, mobile, dimensions) {
+export async function loadMaterialFinishes(THREE, mobile, dimensions, workshopSurfaces) {
   const loader = new THREE.TextureLoader();
   const stretch = {
     x: (dimensions?.width ?? 9.6) / 9.6,
@@ -31,10 +31,11 @@ export async function loadMaterialFinishes(THREE, mobile, dimensions) {
     texture.anisotropy = Math.min(data ? 4 : 8, mobile ? 2 : 8);
     return texture;
   }
-  async function photographed(prefix, repeat, normalTier = false) {
+  async function photographed(prefix, repeat, normalTier = false, newerAlbedo) {
     const tier = mobile ? '-mobile' : '';
     const [albedo, normal, roughness] = await Promise.all([
-      load(prefix + '-albedo' + tier + '.webp', repeat),
+      newerAlbedo ? newerAlbedo.then(map => map ? null : load(prefix + '-albedo' + tier + '.webp', repeat))
+        : load(prefix + '-albedo' + tier + '.webp', repeat),
       load(prefix + '-normal' + (normalTier ? tier : '') + '.webp', repeat, true),
       load(prefix + '-rough.webp', repeat, true)
     ]);
@@ -43,7 +44,9 @@ export async function loadMaterialFinishes(THREE, mobile, dimensions) {
   const [floor, grain, brick, walnut, leather] = await Promise.all([
     load('honed-floor.jpg', [stretch.x, stretch.z]),
     load('mineral-grain.jpg', [2, 2]),
-    photographed('brick', [stretch.x * 1.58 / 1.40, stretch.y * 1.58 / 1.04], true),
+    // The workshop wall replaces this albedo on every ReclaimedBrick mesh.
+    photographed('brick', [stretch.x * 1.58 / 1.40, stretch.y * 1.58 / 1.04], true,
+      workshopSurfaces?.then(maps => maps.brick)),
     photographed('walnut', [1.13, .92]),
     photographed('leather', [2.5, 2.5])
   ]);

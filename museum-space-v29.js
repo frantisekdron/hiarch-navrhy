@@ -2,12 +2,57 @@
 export function createGallerySpace(metadata) {
   const {width,depth,eaves}=metadata.hall.physicalMetres;
   const stretch=metadata.architectureHorizontalScale || width/9.6;
-  const hall=[-width+.48,-depth+.48,width-.48,depth-.48];
+  const rearBay=metadata.rearBay;
+  const clearance=.40;
+  const outer=[-width+.48,Math.max(rearBay.floor.rear,rearBay.rearWindowZ)+clearance,width-.48,depth-.48];
+  const wallInset=rearBay.floor.halfWidth-clearance;
+  const openingInset=rearBay.opening.halfWidth-clearance;
+  const barriers=[];
+  function blockSides(inset,rear,front) {
+    barriers.push([outer[0],rear,-inset,front],[inset,rear,outer[2],front]);
+  }
+  blockSides(wallInset,outer[1],rearBay.floor.front);
+  blockSides(openingInset,rearBay.opening.rear-clearance,rearBay.opening.front+clearance);
+  barriers.push(...rearBay.piers.map(pier=>floorBox(pier,clearance)));
+
   return {
-    width,depth,eaves,stretch,
+    width,depth,eaves,stretch,barriers,
     orbitBounds:[-width+1.1,width-1.05,-depth+.90,depth-.9,.32,2*eaves-.42],
-    navigationBounds:()=>hall,
-    walkable:(x,z)=>x>=hall[0] && z>=hall[1] && x<=hall[2] && z<=hall[3]
+    navigationBounds:()=>outer,
+    walkable:(x,z)=>inside(x,z,outer)&&barriers.every(box=>!inside(x,z,box))
+  };
+}
+
+const inside=(x,z,[left,rear,right,front])=>x>=left&&x<=right&&z>=rear&&z<=front;
+
+export function floorBox({x,z,halfWidth,halfDepth},clearance=.30) {
+  return [x-halfWidth-clearance,z-halfDepth-clearance,x+halfWidth+clearance,z+halfDepth+clearance];
+}
+
+// Test the whole swept segment against obstacles, including along short diagonal
+// grid edges. A sampled route can miss a corner even when both endpoints are free.
+function segmentHitsBox(ax,az,bx,bz,[left,rear,right,front]) {
+  let enter=0,exit=1;
+  for(const [start,end,low,high] of [[ax,bx,left,right],[az,bz,rear,front]]) {
+    const delta=end-start;
+    if(delta===0) {
+      if(start<low||start>high)return false;
+      continue;
+    }
+    const a=(low-start)/delta,b=(high-start)/delta;
+    enter=Math.max(enter,Math.min(a,b));
+    exit=Math.min(exit,Math.max(a,b));
+    if(enter>exit)return false;
+  }
+  return true;
+}
+
+export function createFloorNavigation(space,boxes) {
+  const within=(x,z)=>space.walkable(x,z);
+  const swept=[...space.barriers,...boxes];
+  return {
+    clear:(x,z)=>within(x,z)&&boxes.every(box=>!inside(x,z,box)),
+    reach:(ax,az,bx,bz)=>within(ax,az)&&within(bx,bz)&&swept.every(box=>!segmentHitsBox(ax,az,bx,bz,box))
   };
 }
 

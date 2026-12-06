@@ -1,4 +1,4 @@
-import { roomOrbitDistance } from './museum-space-v29.js?v=35.0';
+import { roomOrbitDistance } from './museum-space-v29.js?v=39.0';
 // The Blender hall is in metres, displayed at two world units per metre.
 // All buildings and their site works share one display scale in the authored hall.
 export const WORLD_UNITS_PER_METRE=2;

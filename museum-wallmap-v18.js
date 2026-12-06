@@ -1,5 +1,5 @@
 import { mergeGeometries } from './assets/vendor/BufferGeometryUtils.js';
-import { PICK_LAYER } from './museum-performance-v28.js?v=28.0';
+import { PICK_LAYER } from './museum-performance-v28.js?v=35.0';
 
 function makeLabelBatch(THREE, labels, labelTexture) {
   const pad = 4;

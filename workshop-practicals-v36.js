@@ -1,7 +1,7 @@
 // Eight physical spotlights. The worktop and model determine the reflector's
 // beam width. The inspected or nearest model owns the one cached shadow map.
 import { createWorkshopPendants } from './workshop-pendants-v36.js?v=37.0';
-import { EXHIBIT_SCALE } from './museum-placement-v29.js?v=35.0';
+import { EXHIBIT_SCALE } from './museum-placement-v29.js?v=39.0';
 import { applyWorkshopSpill, createWorkshopSpill } from './workshop-lighting-v35.js?v=37.0';
 
 const bearing = {wurmova:44, selska84:104, transped:60, bystrc:35,

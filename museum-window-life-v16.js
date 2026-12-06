@@ -1,9 +1,9 @@
 // A single instanced interior pass sits on verified glazing surfaces only.
 // The rooms are illustrative; no new openings or facade photographs are added.
-export function createWindowLife({THREE:T,scene,layouts={}}){
+export function createStaticWindowGlazing({THREE:T,scene,layouts={}}){
  const capacity=1100,geometry=new T.PlaneGeometry(1,1),seeds=new Float32Array(capacity),kinds=new Float32Array(capacity),tables=new Map();
  geometry.setAttribute('windowSeed',new T.InstancedBufferAttribute(seeds,1));geometry.setAttribute('windowKind',new T.InstancedBufferAttribute(kinds,1));
- const uniforms={uTime:{value:0},uNight:{value:1},uMotion:{value:0}};
+ const uniforms={uNight:{value:1}};
  const material=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,toneMapped:true,
  vertexShader:`attribute float windowSeed;
  attribute float windowKind;
@@ -20,7 +20,7 @@ export function createWindowLife({THREE:T,scene,layouts={}}){
   vUv=uv;vSeed=windowSeed;vKind=windowKind;
   gl_Position=projectionMatrix*viewMatrix*world*vec4(position,1.0);
  }`,
- fragmentShader:`uniform float uTime,uNight,uMotion;
+ fragmentShader:`uniform float uNight;
  varying vec2 vUv;
  varying vec3 vEye;
  varying float vSeed,vKind;
@@ -53,10 +53,11 @@ export function createWindowLife({THREE:T,scene,layouts={}}){
   }
   float roomKind=vKind>3.5?0.0:vKind;
   float probability=roomKind<.5?.42:roomKind<1.5?.25:.12;
-  float cycleTime=(uTime+90.0*rnd(seed+3.0))/70.0;
-  float tick=floor(cycleTime),blend=smoothstep(0.0,.07,fract(cycleTime));
-  float before=step(rnd(seed+tick*7.0-7.0),probability),after=step(rnd(seed+tick*7.0),probability);
-  float occupied=mix(before,after,blend);
+  float variation=90.0*rnd(seed+3.0)/70.0;
+  float group=floor(variation);
+  float unlit=step(rnd(seed+group*7.0-7.0),probability);
+  float lit=step(rnd(seed+group*7.0),probability);
+  float occupied=mix(unlit,lit,smoothstep(0.0,.07,fract(variation)));
   float nightLight=uNight*occupied;
   vec3 warm=mix(vec3(1.0,.65,.32),vec3(.94,.84,.65),rnd(seed+12.0));
   vec3 color=interior*mix(vec3(.16,.20,.22),warm*2.45,nightLight);
@@ -64,14 +65,14 @@ export function createWindowLife({THREE:T,scene,layouts={}}){
   float tvEligible=step(.80,rnd(seed+16.0))*step(roomKind,1.1),tv=rect(wallUv,vec2(.13,.08),vec2(.18,.105));
   float screen=rect(wallUv,vec2(.13,.08),vec2(.165,.09));
   color=mix(color,vec3(.008,.012,.014),tv*tvEligible*.9);
-  vec3 screenColor=mix(vec3(.08,.24,.44),vec3(.23,.39,.53),.5+.5*sin(uTime*.71+seed*7.0+wallUv.y*13.0));
+  vec3 screenColor=mix(vec3(.08,.24,.44),vec3(.23,.39,.53),.5+.5*sin(seed*7.0+wallUv.y*13.0));
   color+=screen*tvEligible*uNight*screenColor*1.40;
-  float sway=sin(uTime*.42+seed*5.0)*.009;
+  float inset=sin(seed*5.0)*.009;
   float spread=.10+rnd(seed+19.0)*.14;
   float bow=sin(uv.y*3.14159)*.045;
-  float curtain=1.0-smoothstep(spread+bow+sway-.009,spread+bow+sway+.009,uv.x);
-  curtain=max(curtain,smoothstep(1.0-spread-bow+sway-.009,1.0-spread-bow+sway+.009,uv.x));
-  float pleats=.78+.15*cos(uv.x*102.0+sway*30.0);
+  float curtain=1.0-smoothstep(spread+bow+inset-.009,spread+bow+inset+.009,uv.x);
+  curtain=max(curtain,smoothstep(1.0-spread-bow+inset-.009,1.0-spread-bow+inset+.009,uv.x));
+  float pleats=.78+.15*cos(uv.x*102.0+inset*30.0);
   vec3 fabric=mix(vec3(.055,.067,.065),warm*.92,nightLight)*pleats;
   if(roomKind>1.5)curtain*=.35;
   color=mix(color,fabric,curtain*.88);
@@ -90,7 +91,7 @@ export function createWindowLife({THREE:T,scene,layouts={}}){
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`});
- const mesh=new T.InstancedMesh(geometry,material,capacity);mesh.count=0;mesh.name='Verified window interiors V16';mesh.frustumCulled=false;mesh.renderOrder=2;mesh.castShadow=false;mesh.receiveShadow=false;mesh.raycast=()=>{};mesh.userData.decorativeLife=true;scene.add(mesh);
+ const mesh=new T.InstancedMesh(geometry,material,capacity);mesh.count=0;mesh.name='Static window interiors';mesh.frustumCulled=false;mesh.renderOrder=2;mesh.castShadow=false;mesh.receiveShadow=false;mesh.raycast=()=>{};scene.add(mesh);
  const temp=new T.Matrix4(),normal=new T.Vector3(),q=new T.Quaternion(),zAxis=new T.Vector3(0,0,1);let disposed=false;
  function rebuild(){
   let count=0;
@@ -122,7 +123,6 @@ export function createWindowLife({THREE:T,scene,layouts={}}){
   tables.set(id,{table,windows});rebuild();return true;
  }
  function setLighting({preset='evening'}={}){uniforms.uNight.value=preset==='day'?0:1}
- function update(time,{animate=false}={}){uniforms.uTime.value=Number.isFinite(time)?time:0;uniforms.uMotion.value=animate?1:0}
  function stats(){return {windows:mesh.count,projects:Object.fromEntries([...tables].map(([id,r])=>[id,r.windows.length])),drawCalls:1,triangles:mesh.count*2,night:uniforms.uNight.value}}
- return {addTable,setLighting,update,stats,mesh,dispose(){if(disposed)return;disposed=true;scene.remove(mesh);mesh.dispose();geometry.dispose();material.dispose();tables.clear()}};
+ return {addTable,setLighting,stats,mesh,dispose(){if(disposed)return;disposed=true;scene.remove(mesh);mesh.dispose();geometry.dispose();material.dispose();tables.clear()}};
 }

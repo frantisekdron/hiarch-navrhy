@@ -1,20 +1,20 @@
 import {showCompany} from './workshop-company-v37.js';
 import { createWorkshopLens } from './workshop-lens-v35.js';
-import { detailLabel, modelDetailView } from './workshop-details-v33.js?v=35.0';
-import { workshopObstacles } from './workshop-room.js?v=36.0';
-import {exhibitView,exhibitOrbitFitDistance,DISPLAY_SCALE_LABEL,KOUPLENI_MODEL_NOTE} from './museum-placement-v29.js?v=35.0';
-import {loadIndustrialAssets} from './museum-room-v25.js?v=38.0';
+import { detailLabel, modelDetailView } from './workshop-details-v33.js?v=39.0';
+import { workshopObstacles, hallFurnitureObstacles } from './workshop-room.js?v=39.1';
+import {exhibitView,exhibitOrbitFitDistance,DISPLAY_SCALE_LABEL,KOUPLENI_MODEL_NOTE} from './museum-placement-v29.js?v=39.0';
+import {loadIndustrialAssets} from './museum-room-v25.js?v=39.1';
 import {PICK_LAYER,reachableHit,galleryPixelRatio,galleryFieldOfView} from './museum-performance-v28.js?v=35.0';
-import {createGallerySpace,orbitDistance} from './museum-space-v29.js?v=35.0';
-import {createWindowLife} from './museum-window-life-v16.js?v=21.0';
+import {createGallerySpace,createFloorNavigation,floorBox,orbitDistance} from './museum-space-v29.js?v=39.1';
+import {createStaticWindowGlazing} from './museum-window-life-v16.js?v=39.0';
 
 import * as THREE from './assets/vendor/three.module.min.js';
-import {makeProjectModel,loadClientModels,loadRemainingDetails,prioritizeModel,setModelLoadingPaused,setOriginalDetails} from './museum-models-v22.js?v=38.0';
-import {buildGalleryRoom} from './museum-room-v25.js?v=38.0';
-import {addWallMap} from './museum-wallmap-v18.js?v=37.0';
+import {makeProjectModel,loadClientModels,prioritizeModel,setModelLoadingPaused,setOriginalDetails} from './museum-models-v22.js?v=39.0';
+import {buildGalleryRoom} from './museum-room-v25.js?v=39.1';
+import {addWallMap} from './museum-wallmap-v18.js?v=39.0';
 import {OrbitControls} from './assets/vendor/OrbitControls.js';
 import {bindGalleryTouch} from './museum-touch-v25.js?v=25.0';
-import {findPath} from './fd-pathfinding-v8.js';
+import {findPath} from './fd-pathfinding-v8.js?v=39.0';
 import {bindMovePad} from './museum-input-v8.js?v=11.0';
 
 const $=id=>document.getElementById(id);
@@ -29,10 +29,8 @@ let yaw=0,pitch=-.05,gesture=null,lastMove=0;
 let controls=null,doors=[],doorProgress=0,activeNote=null,completeEntry=null;
 let mapMode=false,wallMap=null,czGeo=null,lightRig=null,lastProject=null,artworks=[],benches=[],seatMode=null;
 let loadPlinthContact=null,galleryMapLight=null,installModel=null;const mapColors=new Map();
-let sceneObstacles=[],ambientTimer=0;
-let windowLife=null,windowLayouts={},lifePlay=!reduced.matches,lifeUserChoice=false,lifeTime=0,lifeLast=0;
-const viewFrustum=new THREE.Frustum(),viewProjection=new THREE.Matrix4();
-const windowBounds=new THREE.Sphere(new THREE.Vector3(),2.2);
+let sceneObstacles=[],floorNavigation=null;
+let windowGlazing=null,windowLayouts={};
 let galleryReady=false;
 const completed = { hall:0, models:0, sources:0, interior:0, surroundings:0, frame:0 };
 function loadProgress(part, fraction) {
@@ -42,12 +40,11 @@ function loadProgress(part, fraction) {
    9*completed.interior+6*completed.surroundings+4*completed.frame);
  if ($('galleryProgress').hasAttribute('value') && $('galleryProgress').value===amount) return;
  $('galleryProgress').value=amount;
- $('galleryLoading').style.setProperty('--gallery-loaded',amount+'%');
  $('galleryLoadingValue').textContent=amount+' %';
  const label=completed.interior?'Připravuji první pohled':completed.hall===1&&completed.models<1?'Načítám modely staveb':'Připravuji dílnu';
  if ($('galleryLoadingStep').textContent!==label) $('galleryLoadingStep').textContent=label;
 }
-let visitStarted=false,contextLost=false,pausedByBlur=false;
+let visitStarted=false,contextLost=false;
 const limitedDevice=(navigator.deviceMemory>0&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4)||!!navigator.connection?.saveData;
 let lightWasChosen=false;
 let modelFinish = new URLSearchParams(location.search).get('material') === 'puvodni' ? 'original' : 'plastic';
@@ -71,7 +68,7 @@ function updateKeyControl() {
  $('keyAngleValue').value=keyAngle+'°';
  roomAtmosphere?.setKeyAngle(keyAngle);
 }
-let padController=null,navSide=0,navForward=0,route=null;
+let padController=null,navSide=0,navForward=0,route=null,routeOnArrival=null;
 let hitRoots=[],hoverRoots=[];
 const tableBounds=new WeakMap();
 let modelStatusSuffix='',statusMessage='';
@@ -102,17 +99,8 @@ const thumb=p=>p.thumbnail||`assets/v4/thumbs/${p.id}.webp`;
 function render(force=false){
  if(renderFrame){cancelAnimationFrame(renderFrame);renderFrame=0}
  if(!renderer||!camera||contextLost||(!force&&(!visible||document.hidden||document.querySelector('dialog[open]'))))return;
- camera.updateMatrixWorld();
- viewFrustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ loadNearbyBook();
  updateExhibitDetail();
- const movingWindows=lifePlay&&!pausedByBlur&&hasVisibleWindows();
- const movingFoliage=lifePlay&&!pausedByBlur&&entered&&lighting.preset==='day'&&!!roomAtmosphere?.hasVisibleAtmosphere?.(camera);
- const movingAtmosphere=movingWindows||movingFoliage;
- const now=performance.now()/1000;
- if(movingAtmosphere&&lifeLast)lifeTime+=Math.min(.4,Math.max(0,now-lifeLast));
- lifeLast=movingAtmosphere?now:0;
- windowLife?.update(lifeTime,{animate:movingWindows});
- roomAtmosphere?.updateAtmosphere?.(lifeTime,{animate:movingFoliage,camera});
  roomAtmosphere?.updateLampShadow(camera);
  const subject=detailProject && !walking && selected>=0 ? tables[selected] : null;
  if(subject && modelLens)modelLens.draw(scene,camera,subject);
@@ -122,16 +110,14 @@ function render(force=false){
  shell.dataset.drawCalls=String(renderer.info.render.calls);
  shell.dataset.triangles=String(renderer.info.render.triangles);
  shell.dataset.pixelRatio=renderer.getPixelRatio().toFixed(2);
- shell.dataset.lifeTime=lifeTime.toFixed(2);
  shell.dataset.routeActive=String(!!route);shell.dataset.seated=seatMode||'';
  shell.dataset.cameraY=camera.position.y.toFixed(3);shell.dataset.lookYaw=yaw.toFixed(4);
  shell.dataset.lookPitch=pitch.toFixed(4);shell.dataset.cameraZ=camera.position.z.toFixed(2);shell.dataset.cameraX=camera.position.x.toFixed(2);
  shell.dataset.cameraAngle=Math.atan2(camera.position.x-cameraTarget.x,camera.position.z-cameraTarget.z).toFixed(3);
  if(mapMode)updateWallMap();
- if(movingAtmosphere)startAmbientMotion();else stopAmbientMotion();
 }
 function scheduleRender(){if(!renderer||renderFrame)return;renderFrame=requestAnimationFrame(()=>{renderFrame=0;render()})}
-function stopFrames(){cancelAnimationFrame(cameraFrame);cancelAnimationFrame(movementFrame);cameraFrame=0;movementFrame=0;clearMovementKeys();route=null;finishFlight=null;touchController?.reset();padController?.reset();lastMove=0;if(completeEntry){const finish=completeEntry;completeEntry=null;finish()}}
+function stopFrames(){cancelAnimationFrame(cameraFrame);cancelAnimationFrame(movementFrame);cameraFrame=0;movementFrame=0;clearMovementKeys();route=null;routeOnArrival=null;finishFlight=null;touchController?.reset();padController?.reset();lastMove=0;if(completeEntry){const finish=completeEntry;completeEntry=null;finish()}}
 function doorPose(){doors.forEach(d=>{const side=d.userData.doorSide===-1||d.userData.doorSide==='left'?-1:1;d.rotation.y=0;d.position.x=(d.userData.closedX??side*3.75)+side*doorProgress*(d.userData.slideDistance??3.6)})}
 function syncControls(){
  if(!controls)return;
@@ -169,11 +155,6 @@ function requestSiteWorks(kind,required=false){
 function startVisitAssets(){
  if(visitStarted||!camera||contextLost)return;
  visitStarted=true;
- // A selected building always has priority. On a normal connection quietly
- // finish the two remaining full-resolution models after the opening shot.
- if(!navigator.connection?.saveData && !['slow-2g','2g'].includes(navigator.connection?.effectiveType)){
-   setTimeout(()=>{if(window.requestIdleCallback)window.requestIdleCallback(loadRemainingDetails,{timeout:5000});else loadRemainingDetails()},3100);
- }
  const loader=new THREE.ImageLoader();
  for(const art of artworks){
    loader.load(art.preview||art.image,image=>{
@@ -226,7 +207,7 @@ function enterGallery(){
  // Stop just inside the entrance, within the walkable floor. No exhibit is selected.
  const end=new THREE.Vector3(...entryPoint()),target=new THREE.Vector3(...entryAim());
  const curve=new THREE.CatmullRomCurve3([from,new THREE.Vector3(.05,3.16,space.depth+1.35),new THREE.Vector3(0,3.18,space.depth-.65),end],false,'centripetal');
- completeEntry=()=>{doorProgress=1;doorPose();camera.position.copy(end);cameraTarget.copy(target);camera.lookAt(cameraTarget);renderer.shadowMap.needsUpdate=true;setWalking(true,true);shell.dataset.entryComplete='true';markEntered();say($('walkHelp').textContent);scheduleRender()};
+ completeEntry=()=>{doorProgress=1;doorPose();camera.position.copy(end);cameraTarget.copy(target);camera.lookAt(cameraTarget);renderer.shadowMap.needsUpdate=true;setWalking(true,true);shell.dataset.entryComplete='true';markEntered();if(transferEntryFocus&&document.activeElement===document.body)host.focus({preventScroll:true});say($('walkHelp').textContent);scheduleRender()};
  // Let both leaves start opening before the visitor crosses the threshold.
  const duration=reduced.matches||benchVisit||pendantVisit?1:2600;
  const entryFov=camera.fov, walkFov=galleryFieldOfView(host.clientWidth,host.clientHeight,true);
@@ -313,8 +294,8 @@ function updateSelection(){syncMapLighting();$('walkPad').hidden=!entered||!walk
  }
  updateHotspots();updateWallMap();scheduleRender();
 }
-function clearFloor(x,z){return space.walkable(x,z)&&benches.every(b=>Math.abs(x-b.x)>(b.halfWidth||.62)+.15||Math.abs(z-b.z)>(b.halfDepth||1.40)+.15)&&sceneObstacles.every(o=>Math.abs(x-o.x)>o.halfWidth+.18||Math.abs(z-o.z)>o.halfDepth+.18)&&tables.every(t=>Math.abs(x-t.x)>((t.width||3.8)/2+.35)||Math.abs(z-t.z)>((t.depth||2.7)/2+.35))}
-function walkPosition(x,z){const b=space.navigationBounds();x=THREE.MathUtils.clamp(x,b[0],b[2]);z=THREE.MathUtils.clamp(z,b[1],b[3]);return clearFloor(x,z)?[x,z]:null}
+function clearFloor(x,z){return floorNavigation.clear(x,z)}
+function walkPosition(x,z){return clearFloor(x,z)?[x,z]:null}
 function setWalking(value,keepPosition=false){
  walking=value;seatMode=null;mapMode=false;activeNote=null;shell.classList.toggle('walking',value);$('walkPad').hidden=!entered||!value;$('walkToggle').setAttribute('aria-pressed',String(value));$('walkToggle').innerHTML=value?'Prohlédnout model <span>↗</span>':'Procházet dílnu <span>↗</span>';if(controls)controls.enabled=!value&&selected>=0;
  clearMovementKeys();cancelAnimationFrame(movementFrame);movementFrame=0;lastMove=0;
@@ -352,12 +333,41 @@ function moveLoop(now){
    if(nx!==pos.x && floorReach(pos.x,pos.z,nx,pos.z))pos.x=nx;
    if(nz!==pos.z && floorReach(pos.x,pos.z,pos.x,nz))pos.z=nz;
  }
- if(route){let distance=3.5*dt;while(route&&distance>0){const target=route[0],dx=target[0]-camera.position.x,dz=target[1]-camera.position.z,length=Math.hypot(dx,dz);if(length<=distance){camera.position.x=target[0];camera.position.z=target[1];distance-=length;route.shift();if(!route.length)route=null}else{camera.position.x+=dx/length*distance;camera.position.z+=dz/length*distance;distance=0}}}
+ if(route){
+   let distance=3.5*dt;
+   while(route.length&&distance>0){
+     const [x,z]=route[0],pos=camera.position;
+     const dx=x-pos.x,dz=z-pos.z,length=Math.hypot(dx,dz);
+     if(length<=distance){
+       pos.x=x;pos.z=z;distance-=length;route.shift();
+     }else{
+       pos.x+=dx/length*distance;pos.z+=dz/length*distance;distance=0;
+     }
+   }
+   if(!route.length){
+     const arrive=routeOnArrival;
+     route=null;routeOnArrival=null;
+     if(arrive){arrive();return}
+   }
+ }
  camera.position.y=3.2;lookFromWalk();render();
  if(keys.size||navForward||navSide||route)ensureMovement();else lastMove=0;
 }
-function floorReach(ax,az,bx,bz){const steps=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/.08));for(let i=0;i<=steps;i++){const x=ax+(bx-ax)*i/steps,z=az+(bz-az)*i/steps;if(!clearFloor(x,z))return false}return true}
-function walkTo(x,z){if(!walking)setWalking(true,true);stopFrames();const result=findPath({reach:floorReach},[camera.position.x,camera.position.z],[x,z],{cell:.25,bounds:space.navigationBounds(),snap:.25,maxChecks:25000});route=result.points.slice(1);shell.dataset.routePoints=String(route.length);if(!route.length)return;say(result.complete?'Přecházíte na vybrané místo. Šipkou nebo tažením můžete změnit směr.':'K tomuto místu není volný průchod. Přesun k nejbližšímu volnému místu.');ensureMovement()}
+function floorReach(ax,az,bx,bz){return floorNavigation.reach(ax,az,bx,bz)}
+function walkTo(x,z,onArrival=null){
+ if(!walking)setWalking(true,true);
+ stopFrames();
+ const result=findPath({reach:floorReach},[camera.position.x,camera.position.z],[x,z],{
+   cell:.25,bounds:space.navigationBounds(),snap:.25,maxChecks:40000
+ });
+ const end=result.points.at(-1);
+ routeOnArrival=end[0]===x&&end[1]===z?onArrival:null;
+ route=result.points.length>1?result.points.slice(1):null;
+ shell.dataset.routePoints=String(route?.length||0);
+ if(!route)return;
+ say(result.complete?'Přecházíte na vybrané místo. Šipkou nebo tažením můžete změnit směr.':'K tomuto místu není volný průchod. Přesun k nejbližšímu volnému místu.');
+ ensureMovement();
+}
 function lookFromWalk(){cameraTarget.set(camera.position.x-Math.sin(yaw)*Math.cos(pitch)*8,camera.position.y+Math.sin(pitch)*8,camera.position.z-Math.cos(yaw)*Math.cos(pitch)*8);camera.lookAt(cameraTarget)}
 function startStep(key){if(!walking)setWalking(true,true);keys.add(key);ensureMovement()}
 function openCompany(id){suspendNavigation();showCompany(id)}
@@ -380,7 +390,7 @@ function setModelFinish(value){
  modelFinish=value;
  setOriginalDetails(value==='original');
  roomAtmosphere?.setModelFinish(value);
- if(windowLife)windowLife.mesh.visible=value==='original';
+ if(windowGlazing)windowGlazing.mesh.visible=value==='original';
  shell.dataset.modelFinish=value;
  updateKeyControl();
  shell.dataset.lightingProfile=value==='plastic'?'workshop-side-light':'original';
@@ -413,14 +423,17 @@ function glowPlane(w,h,x,y,z,text,color='#dceccc'){
 function buildRoom(){
  const meta=industrialAssets.metadata;
  space=createGallerySpace(meta);layout=meta.visitorLayout || meta;
- sceneObstacles=(layout.sideTables||[]).map(p=>({...p,halfWidth:.62,halfDepth:.64}));
- const room=buildGalleryRoom({THREE,renderer,projects,makeProjectModel:(id,T)=>makeProjectModel(id,T,Math.min(renderer.capabilities.getMaxAnisotropy(),mobile.matches||limitedDevice?2:6)),labelTexture:textureText,artworks,requestRender:scheduleRender,industrialAssets});roomAtmosphere=room;scene=room.scene;benches=room.benches||[];windowLife=createWindowLife({THREE,scene,layouts:windowLayouts});setModelFinish(modelFinish);tables.length=0;shell.dataset.floorReflections='room-probe';shell.dataset.floorMirrorPasses='0';shell.dataset.architectureBatches=String(scene.userData.staticArchitecture?.batches||0);shell.dataset.entranceDesign=scene.userData.entranceDesign||'';shell.dataset.modelWindows=String(room.tables.find(t=>t.featured)?.model?.userData.windowCount||0);tables.push(...room.tables);sceneObstacles.push(...workshopObstacles(tables));for(const table of tables){table.planters=[];table.neighbours=tables;table.orbitBounds=space.orbitBounds;table.focusViews=layout.focusViews?.[table.group.userData.projectId];addLifeTable(table)}shell.dataset.modelSizing=DISPLAY_SCALE_LABEL;shell.dataset.hallAuthoring='Blender';shell.dataset.hallPhysicalMetres=space.width+' × '+space.depth;shell.dataset.modelPlacement=JSON.stringify(tables.map(t=>({id:t.group.userData.projectId,...t.model.userData.displayPlacement})));shell.dataset.koupelniBatches=JSON.stringify(tables.find(t=>t.featured)?.model.userData.staticBatches || {});syncLifeButton();pickables.push(...room.pickables);doors=room.doors;doors.forEach(d=>d.userData.closedX=d.position.x);installModel=room.replaceModel;loadPlinthContact=room.loadPlinthContact;lightRig=room.setLighting;wallMap=addWallMap({THREE,scene,geo:czGeo,projects,pickables,labelTexture:textureText});const mapLight=galleryMapLight=new THREE.PointLight(0xf4f4dd,5,7,2);const atlas=layout.atlasCenter||layout.atlasPosition||[-space.width+.40,3.3,14.65*space.stretch];wallMap.group.position.fromArray(atlas);wallMap.group.rotation.y=Math.PI/2;const mapScale=.46;
+ sceneObstacles=hallFurnitureObstacles(layout);
+ const room=buildGalleryRoom({THREE,renderer,projects,makeProjectModel:(id,T)=>makeProjectModel(id,T,Math.min(renderer.capabilities.getMaxAnisotropy(),mobile.matches||limitedDevice?2:6)),labelTexture:textureText,artworks,requestRender:scheduleRender,industrialAssets});roomAtmosphere=room;scene=room.scene;benches=room.benches||[];pickOccluders=pickOccluderNames.map(name=>scene.getObjectByName(name)).filter(Boolean);windowGlazing=createStaticWindowGlazing({THREE,scene,layouts:windowLayouts});setModelFinish(modelFinish);tables.length=0;shell.dataset.floorReflections='room-probe';shell.dataset.floorMirrorPasses='0';shell.dataset.architectureBatches=String(scene.userData.staticArchitecture?.batches||0);shell.dataset.entranceDesign=scene.userData.entranceDesign||'';shell.dataset.modelWindows=String(room.tables.find(t=>t.featured)?.model?.userData.windowCount||0);tables.push(...room.tables);sceneObstacles.push(...workshopObstacles(tables));floorNavigation=createFloorNavigation(space,[
+   ...sceneObstacles.map(obstacle=>floorBox(obstacle)),
+   ...tables.map(table=>floorBox({...table,halfWidth:table.width/2,halfDepth:table.depth/2},.35))
+ ]);for(const table of tables){table.planters=[];table.neighbours=tables;table.orbitBounds=space.orbitBounds;table.focusViews=layout.focusViews?.[table.group.userData.projectId];addGlazedTable(table)}shell.dataset.modelSizing=DISPLAY_SCALE_LABEL;shell.dataset.hallAuthoring='Blender';shell.dataset.hallPhysicalMetres=space.width+' × '+space.depth;shell.dataset.modelPlacement=JSON.stringify(tables.map(t=>({id:t.group.userData.projectId,...t.model.userData.displayPlacement})));shell.dataset.koupelniBatches=JSON.stringify(tables.find(t=>t.featured)?.model.userData.staticBatches || {});pickables.push(...room.pickables);doors=room.doors;doors.forEach(d=>d.userData.closedX=d.position.x);installModel=room.replaceModel;loadPlinthContact=room.loadPlinthContact;lightRig=room.setLighting;wallMap=addWallMap({THREE,scene,geo:czGeo,projects,pickables,labelTexture:textureText});const mapLight=galleryMapLight=new THREE.PointLight(0xf4f4dd,5,7,2);const atlas=layout.atlasCenter||layout.atlasPosition||[-space.width+.40,3.3,14.65*space.stretch];wallMap.group.position.fromArray(atlas);wallMap.group.rotation.y=Math.PI/2;const mapScale=.46;
  wallMap.group.scale.setScalar(mapScale);
  const mapView=(position)=>position.map((v,i)=>atlas[i]+(v-atlas[i])*mapScale/.74);
  wallMap.lookFrom=mapView(layout.atlasCamera);wallMap.mobileLookFrom=mapView(layout.atlasCameraMobile);wallMap.lookAt=atlas;wallMap.group.updateMatrixWorld(true);mapLight.position.set(atlas[0]+.9,atlas[1]+1.8,atlas[2]);scene.add(mapLight);
  pickables.push(wallMap.group);
  updatePickRoots();
- shell.dataset.aquarium='removed';shell.dataset.lifeCars='0';shell.dataset.lifePedestrians='0';shell.dataset.darts='removed';applyLighting();
+ applyLighting();
  // From outside the entrance the far side of the park dome is up to 269 world units away.
  camera=new THREE.PerspectiveCamera(mobile.matches?84:52,1,.035,280);camera.position.set(mobile.matches?0:.35,3.15,space.depth+(mobile.matches?4.15:3.9));cameraTarget.set(-.32,2.92,space.depth-4.0);camera.lookAt(cameraTarget);doorPose();
  controls=new OrbitControls(camera,renderer.domElement);syncTouchPolicy();controls.enabled=false;controls.enableDamping=false;controls.enablePan=false;controls.minPolarAngle=0;controls.maxPolarAngle=Math.PI;controls.rotateSpeed=.65;controls.zoomSpeed=.8;controls.target.copy(cameraTarget);controls.update();controls.addEventListener('change',()=>{
@@ -440,7 +453,7 @@ function updateHotspots(){
  const card=$('annotationCard');card.hidden=!activeNote;if(activeNote){card.style.left=mobile.matches?'5vw':'3.5vw';card.style.top='auto';card.style.bottom=mobile.matches?'225px':'160px'}
 }
 function syncMapLighting(){if(galleryMapLight)galleryMapLight.intensity=lighting.preset==='day'||mapMode?5:.3;if(!wallMap)return;wallMap.group.traverse(o=>{for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m?.isMeshBasicMaterial&&!m?.isLineBasicMaterial)continue;if(!mapColors.has(m))mapColors.set(m,m.color.clone());m.color.copy(mapColors.get(m)).multiplyScalar(lighting.preset==='day'||mapMode?1:.27)}})}
-function applyLighting(){if(!lightRig)return;lightRig(lighting);$('viewLamps').hidden=lighting.preset==='day';$('accentLabel').textContent=lighting.preset==='neon'?'Síla neonu':'Síla podsvícení';updateKeyControl();windowLife?.setLighting(lighting);shell.dataset.litExhibits=String(scene.userData.fixedExhibitLights?.filter(l=>l.intensity>0).length||0);shell.dataset.neonModels=String(scene.userData.allExhibitLighting?.count||0);shell.dataset.fixturePositions=JSON.stringify(scene.userData.fixedExhibitLights||[]);shell.dataset.exhibitLightStrength=String(scene.userData.allExhibitLighting?.strength||0);shell.dataset.roomFinish=scene.userData.roomFinish||'';syncMapLighting();renderer.toneMappingExposure=lighting.preset==='day'?1.05:lighting.preset==='neon'?.84:.89;shell.dataset.lightingProfile=roomAtmosphere?.modelFinish==='plastic'?'workshop-side-light':'original';shell.dataset.lighting=lighting.preset;shell.dataset.ledColor=lighting.color;$('lightingValue').textContent=Math.round(lighting.intensity*100)+' %';document.querySelectorAll('.light-presets button[data-light-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lightPreset===lighting.preset)));document.querySelectorAll('.led-colors button[data-led-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ledColor===lighting.color)));scheduleRender()}
+function applyLighting(){if(!lightRig)return;lightRig(lighting);$('viewLamps').hidden=lighting.preset==='day';$('accentLabel').textContent=lighting.preset==='neon'?'Síla neonu':'Síla podsvícení';updateKeyControl();windowGlazing?.setLighting(lighting);shell.dataset.litExhibits=String(scene.userData.fixedExhibitLights?.filter(l=>l.intensity>0).length||0);shell.dataset.neonModels=String(scene.userData.allExhibitLighting?.count||0);shell.dataset.fixturePositions=JSON.stringify(scene.userData.fixedExhibitLights||[]);shell.dataset.exhibitLightStrength=String(scene.userData.allExhibitLighting?.strength||0);shell.dataset.roomFinish=scene.userData.roomFinish||'';syncMapLighting();renderer.toneMappingExposure=lighting.preset==='day'?1.05:lighting.preset==='neon'?.84:.89;shell.dataset.lightingProfile=roomAtmosphere?.modelFinish==='plastic'?'workshop-side-light':'original';shell.dataset.lighting=lighting.preset;shell.dataset.ledColor=lighting.color;$('lightingValue').textContent=Math.round(lighting.intensity*100)+' %';document.querySelectorAll('.light-presets button[data-light-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lightPreset===lighting.preset)));document.querySelectorAll('.led-colors button[data-led-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ledColor===lighting.color)));scheduleRender()}
 let mapBookmark=null;
 function leaveWallMap(){
  const view=mapBookmark;
@@ -493,13 +506,29 @@ function updateWallMap(){
 function showNote(key){const n=noteContent[key];if(!n)return;activeNote=activeNote===key?null:key;$('annotationCard').innerHTML=`<button class="note-close" data-note-close aria-label="Zavřít popisek">×</button><span class="eyebrow">KOUPELNÍ 2 / DETAIL</span><h3>${esc(n.title)}</h3><p>${esc(n.copy)}</p>${key==='hiarch'?'<button data-company="hiarch" class="note-more">O ateliéru HiARCH ↗</button>':'<button class="note-more" data-open="koupelni">Fotografie projektu ↗</button>'}`;updateHotspots();shell.dataset.annotation=activeNote||''}
 
 function openArtwork(id){suspendNavigation();const art=artworks.find(a=>a.id===id);if(!art)return;$('projectDialogBody').innerHTML=`<article class="artwork-detail"><div class="artwork-image"><img src="${esc(art.image)}" alt="${esc(art.title)}"></div><div><span class="eyebrow">KOUPELNÍ 2 / PROJEKTOVÝ PANEL</span><h2>${esc(art.title)}</h2><p>${esc(art.subtitle)}</p><a href="${esc(art.source)}" target="_blank" rel="noopener">Původní projektové podklady ↗</a></div></article>`;if(!$('projectDialog').open)$('projectDialog').showModal()}
+// The guestbook sits on the central brass table between the rear sofas.
+let bookLoading=false, bookRetry=0;
+function loadNearbyBook(){
+ if(!scene||!industrialAssets||!entered||bookLoading||performance.now()<bookRetry||camera.position.z>-8)return;
+ bookLoading=true;
+ industrialAssets.loader.loadAsync(new URL('assets/v39/guestbook.glb',import.meta.url).href).then(({scene:book})=>{
+   book.name='Guestbook · Kniha hostů';
+   book.position.set(0,1.209,-28.35);
+   book.userData.guestbook=true;
+   book.traverse(node=>{node.userData.guestbook=true;if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
+   const target=new THREE.Mesh(new THREE.BoxGeometry(1.30,1.72,1.32),new THREE.MeshBasicMaterial());
+   target.position.y=-.35;target.layers.set(PICK_LAYER);target.userData.guestbook=true;book.add(target);
+   scene.add(book);pickables.push(book);updatePickRoots();
+   scheduleRender();
+ }).catch(()=>{bookLoading=false;bookRetry=performance.now()+15000;});
+}
 function updatePickRoots(){
  const all=new Set(pickables);
  hitRoots=[...all].filter(object=>{
    for(let parent=object.parent;parent;parent=parent.parent)if(all.has(parent))return false;
    return true;
  });
- hoverRoots=hitRoots.filter(o=>o.userData.artworkId||o.userData.seatId||o.userData.wallMap);
+ hoverRoots=hitRoots.filter(o=>o.userData.artworkId||o.userData.seatId||o.userData.guestbook||o.userData.wallMap);
  for(const t of tables)if(!tableBounds.has(t.group)){
    tableBounds.set(t.group,new THREE.Box3(
      new THREE.Vector3(t.x-t.width/2-.06,0,t.z-t.depth/2-.06),
@@ -507,6 +536,8 @@ function updatePickRoots(){
  }
 }
 const pickerRay=new THREE.Raycaster(),mousePoint=new THREE.Vector2(),floorPoint=new THREE.Vector3();
+const pickOccluderNames=['Baked_Stone','Hall_LimeWash','Glass_Clear','Baked_Brick','Baked_FrontBrick'];
+let pickOccluders=[];
 const floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.025);
 pickerRay.layers.enable(PICK_LAYER);
 function pointPicker(event){
@@ -514,7 +545,11 @@ function pointPicker(event){
  mousePoint.set((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
  pickerRay.setFromCamera(mousePoint,camera);
 }
-function firstPick(roots,limit=Infinity){
+function visiblePickDistance(){
+ const hit=pickerRay.intersectObjects(pickOccluders,false)[0];
+ return hit?hit.distance:Infinity;
+}
+function firstPick(roots,limit){
  const candidates=roots.filter(root=>{
    for(let node=root;node;node=node.parent)if(!node.visible)return false;
    const box=tableBounds.get(root);return !box||pickerRay.ray.intersectsBox(box);
@@ -524,65 +559,71 @@ function firstPick(roots,limit=Infinity){
 function hoverExhibit(event){
  if(!renderer||!camera||gesture||!entered||contextLost)return;
  pointPicker(event);
- const hit=firstPick(hoverRoots)?.object;
+ const hit=firstPick(hoverRoots,visiblePickDistance())?.object;
  host.style.cursor=hit?'pointer':'grab';
- host.title=hit?.userData.artworkId?'Otevřít projektový panel':hit?.userData.seatId?'Posadit se na lavičku':'';
+ host.title=hit?.userData.guestbook?'Otevřít knihu hostů':hit?.userData.artworkId?'Otevřít projektový panel':hit?.userData.seatId?'Posadit se na lavičku':'';
 }
 let hoverFrame=0;host.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse'||gesture||hoverFrame)return;hoverFrame=requestAnimationFrame(()=>{hoverFrame=0;hoverExhibit(event)})});
-function sitAtBench(id){const bench=benches.find(b=>b.id===id);if(!bench)return;setWalking(false);selected=-1;seatMode=id;markEntered();$('selectedExhibit').hidden=true;updateSelection();$('walkToggle').innerHTML='Vstát a projít dílnu <span>↗</span>';flyTo(bench.seat,bench.lookAt,800);host.focus({preventScroll:true});say('Sedíte v dílně. Tažením nebo šipkami se rozhlédněte. Tlačítkem Vstát se vrátíte k chůzi.')}
+function sitAtBench(id){
+ const bench=benches.find(b=>b.id===id);
+ if(!bench||seatMode===id)return;
+ const takeSeat=()=>{
+   setWalking(false);selected=-1;seatMode=id;markEntered();
+   $('selectedExhibit').hidden=true;updateSelection();
+   $('walkToggle').innerHTML='Vstát a projít dílnu <span>↗</span>';
+   flyTo(bench.seat,bench.lookAt,700,()=>host.focus({preventScroll:true}));
+   say('Sedíte v dílně. Tažením nebo šipkami se rozhlédněte. Tlačítkem Vstát se vrátíte k chůzi.');
+ };
+ const [x,,z]=bench.approach;
+ if(seatMode){standFromBench(()=>walkTo(x,z,takeSeat));return}
+ walkTo(x,z,takeSeat);
+}
+function standFromBench(onComplete){
+ const bench=benches.find(b=>b.id===seatMode);
+ if(!bench)return;
+ const [x,y,z]=bench.approach;
+ // Keep movement disabled until the eye has left the occupied sofa footprint.
+ flyTo(bench.approach,[x+bench.lookAt[0]-bench.seat[0],y,z+bench.lookAt[2]-bench.seat[2]],600,()=>{
+   setWalking(true,true);
+   onComplete?.();
+ });
+}
 function pick(event){
- if(!renderer||contextLost||completeEntry)return;if(!entered){enterGallery();return}pointPicker(event);
+ if(!renderer||contextLost||completeEntry||!entered)return;pointPicker(event);
  const floorHit=pickerRay.ray.intersectPlane(floorPlane,floorPoint);
- const hit=firstPick(hitRoots,floorHit?camera.position.distanceTo(floorHit)+.01:Infinity);
+ const obstruction=visiblePickDistance();
+ const floorDistance=floorHit?camera.position.distanceTo(floorHit):Infinity;
+ const hit=firstPick(hitRoots,Math.min(obstruction,floorDistance+.01));
+ if(hit?.object.userData.guestbook){suspendNavigation();document.dispatchEvent(new Event('workshop:open-book'));return}
  if(hit?.object.userData.linkedStudio && hit.uv?.x>=hit.object.userData.companyMinU){
    openCompany(hit.object.userData.linkedStudio);return;
  }
  if(hit){let o=hit.object;while(o&&!o.userData.wallMap&&!o.userData.annotationId&&!o.userData.companyId&&!o.userData.projectId&&!o.userData.artworkId&&!o.userData.seatId)o=o.parent;if(o?.userData.wallMap){if(!mapMode)showWallMap();return}if(o?.userData.artworkId){openArtwork(o.userData.artworkId);return}if(o?.userData.seatId){sitAtBench(o.userData.seatId);return}if(o?.userData.annotationId){showNote(o.userData.annotationId);return}if(o?.userData.companyId){openCompany(o.userData.companyId);return}if(o?.userData.projectId){if(!walking&&projects[selected]?.id===o.userData.projectId)openProject(o.userData.projectId);else focusProject(o.userData.projectId);return}}
- if(seatMode||!floorHit)return;const pos=walkPosition(floorHit.x,floorHit.z);if(!pos)return;walkTo(pos[0],pos[1]);
+ if(seatMode||!floorHit||floorDistance>obstruction)return;const pos=walkPosition(floorHit.x,floorHit.z);if(!pos)return;walkTo(pos[0],pos[1]);
 }
-function hasVisibleWindows(){
- if(!windowLife?.mesh.visible)return false;
- if(!entered||mapMode||seatMode)return false;
- for(const table of tables){
-   if(table.model.userData.loading)continue;
-   windowBounds.center.set(table.centerX,table.targetY,table.centerZ);
-   if(camera.position.distanceToSquared(windowBounds.center)<225 && viewFrustum.intersectsSphere(windowBounds))return true;
- }
- return false;
+function addGlazedTable(table){
+ if(table&&!table.model.userData.loading)windowGlazing?.addTable(table);
 }
-function stopAmbientMotion(){clearTimeout(ambientTimer);ambientTimer=0}
-function startAmbientMotion(){
- if(ambientTimer||cameraFrame||movementFrame||renderFrame)return;
- // Curtains and TVs move slowly. Sleep between changes while the camera is still.
- ambientTimer=setTimeout(()=>{
-   ambientTimer=0;
-   if(!cameraFrame&&!movementFrame)scheduleRender();
- },mobile.matches||limitedDevice?250:150);
-}
-function addLifeTable(table){
- if(!table||table.model.userData.loading)return;windowLife?.addTable(table);
- const windows=windowLife?.stats();if(windows){shell.dataset.lifeWindows=String(windows.windows);shell.dataset.lifeProjects=JSON.stringify(windows.projects)}
-}
-function syncLifeButton(){const b=$('lifeMotion');if(b){b.textContent=lifePlay?'Pozastavit drobné animace':'Spustit drobné animace';b.setAttribute('aria-pressed',String(lifePlay))}shell.dataset.lifeMotion=String(lifePlay)}
 function updateModelProgress(state){
  if(!galleryReady)loadProgress('models',state.loadedIds.length/7);
  const missing=Object.keys(state.errors).length;modelStatusSuffix=missing?` ${missing} ze 7 modelů se nepodařilo načíst. Fotografie jsou v detailu projektu.`:'';
  if(status.textContent!==statusMessage+modelStatusSuffix)status.textContent=statusMessage+modelStatusSuffix;
  shell.dataset.detailedModels=['koupelni',...state.fullIds].join(',');
- shell.dataset.loadedModels=state.loadedIds.join(',');shell.dataset.previewModels=state.previewIds.join(',');
+ shell.dataset.loadedModels=state.loadedIds.join(',');shell.dataset.previewModels=state.previewIds.join(',');shell.dataset.whiteModels=state.whiteIds.join(',');
  shell.dataset.modelPayloadBytes=String(state.payloadBytes);shell.dataset.modelErrors=Object.keys(state.errors).join(',');
  shell.dataset.modelFallbacks=Object.keys(state.detailErrors).join(',');shell.dataset.modelManifest=String(state.manifestRevision||'loading');shell.dataset.modelsPending=String(state.pendingIds.length);
- if(state.id&&state.loadedIds.includes(state.id)&&installModel?.(state.id,state.previewIds.includes(state.id)?'preview':'full')){addLifeTable(tables.find(t=>t.group.userData.projectId===state.id));shell.dataset.modelPlacement=JSON.stringify(tables.map(t=>({id:t.group.userData.projectId,...t.model.userData.displayPlacement})));shell.dataset.neonModels=String(scene.userData.allExhibitLighting?.count||0);scheduleRender()}
+ if(state.id&&state.loadedIds.includes(state.id)&&installModel?.(state.id,state.whiteIds.includes(state.id)?'white':state.previewIds.includes(state.id)?'preview':'full')){addGlazedTable(tables.find(t=>t.group.userData.projectId===state.id));shell.dataset.modelPlacement=JSON.stringify(tables.map(t=>({id:t.group.userData.projectId,...t.model.userData.displayPlacement})));shell.dataset.neonModels=String(scene.userData.allExhibitLighting?.count||0);scheduleRender()}
  if(state.id){
    const link=document.querySelector('[data-project-card="'+state.id+'"] .card-actions button');
    if(link)link.textContent=state.errors[state.id]?'Znovu načíst 3D model ↻':'Obejít 3D model ↗';
  }
 }
 function setFallback(){
+ const restoreFocus=shell.contains(document.activeElement);
  galleryReady=false;
  shell.dataset.roomReady='false';
  shell.dataset.renderer='html';
- shell.setAttribute('aria-busy','false');
+ host.setAttribute('aria-busy','false');
  $('galleryLoading').hidden=true;
  $('entrancePoster').hidden=true;
  $('museumFallback').hidden=false;
@@ -591,14 +632,17 @@ function setFallback(){
  host.setAttribute('aria-hidden','true');
  document.body.classList.add('gallery-fallback');
  document.body.classList.remove('gallery-at-entry');
+ if(restoreFocus)$('retryGallery').focus({preventScroll:true});
  say('Fotografie a výkresy jsou v přehledu projektů.');
 }
+let transferEntryFocus=false;
 function unlockEntrance(){
+ transferEntryFocus=$('galleryLoading').contains(document.activeElement);
  galleryReady=true;
  shell.dataset.renderer='webgl';
  shell.dataset.roomReady='true';
  shell.dataset.readyMs=performance.now().toFixed(1);
- shell.setAttribute('aria-busy','false');
+ host.setAttribute('aria-busy','false');
  $('galleryLoading').hidden=true;
  $('entrancePoster').hidden=true;
  $('museumFallback').hidden=true;
@@ -609,6 +653,8 @@ function unlockEntrance(){
  say('Dílna je připravená.');
 }
 async function init(){
+ const wasEntryLink=location.hash==='#vstoupit';
+ if(wasEntryLink)history.replaceState(history.state,'',location.pathname+location.search);
  try{const response=await fetch('assets/v29/projects.json');if(!response.ok)throw Error();const data=await response.json();projects=data.projects||[];if(!projects.length)throw Error();lastProject=projects[0].id;}catch{setFallback();say('Projektové podklady se nepodařilo načíst. Obnovte stránku.');return}
  buildInterface();
  const query=new URLSearchParams(location.search);
@@ -622,7 +668,7 @@ async function init(){
    loadProgress('sources',.3);
    shell.dataset.modelLoadStartMs=performance.now().toFixed(1);
    await Promise.all([
-     loadClientModels(THREE,{onUpdate:updateModelProgress}).then(state=>{
+     loadClientModels(THREE,{onUpdate:updateModelProgress,original:modelFinish==='original'}).then(state=>{
        if(state.loadedIds.length!==7||Object.keys(state.errors).length)throw Error('Incomplete model set');
        shell.dataset.modelsCompleteMs=performance.now().toFixed(1);
      }),
@@ -630,7 +676,7 @@ async function init(){
        if(event.total>0)loadProgress('hall',.9*event.loaded/event.total);
      }}).then(assets=>{industrialAssets=assets;loadProgress('hall',1)}),
      document.fonts.load('500 20px "Space Grotesk"','Modelářská dílna · Koupelní 2').catch(()=>{}),
-     fetch('assets/v21/window-layouts.json').then(r=>r.json()).then(d=>windowLayouts=d.layouts||{}).catch(()=>{shell.dataset.lifeError='window-layout'}),
+     fetch('assets/v21/window-layouts.json').then(r=>r.json()).then(d=>windowLayouts=d.layouts||{}).catch(()=>{shell.dataset.windowGlazingError='window-layout'}),
      fetch('assets/v2/czech-detailed.geojson').then(r=>r.json()).then(g=>czGeo=g).catch(()=>{}),
      fetch('assets/v7/art/artworks.json?v=20.1').then(r=>r.json()).then(data=>{
        const paper=document.createElement('canvas');paper.width=paper.height=1;
@@ -658,7 +704,7 @@ async function init(){
    loadProgress('interior',1);
    await Promise.all(['streets','quay'].map(kind=>requestSiteWorks(kind,true)));
    loadProgress('surroundings',1);
-   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='38.0';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
+   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='39.0';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
  let lastOrientation=globalThis.screen?.orientation?.type;
  const resize=()=>{
    const w=host.clientWidth,h=host.clientHeight;
@@ -709,13 +755,11 @@ async function init(){
  if(linkedProject){
    focusProject(linkedProject.id,false,true,0);
    if(query.get('pohled')==='detail')setDetailView(true);
+   if(transferEntryFocus)host.focus({preventScroll:true});
  }
- else if(!location.hash || location.hash==='#vstoupit'){
-   if(location.hash)history.replaceState(history.state,'',location.pathname+location.search);
-   enterGallery();
- }
+ else if(shell.dataset.explicitEntry==='true'||benchVisit||pendantVisit||wasEntryLink||query.get('projekt'))enterGallery();
  renderer.domElement.addEventListener('webglcontextlost',event=>{
-   event.preventDefault();contextLost=true;syncModelLoading();stopAmbientMotion();stopFrames();setFallback();
+   event.preventDefault();contextLost=true;syncModelLoading();stopFrames();setFallback();
  });
  renderer.domElement.addEventListener('webglcontextrestored',()=>{
    contextLost=false;syncModelLoading();renderer.shadowMap.needsUpdate=true;render(true);unlockEntrance();
@@ -736,14 +780,10 @@ function syncTouchPolicy(){
 mobile.addEventListener('change',()=>{syncTouchPolicy();if(camera)updateSelection()});
 host.addEventListener('wheel',event=>{if((mobile.matches||matchMedia('(pointer:coarse)').matches)&&!event.ctrlKey&&!event.metaKey)event.stopImmediatePropagation()},{capture:true,passive:true});
 host.addEventListener('wheel',event=>{if(!walking)return;event.preventDefault();const step=event.deltaY>0?-1:1;const pos=walkPosition(camera.position.x-Math.sin(yaw)*step,camera.position.z-Math.cos(yaw)*step);if(pos)walkTo(...pos)},{passive:false});
-$('lifeMotion').addEventListener('click',()=>{lifeUserChoice=true;lifePlay=!lifePlay;stopAmbientMotion();lifeLast=0;syncLifeButton();scheduleRender()});
-reduced.addEventListener('change',event=>{if(!lifeUserChoice)lifePlay=!event.matches;syncLifeButton();scheduleRender()});
 $('wallMapButton').addEventListener('click',showWallMap);$('ledIntensity').addEventListener('input',event=>{lighting.intensity=Number(event.target.value)/100;applyLighting()});
 // Interface works independently of the 3D canvas.
 document.addEventListener('click',event=>{const b=event.target.closest('button');if(!b)return;if(b.dataset.modelFinish){setModelFinish(b.dataset.modelFinish);return}if(b.dataset.lightPreset){lighting.preset=b.dataset.lightPreset;lightWasChosen=true;applyLighting();syncProjectLinks();return}if(b.dataset.ledColor){lighting.color=b.dataset.ledColor;applyLighting();return}if(b.hasAttribute('data-note-close')){activeNote=null;updateHotspots();return}if(b.dataset.note){showNote(b.dataset.note);return}if(b.dataset.company){openCompany(b.dataset.company);return}if(b.dataset.focus){focusProject(b.dataset.focus,b.hasAttribute('data-scroll'));return}if(b.dataset.open){openProject(b.dataset.open);return}if(b.hasAttribute('data-close'))b.closest('dialog')?.close()});
-host.addEventListener('keydown',event=>{
- if(!entered&&(event.key==='Enter'||event.key===' ')){event.preventDefault();enterGallery();return}
-});$('overviewButton').addEventListener('click',overview);$('walkToggle').addEventListener('click',()=>{if(seatMode){const b=benches.find(b=>b.id===seatMode);seatMode=null;setWalking(true);if(b)flyTo(b.approach,[0,1.9,3.5],650);return}if(mapMode){leaveWallMap();return}if(walking)focusProject(lastProject);else {selected=-1;setWalking(true,true)}});$('nextExhibit').addEventListener('click',()=>focusProject(projects[(selected+1+projects.length)%projects.length]?.id));$('previousExhibit').addEventListener('click',()=>focusProject(projects[selected<0?projects.length-1:(selected-1+projects.length)%projects.length]?.id));$('openProject').addEventListener('click',()=>{if(selected>=0)openProject(projects[selected].id)});
+$('overviewButton').addEventListener('click',overview);$('walkToggle').addEventListener('click',()=>{if(seatMode){standFromBench();return}if(mapMode){leaveWallMap();return}if(walking)focusProject(lastProject);else {selected=-1;setWalking(true,true)}});$('nextExhibit').addEventListener('click',()=>focusProject(projects[(selected+1+projects.length)%projects.length]?.id));$('previousExhibit').addEventListener('click',()=>focusProject(projects[selected<0?projects.length-1:(selected-1+projects.length)%projects.length]?.id));$('openProject').addEventListener('click',()=>{if(selected>=0)openProject(projects[selected].id)});
 $('viewLamps').addEventListener('click',visitLamps);
 $('keyAngle').addEventListener('input',event=>{
  keyAngle=event.target.valueAsNumber;
@@ -754,7 +794,7 @@ $('orbitToolbar').addEventListener('click',event=>{const action=event.target.clo
 for(const dialog of document.querySelectorAll('dialog')){dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});dialog.addEventListener('close',scheduleRender)}
 // FD Prohlidka bindings: W/S forward/back, A/D strafe, left/right arrows turn.
 const keyMap={w:'forward',arrowup:'forward',s:'back',arrowdown:'back',a:'left',d:'right',arrowleft:'turnLeft',arrowright:'turnRight'};
-document.addEventListener('keydown',event=>{if(event.defaultPrevented)return;if(event.key==='Escape'&&mapMode&&!document.querySelector('dialog[open]')){event.preventDefault();leaveWallMap();return}if(event.key==='Escape'&&!document.querySelector('dialog[open]')&&shell.classList.contains('expanded-gallery')){toggleExpanded();return}if(event.metaKey||event.ctrlKey||event.altKey||!entered||!shell.contains(document.activeElement)||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;if(seatMode){const angles={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]},delta=angles[event.key];if(delta){event.preventDefault();yaw+=delta[0];pitch=THREE.MathUtils.clamp(pitch+delta[1],-.8,.7);lookFromWalk();scheduleRender()}return}if(!walking){if(selected<0||mapMode)return;const action=event.key==='ArrowLeft'?'left':event.key==='ArrowRight'?'right':event.key==='+'||event.key==='='?'near':event.key==='-'||event.key==='_'?'far':null;if(action){event.preventDefault();orbitAction(action)}return}
+document.addEventListener('keydown',event=>{if(event.defaultPrevented)return;if(event.key==='Escape'&&mapMode&&!document.querySelector('dialog[open]')){event.preventDefault();leaveWallMap();return}if(event.key==='Escape'&&!document.querySelector('dialog[open]')&&shell.classList.contains('expanded-gallery')){toggleExpanded();return}if(event.metaKey||event.ctrlKey||event.altKey||!entered||completeEntry||!shell.contains(document.activeElement)||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;if(seatMode){const angles={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]},delta=angles[event.key];if(delta){event.preventDefault();yaw+=delta[0];pitch=THREE.MathUtils.clamp(pitch+delta[1],-.8,.7);lookFromWalk();scheduleRender()}return}if(!walking){if(selected<0||mapMode)return;const action=event.key==='ArrowLeft'?'left':event.key==='ArrowRight'?'right':event.key==='+'||event.key==='='?'near':event.key==='-'||event.key==='_'?'far':null;if(action){event.preventDefault();orbitAction(action)}return}
  shiftHeld=event.shiftKey;
  const key=keyMap[event.key.toLowerCase()];
  if(!key)return;
@@ -830,7 +870,7 @@ $('pagerNext').addEventListener('click',()=>focusProject(projects[(selected+1+pr
 $('pagerDetail').addEventListener('click',()=>{if(selected>=0)openProject(projects[selected].id)});
 function suspendNavigation(){
  const finish=finishFlight;
- stopAmbientMotion();stopFrames();finish?.();
+ stopFrames();finish?.();
  gesture=null;host.classList.remove('is-dragging');
 }
 function syncModelLoading(){
@@ -839,5 +879,5 @@ function syncModelLoading(){
  shell.dataset.modelLoadingPaused=String(paused);
 }
 new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;syncModelLoading();if(!visible)suspendNavigation();else{scheduleRender()}},{threshold:.03}).observe(shell);
-document.addEventListener('visibilitychange',()=>{syncModelLoading();if(document.hidden)suspendNavigation();else{scheduleRender()}});window.addEventListener('blur',()=>{pausedByBlur=true;suspendNavigation()});window.addEventListener('focus',()=>{pausedByBlur=false;lifeLast=0;scheduleRender()});
+document.addEventListener('visibilitychange',()=>{syncModelLoading();if(document.hidden)suspendNavigation();else{scheduleRender()}});window.addEventListener('blur',suspendNavigation);window.addEventListener('focus',scheduleRender);
 init();

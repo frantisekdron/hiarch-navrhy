@@ -203,7 +203,7 @@ function findPathWindow(q, start, goal, opts) {
                 continue;
             const step = ox !== 0 && oz !== 0 ? cell * Math.SQRT2 : cell;
             const ng = g[i] + step;
-            if (ng < g[j]) {
+            if (ng < g[j] && checks < maxChecks && reach(px, pz, cx(j), cz(j))) {
                 g[j] = ng;
                 parent[j] = i;
                 heap.push(ng + Math.hypot(gx - cx(j), gz - cz(j)), j);

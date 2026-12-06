@@ -446,7 +446,6 @@ body.gallery-at-entry :is(.chess-panel,.aquarium-panel){display:none!important}
  .museum-shell:is(.playing-chess,.viewing-aquarium) .mobile-projects-link{display:none}
 }
 
-.lighting-panel .life-motion-toggle{width:100%;min-height:44px;margin-top:12px;border:1px solid #9caf90;border-radius:7px;background:#2b4133;color:#f2efdf;font:500 11px/1.3 Manrope,sans-serif;padding:10px;cursor:pointer}.lighting-panel .life-motion-toggle:focus-visible{outline:2px solid #ead2a7;outline-offset:3px}
 
 /* museum-portfolio-v23.css */
 .project-card>.project-card-link {
@@ -557,7 +556,7 @@ body[data-presentation=c] :is(.project-pager small, .salon-panel p, .chess-selec
 body[data-presentation=c] .museum-shell[data-lighting] .room-title > .navigation-mode,
 body[data-presentation=c] :is(
   .walk-pad button, .orbit-toolbar button, .chess-levels button, .chess-actions button,
-  .chess-promotion button, .lighting-panel .life-motion-toggle
+  .chess-promotion button
 ),
 body[data-presentation=c] .museum-shell[data-lighting] .light-presets button {
   background: var(--gallery-forest-hover);
@@ -709,22 +708,6 @@ body[data-project] :is(.mast a, .light-head button):focus-visible { outline-colo
   width: min(18.5rem, calc(100% - 3rem));
   font-family: "Space Grotesk", system-ui, sans-serif;
 }
-.gallery-loading-mark {
-  display: block;
-  width: clamp(5rem, 13vmin, 7rem);
-  height: auto;
-  margin-bottom: clamp(1.35rem, 3.5vh, 2.15rem);
-  fill: none;
-  stroke-width: 4;
-  stroke-linecap: square;
-  pointer-events: none;
-}
-.gallery-mark-track { stroke: #b5b5a0 }
-.gallery-mark-fill {
-  stroke: #ffe4a9;
-  clip-path: inset(calc(100% - var(--gallery-loaded, 0%)) 0 0);
-  transition: clip-path .18s linear;
-}
 .gallery-loading-label {
   display: flex;
   align-items: baseline;
@@ -757,15 +740,8 @@ body[data-project] :is(.mast a, .light-head button):focus-visible { outline-colo
 #galleryProgress::-webkit-progress-bar { background: #807f70 }
 #galleryProgress::-webkit-progress-value { background: #ffe4a9; transition: width .18s linear }
 #galleryProgress::-moz-progress-bar { background: #ffe4a9 }
-#galleryProgress:indeterminate {
-  background: linear-gradient(90deg,#807f70 18%,#ffe4a9 50%,#807f70 82%) 0 0 / 200% 100%;
-  animation: museum-prepare 1.4s ease-in-out infinite alternate;
-}
-#galleryProgress:indeterminate::-webkit-progress-bar { background: transparent }
-@keyframes museum-prepare { to { background-position: 100% 0 } }
 @media (prefers-reduced-motion: reduce) {
-  #galleryProgress:indeterminate { animation: none }
-  #galleryProgress::-webkit-progress-value, .gallery-mark-fill { transition: none }
+  #galleryProgress::-webkit-progress-value { transition: none }
 }
 #loadingProjects:not([hidden]) {
   position: absolute;
@@ -795,8 +771,10 @@ body[data-project] :is(.mast a, .light-head button):focus-visible { outline-colo
 .finish-switch button:focus-visible{outline:2px solid #cfab73;outline-offset:2px}
 body[data-presentation=c] .gallery-loading{align-items:end;justify-items:start;background:linear-gradient(0deg,#1219115c,transparent 28%);padding:0 clamp(16px,4vw,54px) clamp(44px,7vh,82px)}
 body[data-presentation=c] .gallery-loading-center{display:block;border:1px solid #e3ddc63d;border-radius:7px;padding:12px 16px;background:#202a24f2;width:min(18.5rem,100%);box-shadow:0 4px 22px #0002}
-.gallery-loading-mark{display:none}
-#loadingProjects:not([hidden]){left:0;top:100%;color:white;background:#202a24;border-radius:5px}
+body[data-presentation=c] #loadingProjects:not([hidden]){
+  position:static;display:inline-block;margin-top:8px;
+  padding:0;background:transparent;text-underline-offset:3px;
+}
 .gallery-loading-label{font-size:14px;margin-bottom:5px;min-height:1.3em}
 @media(max-width:650px){.finish-switch{top:calc(100% + 6px)}.finish-switch button{min-height:40px;padding:7px 11px}.museum-shell:has(.lighting-control[open]) .finish-switch{visibility:hidden}}
 
@@ -890,3 +868,37 @@ body[data-presentation=c] .project-card.is-featured{background:#e8dfce}
 body[data-presentation=c] .card-actions button{color:#304636;text-underline-offset:4px}
 body[data-presentation=c] .project-card .card-photograph img{background:#e3ddcf}
 body[data-presentation=c] .project-card-link:focus-visible,body[data-presentation=c] .card-actions button:focus-visible {outline:3px solid #6e501e;outline-offset:3px}
+
+/* The interaction rectangle follows the same centered cover crop as the door photograph. */
+.entrance-poster{container-type:size}
+.entrance-image{
+  --photo-ratio:calc(1366 / 840);
+  position:absolute;top:50%;left:50%;
+  width:max(100cqw,100cqh * var(--photo-ratio));
+  height:max(100cqh,100cqw / var(--photo-ratio));
+  transform:translate(-50%,-50%);
+}
+.entrance-door{
+  position:absolute;inset:0 2% 0 6.4%;
+  display:grid;place-items:center;
+  border:0;background:transparent;color:#fff7e7;
+  touch-action:pan-y;
+}
+.entrance-door:disabled{visibility:hidden}
+.entrance-door:focus-visible{outline-offset:-4px}
+.entrance-door span,.entrance-projects{
+  background:#202a24f2;border:1px solid #e3ddc674;border-radius:6px;
+  color:#fff7e7;padding:10px 15px;
+  font:500 15px/1.35 "Space Grotesk",system-ui,sans-serif;
+}
+.entrance-door:hover span,.entrance-door:focus-visible span{background:#fff7e7;color:#202a24}
+.entrance-projects{
+  position:absolute;left:clamp(16px,4vw,54px);bottom:clamp(18px,4vh,44px);
+  display:inline-flex;align-items:center;min-height:44px;
+}
+body.gallery-at-entry .museum-canvas{cursor:default}
+body.gallery-at-entry .museum-status{visibility:hidden}
+@media(max-width:650px) and (orientation:portrait){
+  .entrance-image{--photo-ratio:.5}
+  .entrance-door{inset:14.3% 0 16.5%}
+}

@@ -29,6 +29,18 @@ export function workshopObstacles(tables) {
   return [...original, stockObstacle, ...draftingObstacles, ...workshopEquipmentObstacles()];
 }
 
+export function hallFurnitureObstacles(layout) {
+  const sideTables = layout.sideTables.map(table => ({
+    x: table.x, z: table.z, halfWidth: .622, halfDepth: .636
+  }));
+  const planters = layout.planters.map(plant => ({
+    x: plant.x, z: plant.z, halfWidth: .52, halfDepth: .52
+  }));
+  // The rear tree leans into the cross-aisle at standing eye height.
+  const trunk = { x: -11.92, z: -25.62, halfWidth: .76, halfDepth: .60 };
+  return [...layout.benches, ...sideTables, ...planters, trunk];
+}
+
 // The Blender export batches cabinet faces with wall and salon furniture by
 // finish. Only remove triangles wholly inside the original eight cabinet bounds.
 function removeCabinets(THREE, root, tables) {
