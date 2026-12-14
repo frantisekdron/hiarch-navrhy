@@ -5,7 +5,7 @@ const STONE = new Map([
   ['HonedConcrete', { roughness: .82, normal: .27, environment: 1.88, relief: .30 }],
   ['OiledWalnut', { roughness: 1.13, normal: .40, environment: .95, relief: .45 }],
   ['HoneyTimber', { roughness: .945, normal: .29, environment: .85, relief: .65 }],
-  ['ReclaimedBrick', { roughness: 1.0, normal: .85, environment: .72, relief: .90 }]
+  ['ReclaimedBrick', { roughness: 1.0, normal: .85, environment: .72, relief: 1.15 }]
 ]);
 const METAL = new Map([
   ['BrushedNickel', { metalness: .80, roughness: .31, anisotropy: .38, environment: 1.30 }],
@@ -36,9 +36,11 @@ export async function loadMaterialFinishes(THREE, mobile, dimensions, workshopSu
     const [albedo, normal, roughness] = await Promise.all([
       newerAlbedo ? newerAlbedo.then(map => map ? null : load(prefix + '-albedo' + tier + '.webp', repeat))
         : load(prefix + '-albedo' + tier + '.webp', repeat),
-      load(prefix + '-normal' + (normalTier ? tier : '') + '.webp', repeat, true),
+      newerAlbedo ? null : load(prefix + '-normal' + (normalTier ? tier : '') + '.webp', repeat, true),
       load(prefix + '-rough.webp', repeat, true)
     ]);
+    roughness.format=THREE.RedFormat;
+    roughness.unpackAlignment=1;
     return { albedo, normal, roughness };
   }
   const [floor, grain, brick, walnut, leather] = await Promise.all([

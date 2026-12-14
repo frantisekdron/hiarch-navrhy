@@ -1,6 +1,6 @@
 import {joinery} from './workshop-edges-v43.js';
 import {furnishStations, stockObstacle, draftingObstacles} from './workshop-stations-v34.js?v=36.0';
-import {workshopEquipmentObstacles} from './workshop-equipment-v34.js?v=43.0';
+import {workshopEquipmentObstacles} from './workshop-equipment-v34.js?v=44.0';
 // The hall has two world units per metre. The original building and terrain
 // anchors stay fixed while the cabinets underneath become open workbenches.
 const extensions = {
@@ -100,15 +100,16 @@ export async function loadWorkshopTextures(THREE) {
     return texture;
   }
   // A missing optional finish must not prevent opening the portfolio.
-  const [veneer,bump,drawing,labels] = await Promise.all([
+  const [veneer,drawing,labels] = await Promise.all([
     load('bench-working-face.webp','./assets/v34/'),
-    load('bench-fibres.webp','./assets/v34/',true),
     load('wurmova-working-drawing.webp','./assets/v34/'),load('bench-labels.webp')
   ].map(job=>job.catch(()=>null)));
-  // Three reads the red channel of a bump map.
-  if(bump){bump.format=THREE.RedFormat;bump.unpackAlignment=1;}
+  if(veneer){veneer.name='Cut oak';veneer.wrapS=veneer.wrapT=THREE.MirroredRepeatWrapping;}
+  for(const t of [labels,drawing]) if(t){
+    t.format=THREE.RedFormat;t.unpackAlignment=1;t.colorSpace=THREE.NoColorSpace;
+  }
   if(labels) labels.flipY=false; // The catalogue atlas retains the supplied glTF UVs.
-  return {veneer,bump,drawing,labels};
+  return {veneer,drawing,labels};
 }
 
 function birchGrain(THREE) {
@@ -201,7 +202,14 @@ function seatLabel(table, extension, atlas) {
   if(atlas){
     const m=plate.material;
     m.map=atlas;m.emissive.setHex(0);m.emissiveMap=null;
-    m.roughness=.91;m.metalness=0;m.needsUpdate=true;
+    m.customProgramCacheKey=()=>'enamel-44';
+    m.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+        float ink=texture2D(map,vMapUv).r;
+        vec3 clay=mix(vec3(.016,.038,.03),vec3(.817,.738,.567),smoothstep(.21,.875,ink));
+        diffuseColor.rgb*=clay;`);
+    };
+    m.roughness=.64;m.metalness=0;m.needsUpdate=true;
   }
 }
 
@@ -215,12 +223,21 @@ export function installWorkshopRoom({THREE, scene, root, tables, artAnchors, dra
   group.name='Modelářská dílna';
   scene.add(group);
   const mat=(color,roughness=.84,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness:0,...extra});
-  const wood=mat(0xfcfaf7,.68,{map:craft.veneer||birchGrain(THREE),bumpMap:craft.bump||null,bumpScale:.012});
+  const wood=mat(0xf8f2ed,.53,{map:craft.veneer||birchGrain(THREE)});
   const ply=mat(0x9c794f), steel=mat(0x4a534e,.66,{metalness:.18});
   const softMetal=mat(0xafb1a6,.63,{metalness:.32});
   const dark=mat(0x424641), white=mat(0xe6e4dc), card=mat(0xcaba9f);
   const grey=mat(0xb8b9b1), pencil=mat(0xaf6c3d);
   const printedSheet=mat(0xffffff,.94,{map:craft.drawing||null});
+  if(craft.drawing) {
+    printedSheet.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+        float graphite=texture2D(map,vMapUv).r;
+        vec3 sheet=vec3(graphite,graphite+.003,graphite-.027);
+        diffuseColor.rgb*=sheet*(sheet*(sheet*.305306+.682171)+.012523);`);
+    };
+    printedSheet.customProgramCacheKey=()=>'graphite-44';
+  }
   const matSurface=mat(0xffffff,.95,{map:cuttingGrid(THREE)});
   const ruleSurface=mat(0xffffff,.68,{map:scaleMarkings(THREE)});
   const shapes = {

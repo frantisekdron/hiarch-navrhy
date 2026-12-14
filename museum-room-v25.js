@@ -1,10 +1,11 @@
+import {fetchJoinery, shadeJoinery, restoreGarden, finishAnnex} from './workshop-rays-v44.js';
 import { createPracticalLights } from './workshop-practicals-v36.js?v=43.0';
 import { createWorkshopContacts } from './workshop-contacts-v35.js?v=43.0';
-import { installWorkshopRoom, loadWorkshopTextures } from './workshop-room.js?v=43.0';
+import { installWorkshopRoom, loadWorkshopTextures } from './workshop-room.js?v=44.0';
 import {
   loadMaterialFinishes, hasHallFinish, refineHallMaterial, bakedReliefStrength,
   createRoomProbe, applyFloorReflection, applyHallGlassFresnel, refineExhibitMaterials
-} from './museum-materials-v29.js?v=43.0';
+} from './museum-materials-v29.js?v=44.0';
 import { PICK_LAYER } from './museum-performance-v25.js?v=25.0';
 import { addExhibitUplighting } from './museum-exhibit-lighting-v28.js?v=37.0';
 import {
@@ -13,10 +14,10 @@ import {
 } from './museum-placement-v29.js?v=43.0';
 
 import { consultationPrints, consultationBrands, takeDownFrames, fitSlidingDoors } from './workshop-stations-v34.js?v=36.0';
-import { installWorkshopEquipment, loadEquipmentTextures } from './workshop-equipment-v34.js?v=43.0';
-import { applyWorkshopSurfaces, loadWorkshopSurfaces } from './workshop-surfaces-v34.js';
-import { createWorkshopModels } from './workshop-models.js?v=43.0';
-import { loadWorkshopMaquettes } from './workshop-maquettes.js?v=43.0';
+import { installWorkshopEquipment, loadEquipmentTextures } from './workshop-equipment-v34.js?v=44.0';
+import { applyWorkshopSurfaces, loadWorkshopSurfaces } from './workshop-surfaces-v34.js?v=44.0';
+import { createWorkshopModels } from './workshop-models.js?v=44.0';
+import { loadWorkshopMaquettes } from './workshop-maquettes.js?v=44.0';
 import { loadWorkshopSite } from './workshop-siteworks.js?v=39.0';
 
 const assetDirectory = new URL('./assets/v25/', import.meta.url);
@@ -36,7 +37,7 @@ function assetUrl(name) {
 
 export async function loadIndustrialAssets({ THREE, mobile = false, onHallProgress }) {
   const [response, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
-    fetch(assetUrl('assets/v37/scene.json?v=39.1')),
+    fetch(assetUrl('assets/v37/scene.json?v=44.0')),
     import('./assets/vendor/GLTFLoader.js'),
     import('./assets/vendor/meshopt_decoder.module.js')
   ]);
@@ -48,11 +49,25 @@ export async function loadIndustrialAssets({ THREE, mobile = false, onHallProgre
   const textures = new THREE.TextureLoader();
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const mobileAtlas = typeof mobile === 'boolean' ? mobile : mobile.matches;
-  const atlas = mobileAtlas ? metadata.lightmap.mobile : metadata.lightmap.desktop;
+  const tier = mobileAtlas ? '-mobile' : '';
+  const daylightJob = Promise.all(['day','chroma'].map(key =>
+    textures.loadAsync(assetUrl('assets/v44/'+key+tier+'.webp')))).then(([tone,tint])=>{
+    for(const t of [tone,tint]) {
+      t.colorSpace=THREE.NoColorSpace;
+      t.flipY=false;
+      t.unpackAlignment=1;
+    }
+    tone.format=THREE.RedFormat;
+    tint.format=THREE.RGFormat;
+    return {tone,tint};
+  }).catch(async()=>({
+    tone:await textures.loadAsync(assetUrl(mobileAtlas?metadata.lightmap.mobile:metadata.lightmap.desktop))
+  }));
+  const shadowJob = fetchJoinery(THREE);
   const surfaceJob = loadWorkshopSurfaces(THREE, mobileAtlas);
   const [gltf, lightmap, leafShadow, finishes, catalogue, craft, surfaces, equipment, maquettes] = await Promise.all([
     loader.loadAsync(assetUrl(metadata.hall.url), onHallProgress),
-    textures.loadAsync(assetUrl(atlas)),
+    daylightJob,
     textures.loadAsync(assetUrl(metadata.foliage.url)).catch(()=>null),
     loadMaterialFinishes(THREE, mobileAtlas, metadata.hall.physicalMetres, surfaceJob),
     loader.loadAsync(assetUrl('assets/v31/nameplates.glb')),
@@ -61,12 +76,15 @@ export async function loadIndustrialAssets({ THREE, mobile = false, onHallProgre
     loadEquipmentTextures(THREE),
     loadWorkshopMaquettes()
   ]);
+  await restoreGarden(THREE,gltf);
+  const joinery=await shadowJob;
   // The leaf mask only samples .r. Avoid an RGBA allocation on every device.
   if(leafShadow){leafShadow.format=THREE.RedFormat;leafShadow.unpackAlignment=1;}
-  lightmap.channel = metadata.lightmap.uvChannel;
-  lightmap.flipY = metadata.lightmap.flipY;
-  lightmap.colorSpace = THREE.SRGBColorSpace;
-  return { root: gltf.scene, catalogue: catalogue.scene, metadata, lightmap, leafShadow, loader, finishes, craft, surfaces, equipment, maquettes };
+  lightmap.tone.channel = metadata.lightmap.uvChannel;
+  lightmap.tone.flipY = metadata.lightmap.flipY;
+  if (!lightmap.tint) lightmap.tone.colorSpace=THREE.SRGBColorSpace;
+  finishes.sunTint=lightmap.tint;
+  return { root: gltf.scene, catalogue: catalogue.scene, joinery, metadata, lightmap:lightmap.tone, leafShadow, loader, finishes, craft, surfaces, equipment, maquettes };
 }
 
 function named(root, name) {
@@ -244,9 +262,27 @@ function prepareHall(THREE, root, lightmap, leafShadow, shadowDomain, finishes) 
     material.customProgramCacheKey = () =>
       `industrial-v28-${kind}-${usesDayBake}-${relief}-${projectedFloor}-${usesLeafShadow}-${glass}`;
     material.onBeforeCompile = shader => {
+      if(material.roughnessMap?.format===THREE.RedFormat) {
+        shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',
+          THREE.ShaderChunk.roughnessmap_fragment.replace('texelRoughness.g','texelRoughness.r'));
+      }
       if (projectedFloor) applyFloorReflection(THREE, shader, finishes.projectedProbe);
       if (glass) applyHallGlassFresnel(shader);
       if (usesDayBake) {
+        // The entire 2K direct/indirect bake stays sharp. Only the two
+        // low-frequency colour differences have reduced spatial density.
+        if (finishes.sunTint) {
+          shader.uniforms.uBounceTint = {value:finishes.sunTint};
+          const chunk=THREE.ShaderChunk.lights_fragment_maps.replace(
+            'vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;',`
+            vec2 shift=(texture2D(uBounceTint,vLightMapUv).rg-vec2(128./255.))*.25;
+            float green=lightMapTexel.r-dot(shift,vec2(.25));
+            vec3 bounce=clamp(vec3(green)+vec3(shift.x,0.,shift.y),0.,1.);
+            vec3 linearBounce=bounce*(bounce*(bounce*.305306011+.682171111)+.012522878);
+            vec3 lightMapIrradiance=linearBounce*lightMapIntensity;`);
+          shader.fragmentShader='uniform sampler2D uBounceTint;\n'+
+            shader.fragmentShader.replace('#include <lights_fragment_maps>',chunk);
+        }
         // Cycles baked the diffuse response with unit albedo, including its Lambert factor.
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -451,6 +487,8 @@ export function buildGalleryRoom({
   scene.add(hemisphere, sun);
 
   const practicals=createPracticalLights(THREE,scene,renderer,tables,metadata,industrialAssets.finishes.mobile);
+  shadeJoinery(THREE,scene,industrialAssets.joinery);
+  finishAnnex(THREE,scene);
   scene.userData.fixedExhibitLights=practicals.positions;
   scene.userData.staticArchitecture = { batches: hall.batches };
   scene.userData.entranceDesign = 'workshop-steel-sliding-doors-v32';
@@ -505,7 +543,8 @@ export function buildGalleryRoom({
     preset = Object.hasOwn(lightLevels, mode) ? mode : 'day';
     currentLighting = { preset, color, intensity };
     const level = lightLevels[preset], day = preset === 'day', neon = preset === 'neon';
-    hall.leafShadowStrength.value = day ? .10 : 0;
+    hall.leafShadowStrength.value = day ? .18 : 0;
+    if(industrialAssets.joinery)industrialAssets.joinery.daylight.value=day?1:0;
     const amount = THREE.MathUtils.clamp(Number(intensity) || 0, 0, 1.5);
     scene.background.setHex(level.sky);
     scene.fog.color.copy(scene.background);

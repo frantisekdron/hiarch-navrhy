@@ -16,11 +16,10 @@ export async function loadWorkshopSurfaces(THREE, mobile) {
       return null;
     }
   }
-  const [brick, floor, wear, clearedWall] = await Promise.all([
-    load('lime-brick', true), load('ground-concrete', true), load('floor-wear', false, true),
-    new THREE.ImageLoader().loadAsync(new URL('cleared-pinwall.webp', surfaceDirectory).href).catch(()=>null)
+  const [brick, floor, wear] = await Promise.all([
+    load('lime-brick', true), load('ground-concrete', true), load('floor-wear', false, true)
   ]);
-  return { brick, floor, wear, clearedWall };
+  return { brick, floor, wear };
 }
 
 function alignToMetres(THREE, mesh, widthMetres, heightMetres, flat) {
@@ -60,7 +59,7 @@ function alignDataMaps(material) {
 function addSurfaceLayer(material, kind, fragment, uniforms = {}) {
   const previous = material.onBeforeCompile;
   const previousKey = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => previousKey + '|model-shop-34-' + kind;
+  material.customProgramCacheKey = () => previousKey + '|model-shop-44-' + kind;
   material.onBeforeCompile = function(shader, renderer) {
     previous.call(this, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
@@ -72,17 +71,90 @@ function addSurfaceLayer(material, kind, fragment, uniforms = {}) {
     shader.fragmentShader = 'varying vec3 vWorkshopMetres;\n' + sampler + shader.fragmentShader.replace(
       '#include <map_fragment>', '#include <map_fragment>\n' + fragment
     );
+    if (kind === 'wall' && material.map) {
+      // The lime joints and the normal come from exactly the same texel. At a
+      // distance the gradient vanishes with the mip level instead of shimmering.
+      shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        vec3 sx=-dFdx(vViewPosition), sy=-dFdy(vViewPosition);
+        vec3 rx=cross(sy,normal), ry=cross(normal,sx);
+        float detBrick=dot(sx,rx);
+        vec3 slope=sign(detBrick)*(dFdx(brickHeight)*rx+dFdy(brickHeight)*ry);
+        float amt=min(.032/max(abs(detBrick),1e-8),.32/max(length(slope),1e-8));
+        normal=normalize(normal-slope*amt);
+      `);
+    } else if (kind === 'reading-room') {
+      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+        vec2 terrace=vWorkshopMetres.xz;
+        // Walnut box seats are 88 by 300 cm. The two penumbras meet at the plinth.
+        vec2 edgeSeat=max(abs(vec2(abs(terrace.x)-4.2,terrace.y+22.915))-vec2(.445,1.51),0.);
+        float seat=length(edgeSeat);
+        float frame=min(5.25-abs(terrace.x),terrace.y+25.50);
+        float contact=(.17+.54*smoothstep(-.02,.16,seat)+.29*smoothstep(.03,.61,seat)) *
+                      mix(.42,1.,smoothstep(.0,.27,frame));
+        #ifdef USE_LIGHTMAP
+        if(lightMapIntensity>.0){
+          // Broad glancing reflection in the polished portion at the far glazing.
+          vec3 fromEye=vWorkshopMetres-cameraPosition*.5;
+          float d=max(.001,-fromEye.z);
+          float t=(terrace.y+25.5)/d;
+          vec2 atGlass=vec2(terrace.x+fromEye.x*t,-fromEye.y*t);
+          vec2 panes=abs(fract(atGlass/vec2(1.75,1.775))-.5);
+          float band=(1.-smoothstep(.31,.5,max(panes.x,panes.y)))*.46+.54;
+          float reflectance=(1.-smoothstep(4.5,5.55,abs(atGlass.x))) *
+                            (1.-smoothstep(4.52,5.5,atGlass.y))*smoothstep(.02,.84,d);
+          float grain=dot(diffuseColor.rgb,vec3(.21,.72,.07));
+          outgoingLight += vec3(.145,.159,.16)*band*reflectance*(.5+grain);
+        }
+        #endif
+        outgoingLight*=contact;
+        #include <opaque_fragment>`);
+    } else if (kind === 'floor') {
+      // Gloss changes over the aggregate and the wear mask, reusing the
+      // parallax-corrected reflection probe without a mirror buffer.
+      shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+        #include <roughnessmap_fragment>
+        float aggregate=dot(diffuseColor.rgb,vec3(.22,.7,.08));
+        roughnessFactor=clamp(roughnessFactor+.23*(.38-aggregate)+.15*wear.r-.10*wear.b,.36,.78);
+      `).replace('#include <opaque_fragment>',`
+        #ifdef USE_LIGHTMAP
+        if(lightMapIntensity>.0){
+          // The tall panes exceed the resolution of the small reflection
+          // probe. Reconstruct only their soft highlight, at the same pitch
+          // as the steel frame; do not sample or re-render the room.
+          vec3 fromEye=vWorkshopMetres-cameraPosition*.5;
+          float d=max(.001,fromEye.x);
+          float t=(7.99-vWorkshopMetres.x)/d;
+          vec2 glass=vec2(vWorkshopMetres.z+fromEye.z*t,-fromEye.y*t);
+          vec2 cells=(glass-vec2(.56,.17))/vec2(1.575,1.87);
+          cells+=.12*(aggregate-.29);
+          vec2 section=abs(fract(cells)-.5);
+          float mottling=(1.-smoothstep(.275,.50,max(section.x,section.y)))*.32+.68;
+          float atWindow=(1.-smoothstep(13.45,15.2,abs(glass.x))) *
+                     (1.-smoothstep(6.7,7.44,glass.y))*smoothstep(.14,.41,glass.y)*smoothstep(.25,1.4,d);
+          float weight=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+          outgoingLight += vec3(.205,.194,.151)*mottling*atWindow*weight*weight*(.46+aggregate);
+        }
+        #endif
+        #include <opaque_fragment>`);
+    }
   };
   material.needsUpdate = true;
 }
 
 const paintedBase = `
+  float chalk=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+  float pits=1.-smoothstep(.24,.57,chalk);
+  float brickHeight=chalk*.42+.58*smoothstep(.22,.47,chalk);
+  // Keep the pale lime on the edges, let a little fired clay show through.
+  diffuseColor.rgb=max(vec3(.026),mix(vec3(.51,.50,.455),diffuseColor.rgb,1.31));
+  diffuseColor.rgb*=mix(vec3(1.075,.925,.811),vec3(.98,.753,.604),pits);
   // Washable lower wall paint has a brushed, irregular edge at 1.32 metres.
   float edge = 1.32 + .0022 * sin((vWorkshopMetres.x + vWorkshopMetres.z) * 11.4);
   float transition = max(.0035, fwidth(vWorkshopMetres.y));
   float kick = 1.0 - smoothstep(edge - transition, edge + transition, vWorkshopMetres.y);
   float toe = 1.0 - smoothstep(.035, .20, vWorkshopMetres.y);
-  diffuseColor.rgb *= mix(vec3(1.0), vec3(.50, .57, .51), kick);
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(.395, .56, .51), kick);
   diffuseColor.rgb *= 1.0 - toe * .13;
 `;
 
@@ -94,32 +166,16 @@ const floorMarks = `
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.77, .81, .81), wear.b);
 `;
 
-function restoreWallBounce(root, patch) {
-  const atlas = root.getObjectByName('Baked_Brick')?.material.lightMap;
-  if (!patch || !atlas?.image) return;
-  // Only the UV1 footprint of the four dismantled picture frames and the three
-  // signs. Feathered transparent margins preserve the columns and window shadows.
-  const canvas = document.createElement('canvas');
-  canvas.width = atlas.image.width;
-  canvas.height = atlas.image.height;
-  const context = canvas.getContext('2d');
-  if (!context) return;
-  const scale = canvas.width / 2048;
-  context.drawImage(atlas.image, 0, 0);
-  context.drawImage(patch, 513*scale, 938*scale, patch.width*scale, patch.height*scale);
-  atlas.image = canvas;
-  atlas.needsUpdate = true;
-}
-
 export function applyWorkshopSurfaces(THREE, root, maps = {}) {
-  restoreWallBounce(root, maps.clearedWall);
+
   const seen = new Set();
   root.updateWorldMatrix(true, true);
   root.traverse(mesh => {
     if (!mesh.isMesh || Array.isArray(mesh.material)) return;
     const material = mesh.material;
     const brick = /^(Baked_Brick|Baked_FrontBrick|Hall_ReclaimedBrick)$/.test(mesh.name);
-    const floor = mesh.name === 'Baked_Floor';
+    const annex = mesh.name === 'Baked_FloorAnnex';
+    const floor = annex || mesh.name === 'Baked_Floor';
     if ((brick && maps.brick) || (floor && maps.floor))
       alignToMetres(THREE, mesh, brick ? 1.40 : 2.15, brick ? 1.04 : 2.15, floor);
     if (seen.has(material)) return;
@@ -142,15 +198,16 @@ export function applyWorkshopSurfaces(THREE, root, maps = {}) {
       material.roughnessMap = null;
       material.metalnessMap = null;
       material.metalness = 0;
-      material.roughness = .96;
-      material.envMapIntensity = .24;
-      material.normalScale.setScalar(.31);
-      if (maps.wear) addSurfaceLayer(material, 'floor', floorMarks, { uWear: {value: maps.wear} });
-    } else if (mesh.name === 'Baked_Roof') {
+      material.roughness = .53;
+      material.envMapIntensity = .90;
+      material.normalScale.setScalar(.21);
+      if (annex) addSurfaceLayer(material, 'reading-room', '');
+      else if (maps.wear) addSurfaceLayer(material, 'floor', floorMarks, { uWear: {value: maps.wear} });
+    } else if (mesh.name === 'Baked_Roof' || mesh.name === 'Annex_Roof') {
       // Aged boards stay visible between the steel trusses even in oblique light.
       addSurfaceLayer(material, 'roof', `
         float grain = dot(diffuseColor.rgb, vec3(.2126,.7152,.0722));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.105,.111,.101) + grain * vec3(.74,.73,.68), .70);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.105,.111,.101) + grain * vec3(.88,.77,.625), .54);
       `);
       material.roughness = .95;
       material.envMapIntensity = .40;

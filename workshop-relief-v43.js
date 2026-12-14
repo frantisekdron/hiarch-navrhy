@@ -59,7 +59,7 @@ export function assignRelief(THREE, library, bytes) {
 // They share the original single shadow pass. Cutouts don't glow in the dark.
 export function finishSheet(material, atlas, daylight, minY, height) {
   const prior=material.onBeforeCompile, priorKey=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>priorKey+'|cut-paper-43';
+  material.customProgramCacheKey=()=>priorKey+'|cut-paper-44';
   material.onBeforeCompile=function(shader,renderer) {
     prior.call(this,shader,renderer);
     shader.uniforms.uCutLight={value:atlas};
@@ -82,11 +82,11 @@ export function finishSheet(material, atlas, daylight, minY, height) {
       float side = max(0.,dot(nCut,vec3(-.72,.51,-.47)));
       vec3 fill = vec3(.083,.123,.175)*(.26+.74*side);
       float ledge = .48 + .52*sky;
-      vec3 edge = vec3(.72,.86,1.)*grazing*grazing*.108;
-      outgoingLight *= .69 + .37*sky;
+      vec3 edge = vec3(.72,.86,1.)*grazing*grazing*.154;
+      outgoingLight *= .63 + .435*sky;
       outgoingLight *= mix(vec3(1.),vec3(.87,.916,.98),.65*(1.-sky));
       outgoingLight += (fill*diffuseColor.rgb*ledge+edge)*mix(.25,1.,uCutDay);
-      outgoingLight *= mix(vec3(1.),vec3(.20,.235,.275),smoothstep(.006,.84,recess));
+      outgoingLight *= mix(vec3(1.),vec3(.165,.193,.239),smoothstep(.004,.748,recess));
       #include <opaque_fragment>`);
   };
 }

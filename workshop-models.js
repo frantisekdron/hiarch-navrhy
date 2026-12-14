@@ -1,4 +1,4 @@
-import {finishSheet} from './workshop-relief-v43.js';
+import {finishSheet} from './workshop-relief-v43.js?v=44.0';
 import {addWorkshopModelReturn} from './workshop-lighting-v35.js?v=37.0';
 
 // Azimuth is measured from +Z (not camera space). Each setting is fixed on
@@ -87,7 +87,7 @@ export function createWorkshopModels({ THREE, sun, hemisphere, renderer, request
       if (!record.materials.has(key)) {
         const material = new THREE.MeshStandardMaterial({
           name: 'Styren · ' + role, color: stock[role], side,
-          roughness: .69, metalness: 0, envMapIntensity: .115
+          roughness: .56, metalness: 0, envMapIntensity: .167
         });
         if (height && role !== 'Base') addWorkshopModelReturn(material, practicalFill, direction, height);
         record.materials.set(key, material);

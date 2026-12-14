@@ -90,7 +90,7 @@ button:disabled{opacity:.45;cursor:default}
 .section-label{color:var(--muted)}
 h2{font-size:clamp(2rem,3.2vw,4rem);margin:12px 0 32px}
 .feature-pair,.neighbours{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,2.5vw,46px)}
-.feature-pair a{position:relative;display:block;background:#e8e7df}
+.feature-pair a{position:relative;display:block;aspect-ratio:1.48;background:#e8e7df}
 .feature-pair img{width:100%;height:auto;aspect-ratio:1.48;object-fit:contain}
 .feature-pair i{position:absolute;right:16px;bottom:16px}
 .feature-pair figcaption{font-size:15px;margin-top:14px}

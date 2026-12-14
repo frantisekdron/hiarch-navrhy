@@ -1,4 +1,21 @@
 (() => {
+  // Reserve the existing plate boxes, but do not compete with the hero for bandwidth.
+  const plates = document.querySelectorAll('template.below-fold');
+  function mountPlate(plate) {
+    plate.replaceWith(plate.content);
+  }
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      for (const {target, isIntersecting} of entries) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        const plate = target.querySelector('template.below-fold');
+        if (plate) mountPlate(plate);
+      }
+    }, {rootMargin:'140px 0px'});
+    plates.forEach(plate => observer.observe(plate.parentElement));
+  } else plates.forEach(mountPlate);
+
   const photos = JSON.parse(document.getElementById('photo-data').textContent);
   const name = document.querySelector('h1').textContent;
   const feature = document.getElementById('feature');

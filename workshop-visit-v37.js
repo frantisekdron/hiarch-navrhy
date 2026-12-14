@@ -67,7 +67,7 @@ function startRoom({fromDoor=false}={}){
   if(wasFocused)document.getElementById('galleryLoadingCenter').focus({preventScroll:true});
   for(const button of modelButtons)button.disabled=true;
   document.head.append(document.getElementById('roomPreloads').content);
-  import('./museum-v10.js?v=43.0').then(()=>{
+  import('./museum-v10.js?v=44.0').then(()=>{
     document.removeEventListener('click',useCatalogueBeforeRoom);
     companyDialog.removeEventListener('click',closeCompanyBeforeRoom);
   }).catch(()=>{
@@ -102,6 +102,10 @@ for(const link of catalogue.querySelectorAll('.project-card-link')){
   link.href=url;
 }
 if(preferences.get('projekt')||['ponk','svitidla','atlas'].includes(preferences.get('misto'))||location.hash==='#vstoupit')startRoom();
+else {
+  const view=document.getElementById('welcomePhoto');
+  view.replaceWith(view.content);
+}
 
 async function openBook(trigger) {
   try {

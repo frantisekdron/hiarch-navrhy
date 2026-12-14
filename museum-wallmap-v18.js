@@ -1,7 +1,6 @@
 import { mergeGeometries } from './assets/vendor/BufferGeometryUtils.js';
 import { PICK_LAYER } from './museum-performance-v28.js?v=35.0';
 
-const atlasImage = new URL('./assets/v41/atlas-mist.webp', import.meta.url);
 const atlasOrder = ['wurmova', 'selska84', 'transped', 'bystrc', 'nebovidy', 'ivancice', 'hustopece', 'koupelni'];
 const printWidth = 7.32, printHeight = 4.42;
 const printDepth = .103;
@@ -63,7 +62,10 @@ function fallbackPrint(THREE, projects) {
   return map;
 }
 
-export function addWallMap({ THREE, scene, projects, pickables, requestRender = () => {} }) {
+export function addWallMap({ THREE, scene, projects, pickables, compact=false, requestRender = () => {} }) {
+  // Same aspect ratio as the authored hit coordinates. The full-screen
+  // experience is a separate document, unaffected by this paper print.
+  const atlasImage=new URL(compact?'./assets/v44/print-mobile.webp':'./assets/v44/print.webp',import.meta.url);
   if (!THREE || !scene || !Array.isArray(projects)) {
     throw new TypeError('addWallMap requires THREE, scene and projects');
   }
@@ -88,16 +90,6 @@ export function addWallMap({ THREE, scene, projects, pickables, requestRender = 
   cover.material.color.setHex(0xffffff);
   // One decoded image covers the map, typesetting and all eight photographs.
   new THREE.TextureLoader().load(atlasImage.href, map => {
-    // The full-size interactive atlas opens separately. Preserve the authored
-    // coordinates of the hit areas while keeping the wall print at reading size.
-    const paper=document.createElement('canvas');
-    paper.width=1464;paper.height=884;
-    const context=paper.getContext('2d');
-    if(context){
-      context.imageSmoothingQuality='high';
-      context.drawImage(map.image,0,0,paper.width,paper.height);
-      map.image=paper;
-    }
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 4;
     installPrint(map);

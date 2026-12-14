@@ -18,8 +18,7 @@ export async function loadEquipmentTextures(THREE) {
       return map;
     } catch { return null; }
   }
-  const [perforation, bench] = await Promise.all([texture('oiled-pegboard.webp'), texture('butcher-block.webp')]);
-  return { perforation, bench };
+  return {bench:await texture('butcher-block.webp')};
 }
 
 export function installWorkshopEquipment({ THREE, scene, craft = {}, textures = {} }) {
@@ -36,7 +35,7 @@ export function installWorkshopEquipment({ THREE, scene, craft = {}, textures = 
   const materials = {
     solid: standard(.82), enamel: standard(.60, .16), steel: standard(.46, .43),
     wood: standard(.80, 0, { map: textures.bench || craft.veneer || null }),
-    peg: standard(.95, 0, { map: textures.perforation || null }),
+    peg: standard(.77, 0, { map: textures.bench || craft.veneer || null }),
     bulb: standard(.8, 0, { emissive: 0xffe7b9, emissiveIntensity: 1.5 })
   };
   const shade = 0x3e4945, iron = 0x444744, silver = 0xb9b9aa, dark = 0x303731;
@@ -147,11 +146,8 @@ export function installWorkshopEquipment({ THREE, scene, craft = {}, textures = 
     const h=2.37, cy=3.49;
     box(shade,cx,cy,.235,w+.095,h+.095,.21,0,'enamel');
     box(kraft,cx,cy,.36,w,h,.085);
-    quad(textures.perforation?0xffffff:kraft,cx,cy,.406,w,h,'peg');
-    if (!textures.perforation) {
-      for(let j=0;j<17;j++) for(let i=0;i<30;i++)
-        box(0x715947,cx-w*.476+i*w*.952/29,cy-h*.461+j*h*.922/16,.409,.019,.023,.003);
-    }
+    // The face shader draws the drilled pattern with a filtered lip at any distance.
+    quad(textures.bench?0xffffff:kraft,cx,cy,.406,w,h,'peg');
     for(const xs of [-1,1])for(const ys of [-1,1])fixing(cx+xs*(w/2-.082),cy+ys*(h/2-.083),.418);
     box(wood,cx,2.16,.53,w+.02,.07,.60);
   }

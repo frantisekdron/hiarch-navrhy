@@ -1,16 +1,16 @@
 import {showCompany} from './workshop-company-v37.js?v=43.0';
 import { detailLabel, detailPhoto, modelDetailView } from './workshop-details-v33.js?v=43.0';
-import { workshopObstacles, hallFurnitureObstacles } from './workshop-room.js?v=43.0';
+import { workshopObstacles, hallFurnitureObstacles } from './workshop-room.js?v=44.0';
 import {exhibitView,exhibitOrbitFitDistance,DISPLAY_SCALE_LABEL,KOUPLENI_MODEL_NOTE} from './museum-placement-v29.js?v=43.0';
-import {loadIndustrialAssets} from './museum-room-v25.js?v=43.0';
+import {loadIndustrialAssets} from './museum-room-v25.js?v=44.0';
 import {PICK_LAYER,reachableHit,galleryPixelRatio,galleryFieldOfView} from './museum-performance-v28.js?v=35.0';
 import {createGallerySpace,createFloorNavigation,floorBox,orbitDistance} from './museum-space-v29.js?v=39.1';
 import {createStaticWindowGlazing} from './museum-window-life-v16.js?v=39.0';
 
 import * as THREE from './assets/vendor/three.module.min.js';
-import {makeProjectModel,loadClientModels,prioritizeModel,setModelLoadingPaused,setOriginalDetails} from './museum-models-v22.js?v=43.0';
-import {buildGalleryRoom} from './museum-room-v25.js?v=43.0';
-import {addWallMap} from './museum-wallmap-v18.js?v=43.0';
+import {makeProjectModel,loadClientModels,prioritizeModel,setModelLoadingPaused,setOriginalDetails} from './museum-models-v22.js?v=44.0';
+import {buildGalleryRoom} from './museum-room-v25.js?v=44.0';
+import {addWallMap} from './museum-wallmap-v18.js?v=44.0';
 import {OrbitControls} from './assets/vendor/OrbitControls.js';
 import {bindGalleryTouch} from './museum-touch-v25.js?v=25.0';
 import {findPath} from './fd-pathfinding-v8.js?v=39.0';
@@ -532,7 +532,7 @@ function buildRoom(){
  const room=buildGalleryRoom({THREE,renderer,projects,makeProjectModel:(id,T)=>makeProjectModel(id,T,Math.min(renderer.capabilities.getMaxAnisotropy(),mobile.matches||limitedDevice?2:6)),labelTexture:textureText,artworks,requestRender:scheduleRender,industrialAssets});roomAtmosphere=room;scene=room.scene;benches=room.benches||[];pickOccluders=pickOccluderNames.map(name=>scene.getObjectByName(name)).filter(Boolean);windowGlazing=createStaticWindowGlazing({THREE,scene,layouts:windowLayouts});setModelFinish(modelFinish);tables.length=0;shell.dataset.floorReflections='room-probe';shell.dataset.floorMirrorPasses='0';shell.dataset.architectureBatches=String(scene.userData.staticArchitecture?.batches||0);shell.dataset.entranceDesign=scene.userData.entranceDesign||'';shell.dataset.modelWindows=String(room.tables.find(t=>t.featured)?.model?.userData.windowCount||0);tables.push(...room.tables);sceneObstacles.push(...workshopObstacles(tables));floorNavigation=createFloorNavigation(space,[
    ...sceneObstacles.map(obstacle=>floorBox(obstacle)),
    ...tables.map(table=>floorBox({...table,halfWidth:table.width/2,halfDepth:table.depth/2},.35))
- ]);for(const table of tables){table.planters=[];table.neighbours=tables;table.orbitBounds=space.orbitBounds;table.focusViews=layout.focusViews?.[table.group.userData.projectId];addGlazedTable(table)}shell.dataset.modelSizing=DISPLAY_SCALE_LABEL;shell.dataset.hallAuthoring='Blender';shell.dataset.hallPhysicalMetres=space.width+' × '+space.depth;shell.dataset.modelPlacement=JSON.stringify(tables.map(t=>({id:t.group.userData.projectId,...t.model.userData.displayPlacement})));shell.dataset.koupelniBatches=JSON.stringify(tables.find(t=>t.featured)?.model.userData.staticBatches || {});pickables.push(...room.pickables);doors=room.doors;doors.forEach(d=>d.userData.closedX=d.position.x);installModel=room.replaceModel;loadPlinthContact=room.loadPlinthContact;lightRig=room.setLighting;wallMap=addWallMap({THREE,scene,projects,pickables,requestRender:scheduleRender});const mapLight=galleryMapLight=new THREE.PointLight(0xf4f4dd,5,7,2);const atlas=layout.atlasCenter||layout.atlasPosition||[-space.width+.40,3.3,14.65*space.stretch];wallMap.group.position.fromArray(atlas);wallMap.group.rotation.y=Math.PI/2;const mapScale=.46;
+ ]);for(const table of tables){table.planters=[];table.neighbours=tables;table.orbitBounds=space.orbitBounds;table.focusViews=layout.focusViews?.[table.group.userData.projectId];addGlazedTable(table)}shell.dataset.modelSizing=DISPLAY_SCALE_LABEL;shell.dataset.hallAuthoring='Blender';shell.dataset.hallPhysicalMetres=space.width+' × '+space.depth;shell.dataset.modelPlacement=JSON.stringify(tables.map(t=>({id:t.group.userData.projectId,...t.model.userData.displayPlacement})));shell.dataset.koupelniBatches=JSON.stringify(tables.find(t=>t.featured)?.model.userData.staticBatches || {});pickables.push(...room.pickables);doors=room.doors;doors.forEach(d=>d.userData.closedX=d.position.x);installModel=room.replaceModel;loadPlinthContact=room.loadPlinthContact;lightRig=room.setLighting;wallMap=addWallMap({THREE,scene,projects,pickables,compact:mobile.matches||limitedDevice,requestRender:scheduleRender});const mapLight=galleryMapLight=new THREE.PointLight(0xf4f4dd,5,7,2);const atlas=layout.atlasCenter||layout.atlasPosition||[-space.width+.40,3.3,14.65*space.stretch];wallMap.group.position.fromArray(atlas);wallMap.group.rotation.y=Math.PI/2;const mapScale=.46;
  wallMap.group.scale.setScalar(mapScale);
  const mapView=(position)=>position.map((v,i)=>atlas[i]+(v-atlas[i])*mapScale/.74);
  wallMap.lookFrom=mapView(layout.atlasCamera);wallMap.mobileLookFrom=mapView(layout.atlasCameraMobile);wallMap.lookAt=atlas;wallMap.group.updateMatrixWorld(true);mapLight.position.set(atlas[0]+.9,atlas[1]+1.8,atlas[2]);scene.add(mapLight);
@@ -843,7 +843,7 @@ async function init(){
    loadProgress('interior',1);
    await Promise.all(['streets','quay'].map(kind=>requestSiteWorks(kind,true)));
    loadProgress('surroundings',1);
-   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='43.0';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
+   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='44.0';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
  let lastOrientation=globalThis.screen?.orientation?.type;
  const resize=()=>{
    const w=host.clientWidth,h=host.clientHeight;
