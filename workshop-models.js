@@ -1,14 +1,16 @@
+import {finishSheet} from './workshop-relief-v43.js';
 import {addWorkshopModelReturn} from './workshop-lighting-v35.js?v=37.0';
 
 // Azimuth is measured from +Z (not camera space). Each setting is fixed on
 // the studio floor so that turning a maquette reveals differently lit faces.
-const projectAzimuth = {wurmova:29,selska84:102,transped:57,bystrc:36,
-  nebovidy:85,ivancice:29,hustopece:212,koupelni:54};
+const projectAzimuth = {wurmova:116,selska84:114,transped:84,bystrc:41,
+  nebovidy:2,ivancice:25,hustopece:205,koupelni:39};
 
 // Only model and survey roots are registered. The benches, nameplates, displays
 // and the rest of the room retain their own materials in both presentations.
 export function createWorkshopModels({ THREE, sun, hemisphere, renderer, requestRender, practicalFill, maquettes }) {
   const roots = new Map();
+  const daylightMix={value:1};
   const decoratedOriginals = new WeakSet();
   const nativeSun = { position: sun.position.clone(), color: sun.color.clone(), bias: sun.shadow.normalBias };
   const nativeSky = hemisphere.color.clone(), nativeGround = hemisphere.groundColor.clone();
@@ -26,7 +28,7 @@ export function createWorkshopModels({ THREE, sun, hemisphere, renderer, request
     const id=focusTable?.group.userData.projectId;
     const azimuth=(projectAzimuth[id]??101) + (daylight ? keyAngle : activePreset==='neon' ? -28 : 22);
     const a=THREE.MathUtils.degToRad(azimuth);
-    const h=THREE.MathUtils.degToRad(daylight ? 30 : activePreset==='neon' ? 19 : 24);
+    const h=THREE.MathUtils.degToRad(daylight ? 32 : activePreset==='neon' ? 19 : 24);
     sun.position.set(65*Math.sin(a)*Math.cos(h),65*Math.sin(h),65*Math.cos(a)*Math.cos(h));
   }
   function setKeyAngle(angle) {
@@ -56,7 +58,7 @@ export function createWorkshopModels({ THREE, sun, hemisphere, renderer, request
 
   // The cut sheets, inset faces and site base use the same unpainted stock.
   // A small value change lets recessed openings read even in diffuse light.
-  const stock = { Sheet: 0xe9e7df, Recess: 0xcac8c0, Base: 0xdfdcd1 };
+  const stock = { Sheet: 0xf2f1ed, Recess: 0xc0c6c6, Base: 0xd7d5cf };
 
   function apply(record, plastic) {
     if (record.maquette) record.maquette.visible = plastic || record.waitingForOriginal;
@@ -85,7 +87,7 @@ export function createWorkshopModels({ THREE, sun, hemisphere, renderer, request
       if (!record.materials.has(key)) {
         const material = new THREE.MeshStandardMaterial({
           name: 'Styren · ' + role, color: stock[role], side,
-          roughness: .88, metalness: 0, envMapIntensity: .09
+          roughness: .69, metalness: 0, envMapIntensity: .115
         });
         if (height && role !== 'Base') addWorkshopModelReturn(material, practicalFill, direction, height);
         record.materials.set(key, material);
@@ -110,10 +112,16 @@ export function createWorkshopModels({ THREE, sun, hemisphere, renderer, request
         whiteCasts: !terrain || mesh.castShadow, receives: mesh.receiveShadow });
     });
     if (maquette) {
+      const span=new THREE.Box3().setFromObject(maquette);
+      const shaded=new Set();
       const finishFace = source => sheet(Object.hasOwn(stock, source.name) ? source.name : 'Sheet', source.side);
       maquette.traverse(mesh => {
         if (!mesh.isMesh) return;
         mesh.material = Array.isArray(mesh.material) ? mesh.material.map(finishFace) : finishFace(mesh.material);
+        if (maquettes.relief && mesh.geometry.attributes.cutUV && !shaded.has(mesh.material)) {
+          finishSheet(mesh.material,maquettes.relief,daylightMix,span.min.y,span.max.y-span.min.y);
+          shaded.add(mesh.material);
+        }
         mesh.castShadow = mesh.receiveShadow = true;
         mesh.userData.projectId = id;
       });
@@ -170,8 +178,8 @@ export function createWorkshopModels({ THREE, sun, hemisphere, renderer, request
       shadowCamera.far=-lightSpaceCenter.z+radius+4;
       // A raking key grazes the large flat styrene sheets. Keep the receiver
       // clear of its own depth sample, including on the smaller mobile atlas.
-      sun.shadow.bias=-.0012;
-      sun.shadow.normalBias=Math.max(.014,step*1.35);
+      sun.shadow.bias=-.0006;
+      sun.shadow.normalBias=Math.max(.005,step*1.28);
     }
     shadowCamera.updateProjectionMatrix();
     sun.shadow.needsUpdate = true;
@@ -202,6 +210,7 @@ export function createWorkshopModels({ THREE, sun, hemisphere, renderer, request
     if(activePreset!==preset)framedFinish=null;
     activePreset=preset;
     daylight=preset==='day';
+    daylightMix.value=daylight?1:0;
     if (finish === 'original') {
       sun.position.copy(nativeSun.position);
       sun.color.copy(nativeSun.color);
@@ -214,11 +223,11 @@ export function createWorkshopModels({ THREE, sun, hemisphere, renderer, request
     orientKey();
     sun.color.setHex(day ? 0xfff3df : preset==='neon' ? 0xdbe8ff : 0xffe8ca);
     // A weak neutral side light keeps reveals legible after the skylight dims.
-    sun.intensity = day ? 2.86 : preset === 'neon' ? .12 : .17;
+    sun.intensity = day ? 3.1 : preset === 'neon' ? .12 : .17;
     hemisphere.color.setHex(0xdde8f8);
     hemisphere.groundColor.setHex(0x9f927f);
-    hemisphere.intensity = day ? .77 : preset === 'neon' ? .31 : .39;
-    if (contactMaterial) contactMaterial.opacity = day ? .38 : .30;
+    hemisphere.intensity = day ? .67 : preset === 'neon' ? .31 : .39;
+    if (contactMaterial) contactMaterial.opacity = day ? .78 : .53;
     frameShadows();
   }
 

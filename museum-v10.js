@@ -1,17 +1,16 @@
-import {showCompany} from './workshop-company-v37.js';
-import { createWorkshopLens } from './workshop-lens-v35.js';
-import { detailLabel, modelDetailView } from './workshop-details-v33.js?v=39.0';
-import { workshopObstacles, hallFurnitureObstacles } from './workshop-room.js?v=39.1';
-import {exhibitView,exhibitOrbitFitDistance,DISPLAY_SCALE_LABEL,KOUPLENI_MODEL_NOTE} from './museum-placement-v29.js?v=39.0';
-import {loadIndustrialAssets} from './museum-room-v25.js?v=39.1';
+import {showCompany} from './workshop-company-v37.js?v=43.0';
+import { detailLabel, detailPhoto, modelDetailView } from './workshop-details-v33.js?v=43.0';
+import { workshopObstacles, hallFurnitureObstacles } from './workshop-room.js?v=43.0';
+import {exhibitView,exhibitOrbitFitDistance,DISPLAY_SCALE_LABEL,KOUPLENI_MODEL_NOTE} from './museum-placement-v29.js?v=43.0';
+import {loadIndustrialAssets} from './museum-room-v25.js?v=43.0';
 import {PICK_LAYER,reachableHit,galleryPixelRatio,galleryFieldOfView} from './museum-performance-v28.js?v=35.0';
 import {createGallerySpace,createFloorNavigation,floorBox,orbitDistance} from './museum-space-v29.js?v=39.1';
 import {createStaticWindowGlazing} from './museum-window-life-v16.js?v=39.0';
 
 import * as THREE from './assets/vendor/three.module.min.js';
-import {makeProjectModel,loadClientModels,prioritizeModel,setModelLoadingPaused,setOriginalDetails} from './museum-models-v22.js?v=39.0';
-import {buildGalleryRoom} from './museum-room-v25.js?v=39.1';
-import {addWallMap} from './museum-wallmap-v18.js?v=41.1';
+import {makeProjectModel,loadClientModels,prioritizeModel,setModelLoadingPaused,setOriginalDetails} from './museum-models-v22.js?v=43.0';
+import {buildGalleryRoom} from './museum-room-v25.js?v=43.0';
+import {addWallMap} from './museum-wallmap-v18.js?v=43.0';
 import {OrbitControls} from './assets/vendor/OrbitControls.js';
 import {bindGalleryTouch} from './museum-touch-v25.js?v=25.0';
 import {findPath} from './fd-pathfinding-v8.js?v=39.0';
@@ -58,7 +57,7 @@ let touchController=null, touchMode='select', touchRadius=0, pinchRadius=0;
 const desktopOffset=new THREE.Vector3();
 const orbitDirection=new THREE.Vector3(), orbitUp=new THREE.Vector3(0,1,0);
 let finishFlight=null,canonicalOrbitView=null;
-let detailProject=null, modelLens=null;
+let detailProject=null;
 const requestedAngle=Number(new URLSearchParams(location.search).get('uhel'));
 let keyAngle=Number.isFinite(requestedAngle)?Math.max(-75,Math.min(75,Math.round(requestedAngle/5)*5)):0;
 function updateKeyControl() {
@@ -100,11 +99,12 @@ function render(force=false){
  if(renderFrame){cancelAnimationFrame(renderFrame);renderFrame=0}
  if(!renderer||!camera||contextLost||(!force&&(!visible||document.hidden||document.querySelector('dialog[open]'))))return;
  loadNearbyBook();
+ if(visitStarted)updatePrints();
  updateExhibitDetail();
  roomAtmosphere?.updateLampShadow(camera);
- const subject=detailProject && !walking && selected>=0 ? tables[selected] : null;
- if(subject && modelLens)modelLens.draw(scene,camera,subject);
- else renderer.render(scene,camera);
+ // Keep the worktop and the model sharp, including close-ups. The standard
+ // antialiased buffer avoids retaining multisampled HDR and depth targets.
+ renderer.render(scene,camera);
  if(!frameCount)shell.dataset.firstFrameMs=performance.now().toFixed(1);
  shell.dataset.frames=String(++frameCount);
  shell.dataset.drawCalls=String(renderer.info.render.calls);
@@ -154,9 +154,14 @@ function requestSiteWorks(kind,required=false){
 function startVisitAssets(){
  if(visitStarted||!camera||contextLost)return;
  visitStarted=true;
- const loader=new THREE.ImageLoader();
+}
+const printLoader=new THREE.ImageLoader();
+function updatePrints(){
+ // Only the drawing on the desks is visible across the entire hall.
  for(const art of artworks){
-   loader.load(art.preview||art.image,image=>{
+   if(art.requested || (art.id!=='floor-5np' && (!art.mount || camera.position.distanceToSquared(art.mount)>196)))continue;
+   art.requested=true;
+   printLoader.load(art.preview||art.image,image=>{
      art.previewReady=true;
      // WebGL2 texture storage has a fixed size after the first upload.
      art.texture.dispose();
@@ -292,7 +297,7 @@ function focusProject(id,scroll=false,move=true,duration=900){
  if(shell.dataset.streetStatus==='unavailable')requestSiteWorks('streets');
  detailProject=null;
  prioritizeModel(id,{retry:true});mapMode=false;seatMode=null;lastProject=id;activeNote=null;selected=i;shell.dataset.selectedProject=id;markEntered();setWalking(false);const p=projects[i],t=tables[i];
- $('selectedExhibit').hidden=false;$('selectedImage').src=thumb(p);$('selectedImage').alt=p.name;$('selectedLocation').textContent=[p.city,p.year].filter(Boolean).join(' · ');$('selectedName').textContent=p.name;$('selectedScale').textContent=p.id==='koupelni'?KOUPLENI_MODEL_NOTE:`Měřítko ${DISPLAY_SCALE_LABEL} · podle dodaného modelu`;
+ $('selectedExhibit').hidden=false;$('selectedLocation').textContent=[p.city,p.year].filter(Boolean).join(' · ');$('selectedName').textContent=p.name;$('selectedScale').textContent=p.id==='koupelni'?KOUPLENI_MODEL_NOTE:`Měřítko ${DISPLAY_SCALE_LABEL} · podle dodaného modelu`;
  updateSelection();
  if(t&&move){
    const fov=galleryFieldOfView(host.clientWidth,host.clientHeight,false);
@@ -323,11 +328,17 @@ function setDetailView(instant=false){
  updateSelection();
  say(detailLabel(id)+'. Tažením můžete detail obejít.');
 }
-function updateSelection(){syncMapLighting();$('walkPad').hidden=!entered||!walking||mapMode||!!seatMode;$('orbitToolbar').hidden=mobile.matches||!entered||walking||mapMode||!!seatMode||selected<0;$('projectPager').hidden=!entered||selected<0||mapMode||!!seatMode;$('walkToggle').hidden=walking&&selected<0;$('pagerName').textContent=selected>=0?projects[selected]?.name:'Vybrat projekt';$('pagerDetail').disabled=selected<0;$('pagerScale').textContent='Fotografie projektu';shell.dataset.mode=mapMode?'map':seatMode?'seated':walking?'walk':selected>=0?'orbit':'entry';shell.dataset.selectedProject=selected>=0?(projects[selected]?.id||''):'';
+function updateSelection(){syncMapLighting();$('walkPad').hidden=!entered||!walking||mapMode||!!seatMode;$('orbitToolbar').hidden=mobile.matches||!entered||walking||mapMode||!!seatMode||selected<0;$('projectPager').hidden=!entered||selected<0||mapMode||!!seatMode;$('walkToggle').hidden=walking&&selected<0;$('pagerName').textContent=selected>=0?projects[selected]?.name:'Vybrat projekt';$('pagerDetail').disabled=selected<0;shell.dataset.mode=mapMode?'map':seatMode?'seated':walking?'walk':selected>=0?'orbit':'entry';shell.dataset.selectedProject=selected>=0?(projects[selected]?.id||''):'';
  const orbiting=shell.dataset.mode==='orbit', id=projects[selected]?.id;
  if(!orbiting)detailProject=null;
  const closeUp=Boolean(orbiting && id===detailProject);
  shell.dataset.framing=closeUp?'detail':'whole';
+ if(orbiting){
+   const image=String(closeUp?detailPhoto(id):1).padStart(2,'0');
+   const thumbUrl='assets/v23/portfolio/'+id+'/'+image+'-sm.webp';
+   if($('selectedImage').getAttribute('src')!==thumbUrl)$('selectedImage').src=thumbUrl;
+   $('pagerScale').textContent=closeUp?'Fotografie detailu ↗':'Fotografie a projekt ↗';
+ }
  const detailButton=$('modelDetailView');
  detailButton.hidden=!orbiting;
  detailButton.setAttribute('aria-pressed',String(closeUp));
@@ -431,14 +442,53 @@ function projectPageUrl(id){
  const query=new URLSearchParams();
  if(lightWasChosen && lighting.preset!=='day')query.set('svetlo',lighting.preset==='evening'?'noc':'neon');
  if(modelFinish==='original')query.set('material','puvodni');
- if(detailProject===id)query.set('pohled','detail');
+ if(detailProject===id){
+   query.set('pohled','detail');
+   query.set('snimek',String(detailPhoto(id)));
+ }
  if(keyAngle)query.set('uhel',String(keyAngle));
  return query.size?path+'?'+query:path;
 }
 function openProject(id){
  if(!projects.some(project=>project.id===id))return;
  suspendNavigation();
- location.assign(projectPageUrl(id));
+ const url=new URL(projectPageUrl(id),location.href);
+ if(selected>=0 && projects[selected].id===id && !walking && !mapMode){
+   url.searchParams.set('z','dilna');
+   // The model's own link always gives the composed view. Back restores this orbit.
+   const resume=new URL(location.pathname,location.origin);
+   resume.searchParams.set('projekt',id);
+   for(const [key,value] of url.searchParams){
+     if(!['z','snimek'].includes(key))resume.searchParams.set(key,value);
+   }
+   try{
+     sessionStorage.setItem('hiarch:view:'+id,JSON.stringify({
+       eye:camera.position.toArray(),aim:cameraTarget.toArray(),aspect:camera.aspect,
+       detail:detailProject===id,color:lighting.color,intensity:lighting.intensity
+     }));
+     resume.searchParams.set('navrat','1');
+   }catch{}
+   history.replaceState(history.state,'',resume);
+ }
+ location.assign(url.href);
+}
+function returnView(id,query){
+ if(query.get('navrat')!=='1')return;
+ try{
+   const saved=JSON.parse(sessionStorage.getItem('hiarch:view:'+id));
+   if(!saved || saved.detail!==(query.get('pohled')==='detail'))return;
+   if(/^#[a-f0-9]{6}$/i.test(saved.color) && saved.intensity>=0 && saved.intensity<=1.5){
+     lighting.color=saved.color;
+     lighting.intensity=Number(saved.intensity);
+     $('ledIntensity').value=Math.round(lighting.intensity*100);
+     applyLighting();
+   }
+   if(Math.abs(camera.aspect-saved.aspect)>.12)return;
+   if(![saved.eye,saved.aim].every(v=>Array.isArray(v)&&v.length===3&&v.every(x=>Number.isFinite(x)&&Math.abs(x)<100)))return;
+   if(cameraTarget.distanceTo(new THREE.Vector3(...saved.aim))>.1)return;
+   canonicalOrbitView=null;
+   flyTo(saved.eye,saved.aim,0);
+ }catch{}
 }
 function setModelFinish(value){
  if(value!=='original' && value!=='plastic')return;
@@ -587,7 +637,7 @@ async function showWallMap(projectId=null,trigger=host){
 }
 function showNote(key){const n=noteContent[key];if(!n)return;activeNote=activeNote===key?null:key;$('annotationCard').innerHTML=`<button class="note-close" data-note-close aria-label="Zavřít popisek">×</button><span class="eyebrow">KOUPELNÍ 2 / DETAIL</span><h3>${esc(n.title)}</h3><p>${esc(n.copy)}</p>${key==='hiarch'?'<button data-company="hiarch" class="note-more">O ateliéru HiARCH ↗</button>':'<button class="note-more" data-open="koupelni">Fotografie projektu ↗</button>'}`;updateHotspots();shell.dataset.annotation=activeNote||''}
 
-function openArtwork(id){suspendNavigation();const art=artworks.find(a=>a.id===id);if(!art)return;$('projectDialogBody').innerHTML=`<article class="artwork-detail"><div class="artwork-image"><img src="${esc(art.image)}" alt="${esc(art.title)}"></div><div><span class="eyebrow">KOUPELNÍ 2 / PROJEKTOVÝ PANEL</span><h2>${esc(art.title)}</h2><p>${esc(art.subtitle)}</p><a href="${esc(art.source)}" target="_blank" rel="noopener">Původní projektové podklady ↗</a></div></article>`;if(!$('projectDialog').open)$('projectDialog').showModal()}
+function openArtwork(id){suspendNavigation();const art=artworks.find(a=>a.id===id);if(!art)return;$('projectDialogBody').innerHTML=`<article class="artwork-detail"><div class="artwork-image"><img src="${esc(art.image)}" alt="${esc(art.title)}"></div><div><span class="eyebrow">KOUPELNÍ 2 / PROJEKTOVÝ PANEL</span><h2>${esc(art.title)}</h2><p>${esc(art.subtitle)}</p><a class="art-project-link" href="projekty/koupelni.html?snimek=${({'floor-5np':11,'axonometry':12,'real-building':1,'interior-living':10,'interior-bedroom':6,'interior-room':6})[id]||1}">Koupelní 2 · otevřít projekt ↗</a><a href="${esc(art.source)}" target="_blank" rel="noopener">Původní projektové podklady ↗</a></div></article>`;if(!$('projectDialog').open)$('projectDialog').showModal()}
 // The guestbook sits on the central brass table between the rear sofas.
 let bookLoading=false, bookRetry=0;
 function loadNearbyBook(){
@@ -755,7 +805,6 @@ async function init(){
  else if(linkedProject)lighting.preset='day';
  try{
    renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
-   if(!limitedDevice)modelLens=createWorkshopLens(THREE,renderer);
    loadProgress('sources',.3);
    shell.dataset.modelLoadStartMs=performance.now().toFixed(1);
    await Promise.all([
@@ -794,7 +843,7 @@ async function init(){
    loadProgress('interior',1);
    await Promise.all(['streets','quay'].map(kind=>requestSiteWorks(kind,true)));
    loadProgress('surroundings',1);
-   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='42.0';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
+   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='43.0';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
  let lastOrientation=globalThis.screen?.orientation?.type;
  const resize=()=>{
    const w=host.clientWidth,h=host.clientHeight;
@@ -846,6 +895,7 @@ async function init(){
  if(linkedProject){
    focusProject(linkedProject.id,false,true,0);
    if(query.get('pohled')==='detail')setDetailView(true);
+   returnView(linkedProject.id,query);
    if(transferEntryFocus)host.focus({preventScroll:true});
  }
  else if(atlasVisit){

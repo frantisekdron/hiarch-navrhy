@@ -42,7 +42,7 @@ export async function loadMaterialFinishes(THREE, mobile, dimensions, workshopSu
     return { albedo, normal, roughness };
   }
   const [floor, grain, brick, walnut, leather] = await Promise.all([
-    load('honed-floor.jpg', [stretch.x, stretch.z]),
+    Promise.resolve(workshopSurfaces).then(maps=>maps?.floor || load('honed-floor.jpg', [stretch.x, stretch.z])),
     load('mineral-grain.jpg', [2, 2]),
     // The workshop wall replaces this albedo on every ReclaimedBrick mesh.
     photographed('brick', [stretch.x * 1.58 / 1.40, stretch.y * 1.58 / 1.04], true,

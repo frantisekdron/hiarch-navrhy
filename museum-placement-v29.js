@@ -32,7 +32,7 @@ const streetBearing = {
   koupelni: -30, hustopece: -157, transped: 29, wurmova: -30.72,
   bystrc: -31, selska84: 55, ivancice: -25, nebovidy: 34
 };
-const approachPitch = { hustopece: 25, transped: 11, bystrc: 22 };
+const approachPitch = { hustopece: 19, transped: 11, bystrc: 18 };
 
 // Trunk and planter envelopes inside the hall. Blender maps (x, y) in metres to
 // (2x, -2y) in the horizontal plane of the gallery.
@@ -129,7 +129,7 @@ function fitCorners(corners, target, direction, projection, THREE, horizontalMar
 function fitExhibitAndPlate(corners, table, target, direction, projection, THREE, horizontal, top, bottom) {
   const building = fitCorners(corners, target, direction, projection, THREE, horizontal, top, bottom);
   const plate = table.nameplate?.userData;
-  if (!plate?.plaqueWidth) return building;
+  if (!plate?.plaqueWidth || ['wurmova','hustopece','bystrc'].includes(table.group.userData.projectId)) return building;
   const side = Math.abs(direction.x) > Math.abs(direction.z);
   const nx = side ? Math.sign(direction.x) : 0;
   const nz = side ? 0 : Math.sign(direction.z);
@@ -159,6 +159,8 @@ export function exhibitView(table, camera, THREE, isMobile = false, neighbours =
   if(authored){
     const aim=new THREE.Vector3(...authored.target);
     const eye=new THREE.Vector3(...authored.position);
+    if(id==='wurmova') eye.copy(aim).add(new THREE.Vector3(2.62,.82,1.43));
+    if(id==='koupelni') eye.lerp(aim,isMobile?.31:.22);
     const direction=eye.clone().sub(aim).normalize();
     const fit=exhibitOrbitFitDistance(table,aim,direction,camera,THREE,isMobile);
     const distance=roomOrbitDistance(aim,direction,Math.max(eye.distanceTo(aim),fit),table.orbitBounds);

@@ -27,11 +27,19 @@ export function createWorkshopContacts(THREE, tables, requestRender) {
       return;
     }
     map.colorSpace = THREE.NoColorSpace;
+    map.format = THREE.RedFormat;
+    map.unpackAlignment = 1;
     map.anisotropy = 4;
     const material = new THREE.MeshBasicMaterial({
       color: 0x27241f, alphaMap: map, transparent: true, opacity: strength,
       depthWrite: false, toneMapped: false
     });
+    // Eight grey masks. Red-only storage is sufficient at full resolution.
+    material.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <alphamap_fragment>',
+        'diffuseColor.a *= texture2D(alphaMap,vAlphaMapUv).r;');
+    };
+    material.customProgramCacheKey=()=>'workshop-contact-r8';
     const mesh = new THREE.Mesh(plane, material);
     mesh.name = 'Kontaktní stín · ' + id;
     mesh.scale.set(table.width, 1, table.depth);

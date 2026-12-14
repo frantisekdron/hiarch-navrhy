@@ -1,22 +1,22 @@
-import { createPracticalLights } from './workshop-practicals-v36.js?v=39.0';
-import { createWorkshopContacts } from './workshop-contacts-v35.js';
-import { installWorkshopRoom, loadWorkshopTextures } from './workshop-room.js?v=39.1';
+import { createPracticalLights } from './workshop-practicals-v36.js?v=43.0';
+import { createWorkshopContacts } from './workshop-contacts-v35.js?v=43.0';
+import { installWorkshopRoom, loadWorkshopTextures } from './workshop-room.js?v=43.0';
 import {
   loadMaterialFinishes, hasHallFinish, refineHallMaterial, bakedReliefStrength,
   createRoomProbe, applyFloorReflection, applyHallGlassFresnel, refineExhibitMaterials
-} from './museum-materials-v29.js?v=39.0';
+} from './museum-materials-v29.js?v=43.0';
 import { PICK_LAYER } from './museum-performance-v25.js?v=25.0';
 import { addExhibitUplighting } from './museum-exhibit-lighting-v28.js?v=37.0';
 import {
   DISPLAY_DENOMINATOR, EXHIBIT_SCALE, WORLD_UNITS_PER_METRE,
   placeExhibitModel
-} from './museum-placement-v29.js?v=39.0';
+} from './museum-placement-v29.js?v=43.0';
 
 import { consultationPrints, consultationBrands, takeDownFrames, fitSlidingDoors } from './workshop-stations-v34.js?v=36.0';
-import { installWorkshopEquipment, loadEquipmentTextures } from './workshop-equipment-v34.js';
+import { installWorkshopEquipment, loadEquipmentTextures } from './workshop-equipment-v34.js?v=43.0';
 import { applyWorkshopSurfaces, loadWorkshopSurfaces } from './workshop-surfaces-v34.js';
-import { createWorkshopModels } from './workshop-models.js?v=39.0';
-import { loadWorkshopMaquettes } from './workshop-maquettes.js?v=39.0';
+import { createWorkshopModels } from './workshop-models.js?v=43.0';
+import { loadWorkshopMaquettes } from './workshop-maquettes.js?v=43.0';
 import { loadWorkshopSite } from './workshop-siteworks.js?v=39.0';
 
 const assetDirectory = new URL('./assets/v25/', import.meta.url);
@@ -61,6 +61,8 @@ export async function loadIndustrialAssets({ THREE, mobile = false, onHallProgre
     loadEquipmentTextures(THREE),
     loadWorkshopMaquettes()
   ]);
+  // The leaf mask only samples .r. Avoid an RGBA allocation on every device.
+  if(leafShadow){leafShadow.format=THREE.RedFormat;leafShadow.unpackAlignment=1;}
   lightmap.channel = metadata.lightmap.uvChannel;
   lightmap.flipY = metadata.lightmap.flipY;
   lightmap.colorSpace = THREE.SRGBColorSpace;
@@ -148,6 +150,7 @@ function addPrints(THREE, parent, pickables, anchors, artworks, scope, metres = 
     const print = new THREE.Mesh(new THREE.PlaneGeometry(anchor.width * scale, anchor.height * scale), material);
     print.name = art.title;
     print.position.fromArray(anchor.position).multiplyScalar(scale);
+    art.mount=print.position;
     print.rotation.y = anchor.rotationY;
     if(anchor.roll)print.rotateZ(anchor.roll);
     print.userData.artworkId = anchor.id;

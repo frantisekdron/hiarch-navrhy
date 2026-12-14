@@ -1,4 +1,4 @@
-import {showCompany} from './workshop-company-v37.js';
+import {showCompany} from './workshop-company-v37.js?v=43.0';
 
 const room=document.getElementById('museum');
 const catalogue=document.getElementById('projectIndex');
@@ -39,6 +39,8 @@ function useCatalogueBeforeRoom(event){
   if(!model)return;
   const url=new URL(location.href);
   url.hash='';
+  url.searchParams.delete('pohled');
+  url.searchParams.delete('navrat');
   url.searchParams.set('projekt',model.dataset.focus);
   location.assign(url);
 }
@@ -65,7 +67,7 @@ function startRoom({fromDoor=false}={}){
   if(wasFocused)document.getElementById('galleryLoadingCenter').focus({preventScroll:true});
   for(const button of modelButtons)button.disabled=true;
   document.head.append(document.getElementById('roomPreloads').content);
-  import('./museum-v10.js?v=42.0').then(()=>{
+  import('./museum-v10.js?v=43.0').then(()=>{
     document.removeEventListener('click',useCatalogueBeforeRoom);
     companyDialog.removeEventListener('click',closeCompanyBeforeRoom);
   }).catch(()=>{
@@ -94,7 +96,7 @@ companyDialog.addEventListener('click',closeCompanyBeforeRoom);
 for(const button of modelButtons)button.disabled=false;
 for(const link of catalogue.querySelectorAll('.project-card-link')){
   const url=new URL(link.href);
-  for(const key of ['svetlo','material','uhel','pohled']){
+  for(const key of ['svetlo','material','uhel']){
     if(preferences.has(key))url.searchParams.set(key,preferences.get(key));
   }
   link.href=url;

@@ -88,6 +88,16 @@ export function addWallMap({ THREE, scene, projects, pickables, requestRender = 
   cover.material.color.setHex(0xffffff);
   // One decoded image covers the map, typesetting and all eight photographs.
   new THREE.TextureLoader().load(atlasImage.href, map => {
+    // The full-size interactive atlas opens separately. Preserve the authored
+    // coordinates of the hit areas while keeping the wall print at reading size.
+    const paper=document.createElement('canvas');
+    paper.width=1464;paper.height=884;
+    const context=paper.getContext('2d');
+    if(context){
+      context.imageSmoothingQuality='high';
+      context.drawImage(map.image,0,0,paper.width,paper.height);
+      map.image=paper;
+    }
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 4;
     installPrint(map);

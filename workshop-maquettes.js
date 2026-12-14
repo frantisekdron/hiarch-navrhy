@@ -1,3 +1,5 @@
+import * as THREE from './assets/vendor/three.module.min.js';
+import {readRelief,assignRelief} from './workshop-relief-v43.js';
 let libraryPromise;
 
 // The hall and its model loader share the same decoded maquette library.
@@ -7,6 +9,7 @@ export function loadWorkshopMaquettes() {
 }
 
 async function loadLibrary() {
+  const relief = readRelief();
   const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
     import('./assets/vendor/GLTFLoader.js'),
     import('./assets/vendor/meshopt_decoder.module.js')
@@ -25,5 +28,7 @@ async function loadLibrary() {
       console.warn('Workshop maquette unavailable:', file, error);
     }
   }));
+  try { assignRelief(THREE, library, await relief); }
+  catch { console.warn('Osvětlení maket používá základní režim.'); }
   return library;
 }

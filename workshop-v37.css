@@ -350,8 +350,8 @@ body.variant-a .company-tabs button[aria-selected=true] b{font-weight:800}
 
 /* Opening shot: only the real gallery architecture. Controls return after the
    doors finish opening. The page keeps native vertical scrolling throughout. */
-body.gallery-at-entry .museum-header{display:none}
-body.gallery-at-entry .museum-shell{height:100svh;min-height:0;max-height:none}
+
+
 body:is(.gallery-at-entry,.gallery-entering) .museum-shell :is(.museum-top,.museum-floor-controls,.walk-help,.mobile-projects-link,.project-pager,.orbit-toolbar,.walk-pad,.hotspot-layer){display:none!important}
 body.gallery-at-entry .museum-canvas{cursor:pointer}
 body.gallery-at-entry .museum-shell[data-renderer=loading] .museum-canvas{cursor:progress}

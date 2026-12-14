@@ -1,3 +1,4 @@
+import {joinery} from './workshop-edges-v43.js';
 // The side bench is built in shop coordinates. Its long axis runs along the wall,
 // its short axis points into the room. The gallery uses two world units per metre.
 const station = { x: -15.12, z: 18.55, length: 18.15, depth: 1.90 };
@@ -13,7 +14,7 @@ export async function loadEquipmentTextures(THREE) {
     try {
       const map = await loader.loadAsync(new URL('./assets/v34/equipment/' + file, import.meta.url).href);
       map.colorSpace = THREE.SRGBColorSpace;
-      map.anisotropy = 4;
+      map.anisotropy = 6;
       return map;
     } catch { return null; }
   }
@@ -366,7 +367,7 @@ export function installWorkshopEquipment({ THREE, scene, craft = {}, textures = 
   room.add(workLight,workLight.target);
 
   for(const [key,{shape,finish,items}] of batches) {
-    const mesh=new THREE.InstancedMesh(geos[shape],materials[finish],items.length);
+    const mesh=new THREE.InstancedMesh(geos[shape],shape==='box'?joinery(materials[finish]):materials[finish],items.length);
     mesh.name='Boční ponk · '+key;
     items.forEach(([matrix,tint],i)=>{
       mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color.setHex(tint));

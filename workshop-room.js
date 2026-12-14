@@ -1,5 +1,6 @@
+import {joinery} from './workshop-edges-v43.js';
 import {furnishStations, stockObstacle, draftingObstacles} from './workshop-stations-v34.js?v=36.0';
-import {workshopEquipmentObstacles} from './workshop-equipment-v34.js';
+import {workshopEquipmentObstacles} from './workshop-equipment-v34.js?v=43.0';
 // The hall has two world units per metre. The original building and terrain
 // anchors stay fixed while the cabinets underneath become open workbenches.
 const extensions = {
@@ -86,7 +87,7 @@ function canvasMap(THREE,width,height,paint) {
   paint(canvas.getContext('2d'));
   const texture=new THREE.CanvasTexture(canvas);
   texture.colorSpace=THREE.SRGBColorSpace;
-  texture.anisotropy=4;
+  texture.anisotropy=6;
   return texture;
 }
 
@@ -95,7 +96,7 @@ export async function loadWorkshopTextures(THREE) {
   async function load(file,base="./assets/v33/craft/",data=false) {
     const texture = await loader.loadAsync(new URL(base+file,import.meta.url).href);
     texture.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace;
-    texture.anisotropy = 4;
+    texture.anisotropy = 6;
     return texture;
   }
   // A missing optional finish must not prevent opening the portfolio.
@@ -104,6 +105,8 @@ export async function loadWorkshopTextures(THREE) {
     load('bench-fibres.webp','./assets/v34/',true),
     load('wurmova-working-drawing.webp','./assets/v34/'),load('bench-labels.webp')
   ].map(job=>job.catch(()=>null)));
+  // Three reads the red channel of a bump map.
+  if(bump){bump.format=THREE.RedFormat;bump.unpackAlignment=1;}
   if(labels) labels.flipY=false; // The catalogue atlas retains the supplied glTF UVs.
   return {veneer,bump,drawing,labels};
 }
@@ -212,7 +215,7 @@ export function installWorkshopRoom({THREE, scene, root, tables, artAnchors, dra
   group.name='Modelářská dílna';
   scene.add(group);
   const mat=(color,roughness=.84,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness:0,...extra});
-  const wood=mat(0xffffff,.84,{map:craft.veneer||birchGrain(THREE),bumpMap:craft.bump||null,bumpScale:.008});
+  const wood=mat(0xfcfaf7,.68,{map:craft.veneer||birchGrain(THREE),bumpMap:craft.bump||null,bumpScale:.012});
   const ply=mat(0x9c794f), steel=mat(0x4a534e,.66,{metalness:.18});
   const softMetal=mat(0xafb1a6,.63,{metalness:.32});
   const dark=mat(0x424641), white=mat(0xe6e4dc), card=mat(0xcaba9f);
@@ -414,7 +417,7 @@ export function installWorkshopRoom({THREE, scene, root, tables, artAnchors, dra
     white, card, printedSheet, add, box});
   let draws=0;
   for(const [shape,materials] of batches) for(const [material,matrices] of materials){
-    const mesh=new THREE.InstancedMesh(shapes[shape],material,matrices.length);
+    const mesh=new THREE.InstancedMesh(shapes[shape],shape==='box'?joinery(material):material,matrices.length);
     mesh.name='Dílna · '+shape;
     matrices.forEach((matrix,index)=>mesh.setMatrixAt(index,matrix));
     mesh.instanceMatrix.needsUpdate=true;

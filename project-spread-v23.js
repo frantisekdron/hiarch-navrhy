@@ -21,25 +21,99 @@
   if (angle && Number.isInteger(angle) && Math.abs(angle)<=75) preferences.set('uhel', String(angle));
   const source = query.get('z');
   const fromAtlas = source==='atlas' || source==='atlas-lehky';
-  document.querySelectorAll('[data-model-link],.back-link,.atelier,.neighbours a').forEach(link=>{
-    const isAtlasReturn = fromAtlas && link.classList.contains('back-link');
-    const url = new URL(isAtlasReturn ? (source==='atlas-lehky' ? '../atlas.html' : '../') : link.href,location.href);
-    if(isAtlasReturn){
-      if(source==='atlas')url.searchParams.set('misto','atlas');
-      url.searchParams.set('stavba',document.body.dataset.project);
-      const arrow=link.querySelector('i');
-      link.textContent='';
-      if(arrow)link.append(arrow);
-      link.append(' Zpět do Atlasu míst');
+  const project = document.body.dataset.project;
+  // Only restore the previous angle on the original project in this tab.
+  const back = document.querySelector('.back-link');
+  const model = document.querySelector('[data-model-link]');
+  if (fromAtlas) {
+    const url = new URL(source === 'atlas-lehky' ? '../atlas.html' : '../',location.href);
+    if (source==='atlas') url.searchParams.set('misto','atlas');
+    url.searchParams.set('stavba', project);
+    back.href = url;
+    back.querySelector('span').textContent = 'Zpět do Atlasu míst';
+  } else if (source==='dilna') {
+    back.href = model.href;
+    back.querySelector('span').textContent = 'Zpět k modelu';
+  }
+  document.querySelectorAll('[data-model-link],[data-detail-link],.back-link,.neighbours a,.atelier').forEach(link=>{
+    const url = new URL(link.href);
+    for(const [key,value] of preferences) url.searchParams.set(key,value);
+    if (link.closest('.neighbours') && fromAtlas) url.searchParams.set('z',source);
+    if (link===back && source==='dilna') {
+      if (query.get('pohled')==='detail') url.searchParams.set('pohled','detail');
+      url.searchParams.set('navrat','1');
     }
-    for(const [key,value] of preferences)url.searchParams.set(key,value);
-    if(link.hasAttribute('data-model-link') && query.get('pohled')==='detail')url.searchParams.set('pohled','detail');
     link.href=url;
+  });
+  // A normal click can reuse the previous page, including its WebGL context,
+  // when it is this exact table. A pasted or shared link works independently.
+  back.addEventListener('click', event=>{
+    if (source!=='dilna' || event.button!==0 || event.ctrlKey || event.metaKey ||
+        event.altKey || event.shiftKey || history.length<2 || !document.referrer) return;
+    const previous=new URL(document.referrer);
+    if (previous.origin!==location.origin || previous.pathname!==new URL('../',location.href).pathname ||
+        previous.searchParams.get('projekt')!==project || previous.searchParams.get('navrat')!=='1' ||
+        performance.getEntriesByType('navigation')[0]?.type!=='navigate')return;
+    event.preventDefault();
+    history.back();
+  });
+  const magnify = document.getElementById('magnify');
+  const viewer = large.parentElement;
+  function zoom(active, x=.5, y=.5) {
+    viewer.classList.toggle('zoom',active);
+    magnify.setAttribute('aria-pressed',String(active));
+    magnify.setAttribute('aria-label',active?'Zobrazit celý snímek':'Přiblížit snímek');
+    large.style.width=large.style.height='';
+    if(!active)return;
+    const photo=photos[current];
+    const scale=Math.min(viewer.clientWidth/photo.width,viewer.clientHeight/photo.height);
+    const amount=photo.kind==='plan'?3.2:2.1;
+    large.style.width=Math.max(viewer.clientWidth,Math.round(photo.width*scale*amount))+'px';
+    large.style.height=Math.max(viewer.clientHeight,Math.round(photo.height*scale*amount))+'px';
+    viewer.scrollLeft=viewer.scrollWidth*x-viewer.clientWidth/2;
+    viewer.scrollTop=viewer.scrollHeight*y-viewer.clientHeight/2;
+  }
+  magnify.addEventListener('click',()=>zoom(!viewer.classList.contains('zoom')));
+  large.addEventListener('click',e=>{
+    if(performance.now()<noZoomUntil)return;
+    const rect=viewer.getBoundingClientRect();
+    zoom(!viewer.classList.contains('zoom'),(e.clientX-rect.x)/rect.width,(e.clientY-rect.y)/rect.height);
+  });
+  let messageTimer, noZoomUntil=0;
+  let pan;
+  viewer.addEventListener('pointerdown',e=>{
+    if(!viewer.classList.contains('zoom')||e.pointerType!=='mouse'||e.button!==0)return;
+    pan={x:e.clientX,y:e.clientY,left:viewer.scrollLeft,top:viewer.scrollTop};
+  });
+  viewer.addEventListener('pointermove',e=>{
+    if(!pan || !(e.buttons&1))return;
+    const dx=e.clientX-pan.x,dy=e.clientY-pan.y;
+    if(Math.abs(dx)+Math.abs(dy)<4)return;
+    viewer.setPointerCapture(e.pointerId);
+    viewer.classList.add('dragging');
+    viewer.scrollLeft=pan.left-dx;
+    viewer.scrollTop=pan.top-dy;
+    noZoomUntil=performance.now()+240;
+  });
+  function stopPan(){pan=null;viewer.classList.remove('dragging')}
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])viewer.addEventListener(name,stopPan);
+  viewer.addEventListener('dragstart',e=>e.preventDefault());
+  const message=document.getElementById('share-status');
+  document.querySelector('[data-share]').addEventListener('click',async ()=>{
+    const address = new URL(location.pathname,location.origin);
+    address.searchParams.set('snimek',current+1);
+    let ok=true;
+    try{ await navigator.clipboard.writeText(address.href) } catch { ok=false }
+    message.textContent=ok?'Odkaz na snímek zkopírován':address.href;
+    message.hidden=false;
+    clearTimeout(messageTimer);
+    messageTimer=setTimeout(()=>message.hidden=true,ok?2600:15000);
   });
   const pad = n => String(n).padStart(2, '0');
 
   function showLarge() {
     const image = photos[current];
+    zoom(false);
     large.alt = name + ' – ' + image.caption;
     large.src = image.src;
     large.parentElement.dataset.kind = image.kind;
@@ -47,10 +121,17 @@
   function display(index, announce = true) {
     if (!visible.includes(index)) return;
     current = index;
+    message.hidden=true;
+    document.querySelector('[data-detail-link]').classList.toggle('has-match',index===Number(document.body.dataset.detailFrame)-1);
+    const address=new URL(location.href);
+    if(index || address.searchParams.has('snimek')) address.searchParams.set('snimek',index+1);
+    if(address.href!==location.href) history.replaceState(history.state,'',address);
     const image = photos[index];
     feature.alt = name + ' – ' + image.caption;
     feature.width = image.width;
     feature.height = image.height;
+    // A very small crop is safe on photographs only. Preserve the full sheet for drawings.
+    feature.dataset.fit = image.kind==='photo' && Math.abs(image.width/image.height-1.345)<.065 ? 'fill':'contain';
     feature.srcset = image.srcset;
     feature.src = image.src;
     feature.parentElement.dataset.kind = image.kind;
@@ -103,7 +184,11 @@
     enlarge(link);
   }));
   document.querySelector('[data-dismiss]').addEventListener('click', () => modal.close());
-  modal.addEventListener('close', () => returnFocus?.focus({ preventScroll: true }));
+  modal.addEventListener('close', () => {
+    if(modal.open)return;
+    large.removeAttribute('src');zoom(false);
+    returnFocus?.focus({ preventScroll: true });
+  });
   document.addEventListener('keydown', event => {
     if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -114,7 +199,7 @@
   document.querySelectorAll('[data-gesture]').forEach(surface => {
     let start, suppressClickUntil = 0;
     surface.addEventListener('pointerdown', event => {
-      if (!event.isPrimary) { start = null; return; }
+      if (surface.classList.contains('zoom') || !event.isPrimary) { start = null; return; }
       if (event.button !== 0 || event.target.closest('button')) return;
       start = { id: event.pointerId, x: event.clientX, y: event.clientY };
     });
@@ -125,6 +210,7 @@
       start = null;
       if (Math.abs(dx) > 42 && Math.abs(dx) > 1.35 * Math.abs(dy)) {
         suppressClickUntil = performance.now() + 450;
+        noZoomUntil=suppressClickUntil;
         step(dx < 0 ? 1 : -1);
       }
     });
@@ -132,5 +218,6 @@
       if (event.target === feature && performance.now() > suppressClickUntil) enlarge();
     });
   });
-  display(0, false);
+  const firstFrame=Number(query.get('snimek'))-1;
+  display(visible.includes(firstFrame)?firstFrame:0, false);
 })();
