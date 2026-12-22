@@ -1,7 +1,6 @@
-import {fetchJoinery, shadeJoinery, restoreGarden, finishAnnex} from './workshop-rays-v44.js';
-import { createPracticalLights } from './workshop-practicals-v36.js?v=43.0';
-import { createWorkshopContacts } from './workshop-contacts-v35.js?v=43.0';
-import { installWorkshopRoom, loadWorkshopTextures } from './workshop-room.js?v=44.0';
+import {fetchJoinery, shadeJoinery, shadeSurvey, restoreGarden, finishAnnex} from './workshop-rays-v44.js?v=45.0';
+import { createPracticalLights } from './workshop-practicals-v36.js?v=45.0';
+import { installWorkshopRoom, loadWorkshopTextures } from './workshop-room.js?v=45.0';
 import {
   loadMaterialFinishes, hasHallFinish, refineHallMaterial, bakedReliefStrength,
   createRoomProbe, applyFloorReflection, applyHallGlassFresnel, refineExhibitMaterials
@@ -16,8 +15,8 @@ import {
 import { consultationPrints, consultationBrands, takeDownFrames, fitSlidingDoors } from './workshop-stations-v34.js?v=36.0';
 import { installWorkshopEquipment, loadEquipmentTextures } from './workshop-equipment-v34.js?v=44.0';
 import { applyWorkshopSurfaces, loadWorkshopSurfaces } from './workshop-surfaces-v34.js?v=44.0';
-import { createWorkshopModels } from './workshop-models.js?v=44.0';
-import { loadWorkshopMaquettes } from './workshop-maquettes.js?v=44.0';
+import { createWorkshopModels } from './workshop-models.js?v=45.0';
+import { loadWorkshopMaquettes } from './workshop-maquettes.js?v=45.0';
 import { loadWorkshopSite } from './workshop-siteworks.js?v=39.0';
 
 const assetDirectory = new URL('./assets/v25/', import.meta.url);
@@ -487,7 +486,7 @@ export function buildGalleryRoom({
   scene.add(hemisphere, sun);
 
   const practicals=createPracticalLights(THREE,scene,renderer,tables,metadata,industrialAssets.finishes.mobile);
-  shadeJoinery(THREE,scene,industrialAssets.joinery);
+  const contacts = shadeJoinery(THREE,scene,industrialAssets.joinery,tables);
   finishAnnex(THREE,scene);
   scene.userData.fixedExhibitLights=practicals.positions;
   scene.userData.staticArchitecture = { batches: hall.batches };
@@ -498,7 +497,10 @@ export function buildGalleryRoom({
   const uplighting = addExhibitUplighting({ THREE, tables });
   tables.forEach((table, index) => releaseUplightInputs(table.model, inputs[index]));
 
-  const workshop = createWorkshopModels({ THREE, sun, hemisphere, renderer, requestRender, practicalFill: practicals.fill, maquettes: industrialAssets.maquettes });
+  const workshop = createWorkshopModels({ THREE, sun, hemisphere, renderer, requestRender, practicalFill: practicals.fill,
+    maquettes: industrialAssets.maquettes,
+    shadeSite:(material,id)=>shadeSurvey(material,industrialAssets.joinery,id),
+    projectGlass: finishes.projectedProbe && (shader=>applyFloorReflection(THREE,shader,finishes.projectedProbe)) });
   tables.forEach(table => workshop.mount(table.model));
   let currentLighting = {};
 
@@ -517,7 +519,6 @@ export function buildGalleryRoom({
 
   const baseEnvironment = new WeakMap();
   let preset = 'day', environmentLevel = lightLevels.day.environment;
-  const contacts = createWorkshopContacts(THREE, tables, requestRender);
   const contactLevel = {opacity: .34};
   let neonStrength = 0;
   const amber = new THREE.Color(0xFFE1AD), tint = new THREE.Color();
@@ -577,7 +578,7 @@ export function buildGalleryRoom({
     sun.castShadow=day;
     practicals.update(preset,tint,amount,color);
     workshop.light(preset,contactLevel);
-    contacts.setStrength(contactLevel.opacity);
+    contacts.strength.value=contactLevel.opacity;
     practicals.refresh();
     requestRender();
   }
@@ -611,7 +612,7 @@ export function buildGalleryRoom({
         });
         table.frame.add(mount);
         table.approach = mount;
-        workshop.mount(mount, true);
+        workshop.mount(mount, true, id);
         updateModelEnvironment(mount);
       });
       practicals.refresh();
@@ -656,5 +657,5 @@ export function buildGalleryRoom({
 
   setLighting();
   refreshDayShadows();
-  return { scene, tables, benches, pickables, doors, replaceModel, setLighting, setModelFinish, focusModelShadows(table){workshop.focus(table);practicals.focus(table)}, updateLampShadow:practicals.viewpoint, setKeyAngle: workshop.setKeyAngle, get modelFinish() { return workshop.finish; }, loadPlinthContact: contacts.load, loadSiteWorks };
+  return { scene, tables, benches, pickables, doors, replaceModel, setLighting, setModelFinish, focusModelShadows(table){workshop.focus(table);practicals.focus(table)}, updateLampShadow:practicals.viewpoint, setKeyAngle: workshop.setKeyAngle, get modelFinish() { return workshop.finish; }, loadSiteWorks };
 }

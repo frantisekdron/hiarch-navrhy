@@ -1,5 +1,5 @@
 import * as THREE from './assets/vendor/three.module.min.js';
-import {readRelief,assignRelief} from './workshop-relief-v43.js?v=44.0';
+import {readRelief,assignRelief} from './workshop-relief-v43.js?v=45.0';
 let libraryPromise;
 
 // The hall and its model loader share the same decoded maquette library.

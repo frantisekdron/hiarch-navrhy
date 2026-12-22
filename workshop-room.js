@@ -228,18 +228,28 @@ export function installWorkshopRoom({THREE, scene, root, tables, artAnchors, dra
   const softMetal=mat(0xafb1a6,.63,{metalness:.32});
   const dark=mat(0x424641), white=mat(0xe6e4dc), card=mat(0xcaba9f);
   const grey=mat(0xb8b9b1), pencil=mat(0xaf6c3d);
-  const printedSheet=mat(0xffffff,.94,{map:craft.drawing||null});
-  if(craft.drawing) {
-    printedSheet.onBeforeCompile=shader=>{
-      shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-        float graphite=texture2D(map,vMapUv).r;
-        vec3 sheet=vec3(graphite,graphite+.003,graphite-.027);
+  // The drawing, grid and rule are single-ink prints. Keep the linework at
+  // full resolution and restore the stock and ink tint in one shared program.
+  function print(map,roughness,slope,offset) {
+    const m=mat(0xffffff,roughness,{map:map||null});
+    if (!map) return m;
+    map.format=THREE.RedFormat;
+    map.unpackAlignment=1;
+    map.colorSpace=THREE.NoColorSpace;
+    m.onBeforeCompile=shader=>{
+      shader.uniforms.uPrintTint={value:[...slope,...offset]};
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+        uniform vec4 uPrintTint;`).replace('#include <map_fragment>',`
+        float ink=texture2D(map,vMapUv).r;
+        vec3 sheet=vec3(ink,ink*uPrintTint.xy+uPrintTint.zw);
         diffuseColor.rgb*=sheet*(sheet*(sheet*.305306+.682171)+.012523);`);
     };
-    printedSheet.customProgramCacheKey=()=>'graphite-44';
+    m.customProgramCacheKey=()=>'one-ink-45';
+    return m;
   }
-  const matSurface=mat(0xffffff,.95,{map:cuttingGrid(THREE)});
-  const ruleSurface=mat(0xffffff,.68,{map:scaleMarkings(THREE)});
+  const printedSheet=print(craft.drawing,.94,[1,1],[.003,-.027]);
+  const matSurface=print(cuttingGrid(THREE),.95,[.862,.686],[.152,.184]);
+  const ruleSurface=print(scaleMarkings(THREE),.68,[.972,.965],[.041,.031]);
   const shapes = {
     box:new THREE.BoxGeometry(1,1,1),
     sheet:new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),

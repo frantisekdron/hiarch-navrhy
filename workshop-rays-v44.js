@@ -5,8 +5,8 @@ export async function fetchJoinery(THREE) {
   if (!globalThis.DecompressionStream) return null;
   try {
     const [image, bytes] = await Promise.all([
-      new THREE.TextureLoader().loadAsync(new URL('./assets/v44/fittings.webp', import.meta.url).href),
-      fetch(new URL('./assets/v44/fittings.bin', import.meta.url)).then(r =>
+      new THREE.TextureLoader().loadAsync(new URL('./assets/v45/fittings.webp', import.meta.url).href),
+      fetch(new URL('./assets/v45/fittings.bin', import.meta.url)).then(r =>
         new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
     ]);
     const n = new DataView(bytes).getUint16(0,true);
@@ -28,19 +28,55 @@ function layer(material,id,patch) {
     prior.call(this,shader,renderer);
     patch(shader);
   };
-  material.customProgramCacheKey = () => key+'|joinery-light-44-'+id;
+  material.customProgramCacheKey = () => key+'|joinery-light-45-'+id;
   material.needsUpdate = true;
 }
 
-export function shadeJoinery(THREE,scene,bake) {
-  if (!bake) return;
+// Terrain is static in the workshop. Its charts use the free strips between
+// the worktops, so a change of viewing angle never detaches a footprint.
+export function shadeSurvey(material,bake,id) {
+  const chart=bake?.info.sites?.[id];
+  if (!chart) return;
+  const [[x0,z0,dx,dz],[x,y,width,height]]=chart, [w,h]=bake.info.size;
+  const sx=(width-1)/(dx*w), sz=(height-1)/(dz*h);
+  layer(material,'site',shader=>{
+    shader.uniforms.uFittings={value:bake.image};
+    shader.uniforms.uGroundChart={value:[sx,sz,(x+.5)/w-x0*sx,(y+.5)/h-z0*sz]};
+    shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
+uniform vec4 uGroundChart;
+varying vec2 vGroundUv;`).replace('#include <begin_vertex>',`#include <begin_vertex>
+vGroundUv=(modelMatrix*vec4(transformed,1.)).xz * uGroundChart.xy + uGroundChart.zw;`).replace('#include <shadowmap_vertex>',`transformedNormal=faceforward(transformedNormal,mvPosition.xyz,transformedNormal);
+#include <shadowmap_vertex>`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+varying vec2 vGroundUv;
+uniform sampler2D uFittings;`).replace('#include <opaque_fragment>',`float foot=texture2D(uFittings,vGroundUv).r;
+outgoingLight *= mix(vec3(1.),vec3(.18,.19,.205),smoothstep(.0,.78,foot));
+#include <opaque_fragment>`);
+  });
+}
+
+// Contact charts were traced on the installed exhibits, in worktop space.
+// This keeps the shadow on the same fragment as the grain at every angle.
+// The off-centre side returns are included in those transforms.
+export function shadeJoinery(THREE,scene,bake,tables) {
+  const strength={value:0}, slots=new Map();
+  const contacts={strength,update(table) {
+    const slot=slots.get(table);
+    if (!slot) return;
+    const {attribute,index,rect}=slot;
+    attribute.setXYZW(index,...(table.model.userData.loading ? [0,0,0,0] : rect));
+    attribute.needsUpdate=true;
+  }};
+  if (!bake) return contacts;
   const {image,info,rects,daylight} = bake;
   const [w,h] = info.size;
   const lookup = new Map();
   scene.traverse(n=>{
     if (n.isInstancedMesh && (n.name.startsWith('Dílna ·') || n.name.startsWith('Boční ponk ·')))
     {
-      const key=[n.name,n.material.color.getHexString(),n.count].join('/');
+      // The finish is art-directed independently of the light bake.
+      const surface=n.material.map?.name==='Cut oak' ? 'Cut oak' : n.material.color.getHexString();
+      const key=[n.name,surface,n.count].join('/');
       if(!lookup.has(key))lookup.set(key,[]);
       lookup.get(key).push(n);
     }
@@ -66,6 +102,17 @@ export function shadeJoinery(THREE,scene,bake) {
     total+=count;
     const board=name.endsWith('peg/face') && mesh.material.map;
     const wood=mesh.material.map?.name==='Cut oak';
+    if (wood) {
+      const attribute=new THREE.InstancedBufferAttribute(new Uint16Array(count*4),4);
+      geometry.setAttribute('cutContact',attribute);
+      for(const [index,x,y,width,depth] of info.receivers) {
+        const z=mesh.instanceMatrix.array[index*16+14];
+        const table=tables.find(t=>Math.abs(t.z-z)<.001);
+        if (!table) continue;
+        slots.set(table,{attribute,index,rect:[x,y,width-1,depth-1]});
+        contacts.update(table);
+      }
+    }
     layer(mesh.material,board?'peg':wood?'oak':'faces',shader=>{
       if(board) shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
         vec2 cell=vMapUv*vec2(74.,41.);
@@ -77,18 +124,32 @@ export function shadeJoinery(THREE,scene,bake) {
         float glow=clamp((rim-reveal)*(-peg.y*2.7+.35),-.18,.58);
         vec3 board=texture2D(map,vMapUv).rgb*vec3(.66,.62,.56);
         diffuseColor.rgb*=mix(board*(1.+glow),vec3(.018,.014,.009),reveal);`);
-      if(wood) shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-        // Preserve the scale of the grain on short drawer fronts and cut edges.
-        vec2 span=vFaceMask.x*vBoardSize.zy+vFaceMask.y*vBoardSize.xz+vFaceMask.z*vBoardSize.xy;
-        vec2 st=(vMapUv-.5)*max(span/vec2(3.1,2.1),vec2(.13,.027))+.5;
-        vec3 grain=texture2D(map,st).rgb;
-        vec3 pores=texture2D(map,st*vec2(1.87,2.65)+vec2(.27,.51)).rgb;
-        float edgeCut=1.-vFaceMask.y;
-        vec3 oak=mix(grain,pores,.22);
-        oak=mix(oak,vec3(.46,.26,.127),.23);
-        oak*=vec3(1.,.945,.84)*(1.-.085*edgeCut);
-        diffuseColor.rgb*=oak;`).replace('#include <roughnessmap_fragment>',`
-        float roughnessFactor=clamp(.65-oak.g*.51,.32,.61);`);
+      if(wood) {
+        shader.uniforms.uContactStrength=strength;
+        shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
+          attribute vec4 cutContact;
+          varying vec3 vFoot;`).replace('#include <begin_vertex>',`#include <begin_vertex>
+          vFoot=vec3((cutContact.xy+.5+(position.xz+.5)*cutContact.zw)/vec2(${w}.,${h}.),
+            step(.5,normal.y)*step(1.,cutContact.z));`);
+        shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+          varying vec3 vFoot;
+          uniform float uContactStrength;`).replace('#include <map_fragment>',`
+          // Track real board dimensions instead of stretching one print per box.
+          vec2 span=vFaceMask.x*vBoardSize.zy+vFaceMask.y*vBoardSize.xz+vFaceMask.z*vBoardSize.xy;
+          vec2 st=(vMapUv-.5)*max(span/vec2(2.42,1.36),vec2(.10,.024))+.5;
+          vec3 grain=texture2D(map,st).rgb;
+          vec3 pores=texture2D(map,st*vec2(1.61,1.97)+vec2(.28,.65)).rgb;
+          vec3 oak=mix(mix(grain,pores,.25),vec3(.48,.307,.19),.196);
+          // Alternating plies fade before they become sub-pixel stripes.
+          float section=(vBoardPoint.y+.5)*vBoardSize.y*78.;
+          float clarity=1.-smoothstep(.15,.55,fwidth(section));
+          float ply=abs(fract(section)-.5);
+          float seam=(1.-smoothstep(.04,.21,ply))*clarity;
+          float edgeCut=(1.-vFaceMask.y)*(1.-step(.18,vBoardSize.y));
+          oak*=vec3(.985,.965,.923)*(1.-edgeCut*(.09+.48*seam));
+          diffuseColor.rgb*=oak;`).replace('#include <roughnessmap_fragment>',`
+          float roughnessFactor=clamp(.65-oak.g*.51,.32,.61);`);
+      }
 
       shader.uniforms.uFittings={value:image};
       shader.uniforms.uShopDay=daylight;
@@ -109,8 +170,10 @@ export function shadeJoinery(THREE,scene,bake) {
         float windowSun=max(0.,(shopIrr-.618)*2.68)*uShopDay;
         vec3 shopOcclusion=mix(vec3(1.),vec3(.18,.146,.11),1.-pow(1.-contact,1.8));
         vec3 indirect=mix(vec3(1.),vec3(.68,.715,.76),uShopDay);
-        outgoingLight = outgoingLight*indirect + (outgoingLight*.34+diffuseColor.rgb*vec3(.53,.39,.245))*windowSun;
+        outgoingLight = outgoingLight*indirect + (outgoingLight*.34+diffuseColor.rgb*vec3(.475,.389,.297))*windowSun;
         outgoingLight *= shopOcclusion;
+        ${wood ? `float footprint = texture2D(uFittings,vFoot.xy).r*vFoot.z;
+        outgoingLight *= 1.-min(.92,footprint*(1.12-.16*footprint)*uContactStrength*1.55);` : ''}
         #include <opaque_fragment>`);
     });
   }
@@ -125,6 +188,8 @@ export function shadeJoinery(THREE,scene,bake) {
       #include <opaque_fragment>`);
   });
   scene.userData.workshopBakedFittings=total;
+  scene.userData.workshopContactCharts=slots.size;
+  return contacts;
 }
 
 // These are the real branch joints and opposing leaf tips of the original

@@ -35,7 +35,10 @@ export function createPracticalLights(THREE, scene, renderer, tables, metadata, 
     spot.penumbra=.82;
     const shadow=spot.shadow;
     shadow.mapSize.setScalar(mobile?768:1024);
-    shadow.camera.near=.16;shadow.bias=-.0002;shadow.normalBias=.004;
+    shadow.camera.near=.16;
+    // Keep a penumbra-sized offset as the beam widens on larger benches.
+    shadow.bias=-.00012;
+    shadow.normalBias=2.9*distance*Math.tan(spot.angle)/shadow.mapSize.x;
     shadow.autoUpdate=false;
     scene.add(spot,spot.target);
     table.workLight=spot;
@@ -94,7 +97,7 @@ export function createPracticalLights(THREE, scene, renderer, tables, metadata, 
   function refresh() {
     if(shadowSpot){shadowSpot.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true}
   }
-  const warm=new THREE.Color(0xffe1b9), neutral=new THREE.Color(0xfff2e5);
+  const warm=new THREE.Color(0xffebd5), neutral=new THREE.Color(0xfff2e5);
   const requested=new THREE.Color();
   function update(preset,accent,amount,color){
     mode=preset;
@@ -107,7 +110,7 @@ export function createPracticalLights(THREE, scene, renderer, tables, metadata, 
       if(Math.min(requested.r,requested.g,requested.b)>.68)fill.tint.value.copy(requested);
       else fill.tint.value.lerp(requested,.32);
     }
-    fill.warm.value=day?0:neon?.16:.23;
+    fill.warm.value=day?0:neon?.16:.144;
     fill.accent.value=neon?.58*amount:0;
     spill.warm.value=day?0:neon?.055:.14;
     spill.accent.value=neon?.39*amount:0;
@@ -120,7 +123,7 @@ export function createPracticalLights(THREE, scene, renderer, tables, metadata, 
       // The task lamp remains readable when the separate RGB channel is dimmed.
       spot.color.copy(neon?neutral:warm);
       if(neon)spot.color.lerp(fill.tint.value,.28*amount);
-      spot.intensity=day?0:(neon?2.16:2.55)*distance**spot.decay;
+      spot.intensity=day?0:(neon?2.16:2.63)*distance**spot.decay;
       positions[i].intensity=spot.intensity;
     });
   }

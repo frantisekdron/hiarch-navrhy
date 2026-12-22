@@ -2,7 +2,7 @@ import {applyExhibitSurfaceDetail} from './museum-exhibit-surfaces-v31.js?v=31.0
 import {addKoupelniShades} from './museum-koupelni-shades-v30.js';
 import {makeProjectModel as makeKoupelni} from './museum-koupelni-v18.js?v=18.0';
 
-import {loadWorkshopMaquettes} from './workshop-maquettes.js?v=44.0';
+import {loadWorkshopMaquettes} from './workshop-maquettes.js?v=45.0';
 
 const ids = ['hustopece','transped','wurmova','bystrc','selska84','ivancice','nebovidy'];
 const slots = new Map();
