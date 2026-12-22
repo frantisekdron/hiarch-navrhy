@@ -120,7 +120,12 @@ footer>div span{color:#d5ded2;font-size:13px}
 .light-surface.dragging img{cursor:grabbing}
 #lightbox small{color:#c6d3c8}
 #lightbox .caption{padding-bottom:max(16px,env(safe-area-inset-bottom))}
-.light-surface{overflow:hidden}
+.light-surface{position:relative;overflow:hidden}
+.retry-picture{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);min-height:44px;width:max-content;max-width:92%;padding:8px 18px;font:500 14px/1.3 var(--display);border-radius:24px;color:var(--paper);background:var(--forest);border:1px solid var(--brass)}
+.retry-picture:hover{background:var(--paper);color:var(--forest)}
+.photo-unavailable{visibility:hidden}
+.photo-unavailable~.retry-picture{bottom:50%;transform:translate(-50%,50%)}
+.light-surface.zoom .retry-picture{display:none}
 .light-surface.zoom{touch-action:pan-x pan-y pinch-zoom;overflow:auto;overscroll-behavior:contain}
 .light-surface.zoom img{max-width:none;cursor:zoom-out}
 @media(max-width:1050px){

@@ -128,11 +128,60 @@
   });
   const pad = n => String(n).padStart(2, '0');
 
+  // Use only sizes of this frame and only after a failed transfer. An open
+  // lightbox can normally reuse the medium image already shown on the page.
+  function clearRecovery(img) {
+    img.onerror=null;
+    if (img===large) magnify.disabled=false;
+    img.classList.remove('photo-unavailable');
+    img.parentElement.querySelector('.retry-picture')?.remove();
+  }
+  function loadFrame(img,photo) {
+    clearRecovery(img);
+    img.onerror=()=>{
+      if (!img.complete || img.naturalWidth || photos[current]!==photo || (img===large && !modal.open)) return;
+      const sizes=photo.srcset.split(',').map(s=>new URL(s.trim().split(' ')[0],document.baseURI).href);
+      const failed=sizes.indexOf(img.currentSrc || img.src);
+      if (failed<0) return;
+      const next=sizes[failed-1];
+      let button=img.parentElement.querySelector('.retry-picture');
+      if (!button) {
+        button=document.createElement('button');
+        button.type='button';
+        button.className='retry-picture';
+        button.onclick=()=>{
+          if (img===large) magnify.focus({preventScroll:true});
+          else document.querySelector('[data-enlarge]').focus({preventScroll:true});
+          img.removeAttribute('src');
+          loadFrame(img,photo);
+        };
+        img.parentElement.append(button);
+      }
+      button.textContent=next?'Načíst vyšší rozlišení':'Načíst snímek znovu';
+      if (next) {
+        img.src=next;
+        img.removeAttribute('srcset');
+      } else {
+        if (img===large) { zoom(false); magnify.disabled=true; }
+        img.classList.add('photo-unavailable');
+      }
+    };
+    if (img===feature) img.srcset=photo.srcset;
+    img.src=photo.src;
+  }
+
+  // A manual retry in the viewer can also restore a failed frame underneath.
+  large.addEventListener('load',()=>{
+    if (!modal.open || !feature.classList.contains('photo-unavailable') || !large.naturalWidth) return;
+    clearRecovery(feature);
+    feature.src=large.currentSrc;
+  });
+
   function showLarge() {
     const image = photos[current];
     zoom(false);
     large.alt = name + ' – ' + image.caption;
-    large.src = image.src;
+    loadFrame(large,image);
     large.parentElement.dataset.kind = image.kind;
   }
   function display(index, announce = true) {
@@ -149,8 +198,7 @@
     feature.height = image.height;
     // A very small crop is safe on photographs only. Preserve the full sheet for drawings.
     feature.dataset.fit = image.kind==='photo' && Math.abs(image.width/image.height-1.345)<.065 ? 'fill':'contain';
-    feature.srcset = image.srcset;
-    feature.src = image.src;
+    loadFrame(feature,image);
     feature.parentElement.dataset.kind = image.kind;
     if (modal.open) showLarge();
     const position = visible.indexOf(index) + 1;
@@ -203,6 +251,7 @@
   document.querySelector('[data-dismiss]').addEventListener('click', () => modal.close());
   modal.addEventListener('close', () => {
     if(modal.open)return;
+    clearRecovery(large);
     large.removeAttribute('src');zoom(false);
     returnFocus?.focus({ preventScroll: true });
   });
