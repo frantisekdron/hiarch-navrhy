@@ -1,1043 +1,505 @@
-import {showCompany} from './workshop-company-v37.js?v=43.0';
-import { detailLabel, detailPhoto, modelDetailView } from './workshop-details-v33.js?v=43.0';
-import { workshopObstacles, hallFurnitureObstacles } from './workshop-room.js?v=45.0';
-import {exhibitView,exhibitOrbitFitDistance,DISPLAY_SCALE_LABEL,KOUPLENI_MODEL_NOTE} from './museum-placement-v29.js?v=43.0';
-import {loadIndustrialAssets} from './museum-room-v25.js?v=45.0';
-import {PICK_LAYER,reachableHit,galleryPixelRatio,galleryFieldOfView} from './museum-performance-v28.js?v=35.0';
-import {createGallerySpace,createFloorNavigation,floorBox,orbitDistance} from './museum-space-v29.js?v=39.1';
-import {createStaticWindowGlazing} from './museum-window-life-v16.js?v=39.0';
+var Qr={hiarch:{name:"HiARCH",role:"Architektura a povolení",copy:"V brněnském ateliéru připravujeme architektonické studie i projektovou dokumentaci. Zajišťujeme povolení a při realizaci také autorský dozor."},hiplan:{name:"HiPLAN",role:"Vlastní developerské projekty",copy:"Realizujeme vlastní developerské projekty."},hireal:{name:"HiREAL",role:"Realitní činnost",copy:"Věnujeme se realitní činnosti a nabývání nemovitostí."}};function Xn(e){let t=Qr[e];if(!t)return;let o=document.getElementById("companyDialogBody"),r=document.createElement("article");r.className="company-profile";for(let[n,u,s]of[["span","eyebrow",t.role],["h2","",t.name],["p","",t.copy]]){let l=document.createElement(n);l.className=u,l.textContent=s,r.append(l)}let a=document.createElement("a");a.href=e==="hireal"?"mailto:info@hireal.cz":e==="hiplan"?"mailto:info@hiarch.cz?subject=HiPLAN":"mailto:info@hiarch.cz",a.textContent=e==="hiarch"?"Napsat do ateliéru ↗":e==="hireal"?"Napsat HiREAL ↗":"Napsat ohledně HiPLAN ↗",r.append(a),o.replaceChildren(r);let i=document.getElementById("companyDialog");i.open||i.showModal()}function Jn(e){let{width:t,depth:o,eaves:r}=e.hall.physicalMetres,a=e.architectureHorizontalScale||t/9.6,i=e.rearBay,n=.4,u=[-t+.48,Math.max(i.floor.rear,i.rearWindowZ)+n,t-.48,o-.48],s=i.floor.halfWidth-n,l=i.opening.halfWidth-n,c=[];function f(p,h,m){c.push([u[0],h,-p,m],[p,h,u[2],m])}return f(s,u[1],i.floor.front),f(l,i.opening.rear-n,i.opening.front+n),c.push(...i.piers.map(p=>lo(p,n))),{width:t,depth:o,eaves:r,stretch:a,barriers:c,orbitBounds:[-t+1.1,t-1.05,-o+.9,o-.9,.32,2*r-.42],navigationBounds:()=>u,walkable:(p,h)=>Oo(p,h,u)&&c.every(m=>!Oo(p,h,m))}}var Oo=(e,t,[o,r,a,i])=>e>=o&&e<=a&&t>=r&&t<=i;function lo({x:e,z:t,halfWidth:o,halfDepth:r},a=.3){return[e-o-a,t-r-a,e+o+a,t+r+a]}function Rr(e,t,o,r,[a,i,n,u]){let s=0,l=1;for(let[c,f,p,h]of[[e,o,a,n],[t,r,i,u]]){let m=f-c;if(m===0){if(c<p||c>h)return!1;continue}let y=(p-c)/m,w=(h-c)/m;if(s=Math.max(s,Math.min(y,w)),l=Math.min(l,Math.max(y,w)),s>l)return!1}return!0}function Tn(e,t){let o=(a,i)=>e.walkable(a,i),r=[...e.barriers,...t];return{clear:(a,i)=>o(a,i)&&t.every(n=>!Oo(a,i,n)),reach:(a,i,n,u)=>o(a,i)&&o(n,u)&&r.every(s=>!Rr(a,i,n,u,s))}}function _t(e,t,o,r){let a=o;for(let[i,n,u]of[["x",r[0],r[1]],["z",r[2],r[3]],["y",r[4],r[5]]]){let s=t[i];Math.abs(s)>1e-7&&(a=Math.min(a,((s>0?u:n)-e[i])/s))}return Math.max(.04,a)}function Zn(e,t,o,r){let a=0,i=r;for(let n=0;n<3;n++){if(Math.abs(t[n])<1e-7){if(Math.abs(e[n])>o[n])return r;continue}let u=(-o[n]-e[n])/t[n],s=(o[n]-e[n])/t[n];if(a=Math.max(a,Math.min(u,s)),i=Math.min(i,Math.max(u,s)),a>i)return r}return Math.max(.04,a-.1)}function Hr(e,t,o,r){let a=[o.x,o.y,o.z];for(let i of e.neighbours||[]){if(i===e)continue;let n=i.surfaceY/2;r=Zn([t.x-i.x,t.y-n,t.z-i.z],a,[i.width/2+.05,n+.05,i.depth/2+.05],r);let u=t.x-i.centerX,s=t.z-i.centerZ,l=Math.sin(i.yaw),c=Math.cos(i.yaw),f=i.scaledSize;r=Zn([u*c-s*l,t.y-i.targetY-f.y*.02,u*l+s*c],[a[0]*c-a[2]*l,a[1],a[0]*l+a[2]*c],[f.x/2+.04,f.y/2+.04,f.z/2+.04],r)}return r}function ut(e,t,o,r){let a=Math.cos(e.yaw),i=Math.sin(e.yaw),n=e.scaledSize,u=t.x-e.centerX,s=t.z-e.centerZ,l=[u*a-s*i,t.y-e.surfaceY-n.y/2,u*i+s*a],c=[o.x*a-o.z*i,o.y,o.x*i+o.z*a],f=[n.x/2,n.y/2,n.z/2],p=1/0;for(let m=0;m<3;m++)Math.abs(c[m])>1e-6&&(p=Math.min(p,((c[m]>0?f[m]:-f[m])-l[m])/c[m]));let h=_t(t,o,Math.max(r,Number.isFinite(p)?p+.12:.22),e.orbitBounds);return Hr(e,t,o,h)}var xt=2,Ut=14,Re=xt/Ut,Vt=`1:${Ut}`,Er=Object.freeze({koupelni:[42.64574,28.53363,28.04933],hustopece:[53.3427734,10.472168,39.828125],transped:[30.0117,12.7292,12.84],wurmova:[13.8701,11.1412,17.8447],bystrc:[30.8083,9.0731,28.2034],selska84:[18.1509,11.76,22.4795],ivancice:[88.02,12.5,20.23],nebovidy:[46.6115,11.7666,21.6929]}),Hn=`Měřítko ${Vt} · rozměry Koupelní jsou odhadnuté podle fotografií.`;function En(e,t,o,r=2.1){e.scale.setScalar(1),e.position.set(0,0,0),e.updateWorldMatrix(!0,!0);let a=new o.Box3().setFromObject(e),i=t==="koupelni"?e.userData.metresPerUnit||3/.223:1;if(a.isEmpty()){let c=Er[t];a.set(new o.Vector3(-c[0]/2,0,-c[2]/2),new o.Vector3(c[0]/2,c[1],c[2]/2))}let n=a.getSize(new o.Vector3),u=a.getCenter(new o.Vector3),s=Re*i;e.scale.setScalar(s),e.position.set(-u.x*s,r-a.min.y*s,-u.z*s);let l=n.clone().multiplyScalar(s);return e.userData.displayPlacement={mode:Vt,metresPerWorldUnit:.5,scaleDenominator:Ut,dimensionBasis:t==="koupelni"?"photo-estimate":"client-model-metres",fit:s,displaySize:l.toArray(),sourceSize:n.toArray(),metresPerUnit:i},{fit:s,size:n,scaledSize:l,modelHeight:l.y,targetY:r+l.y*.48,focusRadius:l.length()*.5}}var ei={koupelni:-30,hustopece:-157,transped:29,wurmova:-30.72,bystrc:-12,selska84:39,ivancice:-25,nebovidy:39},ti={hustopece:18,transped:18,bystrc:14,selska84:14,nebovidy:13};function ea(e,t){let o=e.aspect<.8,r=t&&!o||e.aspect>2;return[o?.91:.88,r?.49:o?.69:.82,r?.49:o?.69:.74]}var oi=[[.4502,-.0366],[.5021,.1058],[.4789,.237],[.2568,.5017],[.2558,.5021],[-.4218,.3826],[-.5015,.3157],[-.5103,.2915],[-.3965,-.3542],[-.2887,-.4827],[-.2248,-.5059],[-.0783,-.4801]];function co(e,t){let{centerX:o,centerZ:r,yaw:a,scaledSize:i}=e,n=Math.cos(a),u=Math.sin(a),s=(f,p,h)=>new t.Vector3(o+f*n+h*u,p,r-f*u+h*n),l=e.targetY-i.y*.48;if(e.group.userData.projectId==="hustopece")return oi.flatMap(([f,p])=>[l,l+i.y].map(h=>s(f*i.x,h,p*i.z)));let c=[];for(let f of[-i.x/2,i.x/2])for(let p of[0,i.y])for(let h of[-i.z/2,i.z/2])c.push(s(f,l+p,h));return c}function Qn(e,t,o){let r=(i,n,u,s,l,c)=>new o.Box3(new o.Vector3(i-u,l,n-s),new o.Vector3(i+u,c,n+s)),a=e.planters.flatMap(([i,n,u])=>[r(i,n,.52,.52,0,.94),r(i,n,.23,.23,.92,u),r(i,n,2.1,2.1,2.05,u+.65)]);for(let i of t){if(i===e)continue;let{x:n,z:u,width:s,depth:l,scaledSize:c}=i,f=i.targetY-c.y*.48;a.push(new o.Box3().setFromPoints(co(i,o))),s&&l&&a.push(r(n,u,s/2,l/2,0,f))}return a}function Rn(e,t,o,r){let a=new r.Ray(e),i=new r.Vector3,n=0;for(let u of t){let s=a.direction.subVectors(u,e).length();a.direction.multiplyScalar(1/s),o.some(l=>l.containsPoint(e)||a.intersectBox(l,i)&&i.distanceTo(e)<s)&&n++}return n}function No(e,t,o,r,a,i,n,u){let s=new a.Vector3(0,1,0).cross(o).normalize(),l=new a.Vector3().crossVectors(o,s),c=Math.tan(a.MathUtils.degToRad(r.fov)/2),f=c*r.aspect,p=new a.Vector3,h=r.near;for(let m of e){p.subVectors(m,t);let y=p.dot(o),w=Math.abs(p.dot(s))/(f*i),M=p.dot(l),z=Math.abs(M)/(c*(M>0?n:u));h=Math.max(h,y+Math.max(w,z,r.near))}return h}function qo(e,t,o,r,a,i,n,u,s){let l=No(e,o,r,a,i,n,u,s),c=t.nameplate?.userData;if(!c?.plaqueWidth||["wurmova","hustopece","bystrc"].includes(t.group.userData.projectId))return l;let f=Math.abs(r.x)>Math.abs(r.z),p=f?Math.sign(r.x):0,h=f?0:Math.sign(r.z),m=(f?t.width:t.depth)/2+.02,y=t.surfaceY-.039-c.plaqueHeight,w=new i.Vector3(t.x+p*m,y,t.z+h*m),M=new i.Vector3(h,0,-p).multiplyScalar(c.plaqueWidth/2),z=[w.clone().sub(M),w.add(M)];return Math.max(l,No(z,o,r,a,i,Math.min(n,.85),u,Math.min(s,.65)))}function uo(e,t,o,r,a,i){let[n,u,s]=ea(r,i);return qo(co(e,a),e,t,o,r,a,n,u,s)}function fo(e,t,o,r=!1,a=[]){let i=e.group.userData.projectId,n=(i==="wurmova"&&r?-29.66:ei[i]??30)+o.MathUtils.radToDeg(e.yaw);if(i==="ivancice"){n=-67;let A=co(e,o),E=Qn(e,a,o),J=t.aspect<.94,U=new o.Vector3(-14.76,J?6.74:5.33,J?-4.6:-3.24),Y=new o.Vector3(-8.48,J?2.54:2.27,-7.12),D=new o.Vector3(e.centerX+5.3,e.surfaceY-2.1,e.centerZ+7);U.add(D),Y.add(D);let k=U.clone().sub(Y).normalize(),T=No(A,Y,k,t,o,.934,J?.473:.75,J?.52:.716),I=_t(Y,k,Math.max(U.distanceTo(Y),T),e.orbitBounds),N=Y.clone().addScaledVector(k,I);if(I>=T-.002&&!Rn(N,A,E,o))return{target:Y,position:N}}let u=new o.Vector3(e.centerX,e.targetY,e.centerZ);u.y+=e.scaledSize.y*(["bystrc","hustopece"].includes(i)?-.066:["selska84","transped","nebovidy"].includes(i)?-.026:.07);let s=e.focusViews?.[r?"mobile":"desktop"];if(s){let A=new o.Vector3(...s.target),E=new o.Vector3(...s.position);i==="wurmova"&&E.copy(A).add(new o.Vector3(2.62,.82,1.43)),i==="koupelni"&&(A.y+=.61,E.lerp(A,r?.32:.27));let J=E.clone().sub(A).normalize(),U=uo(e,A,J,t,o,r),Y=_t(A,J,Math.max(E.distanceTo(A),U),e.orbitBounds);if(Y>=U-.035)return{target:A,position:A.clone().addScaledVector(J,Y)};n=o.MathUtils.radToDeg(Math.atan2(J.x,J.z))}let l=co(e,o),c=Qn(e,a,o),f=[u,...l],[p,h,m]=ea(t,r),y=i==="ivancice"?r?25:16:ti[i],M=e.targetY+Math.max(.028,e.scaledSize.y*.27)-e.scaledSize.y*.48-u.y,z=e.focusRadius+.045;function j(A,E=0){let J=o.MathUtils.degToRad(A),U=Math.sin(J),Y=Math.cos(J),D=new o.Vector3(U,0,Y),k=E||y,T=o.MathUtils.degToRad(k||0),I,N=k?1:4;for(let de=0;de<N;de++)D.set(U*Math.cos(T),Math.sin(T),Y*Math.cos(T)),I=Math.max(z,qo(l,e,u,D,t,o,p,h,m)),k||(T=Math.asin(o.MathUtils.clamp(M/I,-.19,.19)));let C=_t(u,D,I,e.orbitBounds),ae=qo(l,e,u,D,t,o,.97,h,m),H=u.clone().addScaledVector(D,C),oe=Rn(H,f,c,o);return{position:H,obscured:oe,fits:C+1e-4>=Math.max(z,ae),coverage:C/I}}let P=j(n);if(!P.fits||P.obscured){let E=((e.x===0?0:-Math.sign(e.x)*90)-n+540)%360-180,J=Math.sign(E)||1;for(let U of[[0,24],[30,54],[60,96],[102,180]])for(let Y of[0,20,34,48])for(let D=U[0];D<=U[1];D+=6)for(let k of D===0?[0]:[J*D,-J*D]){let T=j(n+k,Y);if(T.fits&&!T.obscured)return{target:u,position:T.position};(T.fits&&!P.fits||T.fits===P.fits&&(T.obscured<P.obscured||T.obscured===P.obscured&&T.coverage>P.coverage))&&(P=T)}}return{target:u,position:P.position}}var Yo={wurmova:{photo:2,label:"Nárožní arkýř",anchor:[7.3,4.9,-3.3],eye:[.92,.22,.35],width:11.5,height:10.5},selska84:{photo:2,label:"Balkony do dvora",anchor:[4,7.3,-4.76],eye:[.36,.19,-.92],width:12,height:8.8},transped:{photo:3,label:"Prosklené patro",anchor:[6.03,7.1,6.2],eye:[.43,.14,.89],width:17,height:9.5},bystrc:{photo:4,label:"Membránová střecha",anchor:[.95,4.55,2.26],eye:[-.5,.5,.75],width:21,height:12},nebovidy:{photo:3,label:"Čelní lodžie",anchor:[15.57,7.6,-.58],eye:[.5,.16,.85],width:15,height:10},ivancice:{photo:1,label:"Balkony do zahrady",anchor:[4.55,5.04,3.81],eye:[-.47,.17,.86],width:23,height:13},hustopece:{photo:2,label:"Okenní rámy v nároží",anchor:[-6.7,4.9,-12.8],eye:[.44,.3,-.85],width:29,height:14},koupelni:{photo:5,label:"Členění průčelí",anchor:[-6.3,17.1,9.65],eye:[-.22,.04,.97],width:19,height:12}};function Ko(e){return Yo[e]?.photo||1}function po(e){return Yo[e]?.label}function $o(e,t,o){let r=Yo[t.group.userData.projectId],a=new e.Vector3(...r.anchor).multiplyScalar(Re);a.add(new e.Vector3(t.centerX,t.surfaceY,t.centerZ));let i=new e.Vector3(...r.eye).normalize(),n=2*Math.tan(e.MathUtils.degToRad(o.fov)/2),u=Math.max(r.height,r.width/o.aspect)*Re/n,s=ut(t,a,i,u);return{target:a,position:a.clone().addScaledVector(i,s)}}function mo(e){let t=e.clone();return t.customProgramCacheKey=()=>"workshop-joinery-v43",t.onBeforeCompile=o=>{o.vertexShader=o.vertexShader.replace("#include <common>",`#include <common>
+      varying vec3 vBoardPoint;
+      varying vec3 vBoardSize;
+      varying vec3 vFaceMask;`).replace("#include <begin_vertex>",`#include <begin_vertex>
+      vBoardPoint=position;
+      vFaceMask=abs(normal);
+      vBoardSize=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));`),o.fragmentShader=o.fragmentShader.replace("#include <common>",`#include <common>
+      varying vec3 vBoardPoint;
+      varying vec3 vBoardSize;
+      varying vec3 vFaceMask;`).replace("#include <opaque_fragment>",`
+      vec3 reveal=(.5-abs(vBoardPoint))*vBoardSize + vFaceMask;
+      float clearance=min(reveal.x,min(reveal.y,reveal.z));
+      float fw=max(.0004,fwidth(clearance));
+      float bevel=1.-smoothstep(.0,.009+fw,clearance);
+      float shoulder=1.-smoothstep(.0,.022+fw,clearance);
+      float bevelWeight=min(.85,.015/fw);
+      float shine=bevel*bevelWeight;
+      float facing=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+      outgoingLight *= .97 + .046*vBoardPoint.y - .16*shoulder*bevelWeight + shine*(.27+.18*(1.-facing));
+      outgoingLight += vec3(.24,.21,.17)*shine*min(.42,dot(outgoingLight,vec3(.49)));
+      #include <opaque_fragment>`)},t}var Gt={x:12.35,z:6.8,width:2.2,depth:7},ta={x:Gt.x,z:Gt.z,halfWidth:Gt.width/2,halfDepth:Gt.depth/2},Ot={x:-6.94,z:21.8,w:3.16,d:1.65},Xo={x:-6.84,z:23.04},oa=[{x:Ot.x,z:Ot.z,halfWidth:Ot.w/2,halfDepth:Ot.d/2},{...Xo,halfWidth:.39,halfDepth:.39}],Nt={x:-15.09,z:-14.65},ni={"real-building":[1.96,3.72,1.54,.018],"interior-living":[.31,3.57,1.36,-.025],"interior-bedroom":[-1.22,3.76,1.32,.03],"interior-room":[-1.04,2.81,1.08,-.038]};function Zo(e){return e.filter(t=>t.scope==="hall").map(t=>{let[o,r,a,i]=ni[t.id];return{...t,width:a,height:a*t.height/t.width,roll:i,position:[Nt.x+.12,r,Nt.z+o]}})}function na(e){return e.filter(t=>t.id!=="entrance").map((t,o)=>({...t,width:1.1,height:.36,position:[Nt.x+.13,2.37,Nt.z+1.85-o*1.28]}))}function aa(e,t,o){t.updateWorldMatrix(!0,!0);let r=o.filter(i=>i.scope==="hall"),a=new e.Vector3;for(let i of["Hall_OiledWalnut","Hall_PaperWarm","Hall_ChampagneBrass","Hall_IronBlack"]){let n=t.getObjectByName(i);if(!n?.isMesh)continue;let u=n.geometry,s=u.attributes.position,l=u.index,c=[],f=new Int8Array(s.count).fill(-1);for(let h=0;h<s.count;h++)a.fromBufferAttribute(s,h).applyMatrix4(n.matrixWorld),!(a.x<-15.93||a.x>-14.85)&&(f[h]=r.findIndex(m=>Math.abs(a.z-m.position[2])<m.width/2+.41&&a.y>m.position[1]-m.height/2-.35&&a.y<m.position[1]+m.height/2+.57));let p=l?.count??s.count;for(let h=0;h<p;h+=3){let m=l?l.getX(h):h,y=l?l.getX(h+1):h+1,w=l?l.getX(h+2):h+2;(f[m]<0||f[m]!==f[y]||f[y]!==f[w])&&c.push(m,y,w)}c.length<p&&(u.setIndex(c),u.clearGroups())}t.traverse(i=>{(i.name.startsWith("Brand_")||i.name==="Art_Lamp_Glow")&&(i.visible=!1)})}function ra({THREE:e,scene:t,group:o,tables:r,artAnchors:a,drawingMap:i,mat:n,wood:u,ply:s,steel:l,softMetal:c,dark:f,white:p,card:h,printedSheet:m,add:y,box:w}){let M=n(3952974,.67,{metalness:.18}),z=n(11951671,.74),j=n(12032111,.94),P=n(14998992,.9),A=n(13943449,.96),E=n(15330012,.71,{emissive:16772042,emissiveIntensity:.65}),J=n(3422514,.99),U=n(9992538,.98),Y=new e.Vector3(0,1,0),D=new e.Vector3,k=new e.Vector3,T=new e.Quaternion,I=new e.Euler;function N(v,x,G,V,_=!1,X=V){let le=new e.Vector3(...x),re=new e.Vector3(...G);D.subVectors(re,le);let Z=D.length();k.addVectors(le,re).multiplyScalar(.5),I.setFromQuaternion(T.setFromUnitVectors(Y,D.normalize())),y(_?"box":"dowel",v,k.x,k.y,k.z,V,Z,X,I.x,I.y,I.z)}function C(v,x,G=.13){y("dowel",J,v,G,x,.099,.085,.099,0,0,Math.PI/2),w(c,v,G+.12,x,.068,.14,.11)}function ae(v,x,G,V,_,X){w(M,v,(_+.3)/2,x,G,_-.3,V);let re=(_-.3-.09)/X,Z=x+V*.5;for(let B=0;B<X;B++){let ie=.345+(B+.5)*re;w(u,v,ie,Z+.026,G-.085,re-.032,.053),w(c,v,ie+re*.17,Z+.073,Math.min(G*.5,.51),.04,.088)}for(let B of[-1,1])for(let ie of[-1,1])C(v+B*(G*.5-.12),x+ie*(V*.5-.13))}function H(v,x,G){w(M,v,x+.041,G,.15,.077,.24),w(M,v,x-.077,G-.103,.15,.24,.05),w(M,v,x-.197,G,.15,.057,.24),y("dowel",c,v,x-.16,G+.035,.026,.22,.026),w(f,v,x-.283,G+.035,.2,.032,.036);let V=[v,x+.16,G],_=[v+.37,x+1.12,G-.035],X=[v-.29,x+1.43,G+.23];for(let W of[-.04,.04]){let $=ee=>[ee[0],ee[1],ee[2]+W];N(M,$(V),$(_),.043,!0,.023),N(M,$(_),$(X),.042,!0,.023)}[V,_,X].forEach(W=>{y("dowel",c,...W,.063,.125,.063,Math.PI/2),y("dowel",f,W[0],W[1],W[2]+.068,.036,.022,.036,Math.PI/2)});let le=new e.Vector3(v+.05,x+.38,G+.073),re=new e.Vector3(v+.18,x+.92,G+.073),Z=le.toArray();for(let W=1;W<=48;W++){let $=W/48,ee=le.clone().lerp(re,$);ee.x+=.02*Math.sin($*Math.PI*16),ee.z+=.02*Math.cos($*Math.PI*16);let se=ee.toArray();N(c,Z,se,.008),Z=se}let B=new e.Group;B.position.set(...X),B.rotation.z=-.5,B.rotation.x=-.21;let ie=new e.LatheGeometry([[.02,0],[.077,-.014],[.085,-.1],[.16,-.16],[.245,-.245],[.249,-.267],[.239,-.277]].map(([W,$])=>new e.Vector2(W,$)),28),R=M.clone();R.side=e.DoubleSide;let fe=new e.Mesh(ie,R);fe.castShadow=!0,fe.receiveShadow=!0;let d=new e.Mesh(new e.CircleGeometry(.232,28),E);d.rotation.x=Math.PI/2,d.position.y=-.266,B.add(fe,d),o.add(B);let g=new e.CatmullRomCurve3([[v,x+.11,G],[v+.08,x+.02,G-.16],[v+.08,x-.42,G-.19],[v-.12,x-.86,G-.18],[v-.43,x-.73,G-.14]].map(W=>new e.Vector3(...W))),b=new e.Mesh(new e.TubeGeometry(g,20,.014,6,!1),J);o.add(b);let L=new e.SpotLight(16771263,3.4,3.8,.75,.64,2);L.position.set(X[0]-.1,X[1]-.13,X[2]+.01),L.target.position.set(v-.37,x+.04,G+.62),t.add(L,L.target)}function oe(v,x,G){y("dowel",P,v,x+.145,G,.075,.27,.075),y("dowel",z,v,x+.29,G,.065,.052,.065),y("cone",P,v,x+.38,G,.041,.14,.041);let V=.32,_=.47;w(h,v+.39,x+.016,G+.09,.7,.032,.47,.015),w(p,v+.38,x+V/2+.032,G,_,V,.018),w(p,v+.38-_/2,x+V/2+.032,G+.131,.018,V,.262);for(let X of[-.12,.08])w(z,v+.38+X,x+.3,G+.012,.045,.15,.1),w(f,v+.38+X,x+.372,G+.012,.058,.044,.12)}function de(v,x){y("dowel",u,v,.99,x,.33,.1,.33),y("dowel",M,v,.99-.078,x,.33*.84,.06,.33*.84);for(let _=0;_<4;_++){let X=Math.PI/4+_*Math.PI/2,le=Math.cos(X),re=Math.sin(X);N(l,[v+.245*le,.99-.081,x+.245*re],[v+.39*le,.045,x+.39*re],.03),y("dowel",J,v+.39*le,.04,x+.39*re,.042,.07,.042);let Z=X+Math.PI/2;N(l,[v+.34*le,.31,x+.34*re],[v+.34*Math.cos(Z),.31,x+.34*Math.sin(Z)],.018)}}function ne(){let{x:v,z:x,w:G,d:V}=Ot,_=1.76,X=.46;for(let R of[-1,1]){let fe=v+R*(G/2-.36);for(let d of[-1,1])N(s,[fe,_-.035,x+d*.16],[fe,.044,x+d*(V/2-.03)],.093,!0,.135);w(u,fe,.56,x,.098,.13,V*.71)}w(l,v,.67,x,G-.58,.08,.09);let le=G-.06,re=1.61,Z=_+.4;y("box",u,v,Z,x,le,.105,re,X);let B=[Math.cos(X),Math.sin(X)];function ie(R,fe,d,g,b,L,W,$){y(R,fe,v+d,Z-g*Math.sin(X)+b*B[0],x+g*Math.cos(X)+b*B[1],L,W,$,X)}ie("box",s,0,re*.5-.046,.093,le,.094,.068),ie("sheet",P,-.21,-.07,.055,2.13,1,1.33),ie("sheet",m,-.25,-.06,.059,1.79,1,1.25);for(let R of[-1,1])ie("sheet",A,-.25+R*.78,-.61,.061,.23,1,.074);ie("box",c,.97,0,.075,.076,.021,1.38),ie("box",c,.37,.29,.089,1.25,.016,.045);for(let R of[0,1])ie("box",R?z:M,.75+R*.06,.42,.077,.019,.019,.36);for(let R=0;R<3;R++){let fe=.82+(R===2?.165:0),d=x+.045+(R===1?.2:R===2?.1:0);y("dowel",j,v,fe,d,.113,1.47,.113,0,0,Math.PI/2);for(let g of[-1,1])y("dowel",J,v+g*.737,fe,d,.079,.008,.079,0,0,Math.PI/2)}de(Xo.x,Xo.z)}function Q(){let{x:v,z:x,width:G,depth:V}=Gt;for(let _ of[-1,1]){for(let X of[-1,1])w(M,v+_*(G/2-.055),2.36,x+X*(V/2-.06),.083,4.58,.085);for(let X of[.36,2.64,4.45])w(M,v+_*(G/2-.055),X,x,.077,.105,V)}for(let _ of[.4,2.68,4.49])w(u,v,_,x,G-.12,.072,V-.09);for(let _=0;_<10;_++){let X=-.75+_*.14,le=1.58+_*5%7*.07;y("box",[h,p,j,P][_%4],v+X,.45+le/2,x+.39-_%3*.12,.05,le,4.61-_*3%4*.28,0,0,-.08)}for(let _=0;_<6;_++){let X=2.79+_*.082;w(_%3?s:u,v+_%2*.046,X,x+1.04,.36+_%3*.13,.066,3.9+_*.09)}for(let _=0;_<4;_++){let X=v-.66+_*.28;y("dowel",j,X,2.93,x-1.46,.21,2.77,.21,Math.PI/2),y("dowel",f,X,2.93,x-.066,.132,.012,.132,Math.PI/2)}}function S(){let{x:v,z:x}=Nt;w(u,v-.02,3.55,x,.14,3.45,6.55),w(U,v+.06,3.55,x,.035,3.32,6.44);for(let V of Zo(a)){let[_,X,le]=V.position;y("box",P,_-.022,X,le,.017,V.height+.07,V.width+.068,V.roll);for(let re of[-1,1]){let Z=re*V.width*.34;y("box",A,_+.016,X+V.height*.49,le+Z,.009,.095,.25,V.roll+re*.15)}}for(let V=0;V<3;V++)w(M,v+.102,2.37,x+1.85-V*1.28,.028,.34,1.1);let G=new e.Mesh(new e.PlaneGeometry(1.32,.76),i?n(16777215,.9,{map:i}):m);G.rotation.y=Math.PI/2,G.position.set(v+.1,4.58,x-2.42),o.add(G),w(c,v+.13,5.02,x-2.42,.065,.05,1.4)}let F=r.find(v=>v.group.userData.projectId==="wurmova");if(F){let{x:v,z:x,surfaceY:G,width:V,depth:_}=F;H(v+V/2+1.67,G,x-_/2+.14),oe(v+V/2+.3,G,x+.94),ae(v-.39,x-.03,1.5,1.43,G-.26,4)}for(let v of r.filter(x=>["transped","ivancice","koupelni"].includes(x.group.userData.projectId)))ae(v.x-v.width*.29,v.z,Math.min(v.width*.37,2.6),Math.min(v.depth-.3,1.65),v.surfaceY-.25,5);Q(),S(),ne()}function ia(e,t){let o=document.createElement("canvas");o.width=512,o.height=160;let r=o.getContext("2d"),a=r.createLinearGradient(0,0,0,160);a.addColorStop(0,"#7c8884"),a.addColorStop(.49,"#8a9590"),a.addColorStop(1,"#65716e"),r.fillStyle=a,r.fillRect(0,0,512,160);let i=493,n=()=>(i=i*1664525+1013904223>>>0)/4294967296;for(let p=0;p<5700;p++){let h=n()*160;r.fillStyle=p%4===0?"rgba(224,228,218,.10)":"rgba(40,46,43,.07)",r.fillRect(n()*512,h,1+n()*8,.4+n()*.8)}for(let p=0;p<58;p++){let h=18+n()*478,m=65+n()*87;r.beginPath(),r.moveTo(h,m),r.lineTo(h+n()*23-6,m+n()*5-2),r.lineWidth=.43+n()*.5,r.strokeStyle="rgba(58,65,63,.28)",r.stroke()}let u=new e.CanvasTexture(o);u.colorSpace=e.SRGBColorSpace,u.anisotropy=4;let s=new e.MeshStandardMaterial({map:u,roughness:.82,metalness:.18}),l=new e.MeshStandardMaterial({color:6778989,roughness:.53,metalness:.48}),c=new e.BoxGeometry(.995,.52,.018),f=new e.CylinderGeometry(.008,.008,.012,10).rotateX(Math.PI/2);for(let p of t){p.traverse(M=>{M.isMesh&&M.name.startsWith("Grip_")&&(M.material=l)});let h=new e.Mesh(c,s);h.name="Ochranný plech",h.position.set(0,.34,.012);let m=new e.InstancedMesh(f,l,12),y=new e.Matrix4,w=0;for(let M of[-.002,.025])for(let z of[-.478,0,.478])for(let j of[.103,.576])m.setMatrixAt(w++,y.makeTranslation(z,j,M));p.add(h,m)}}var et={x:-15.12,z:18.55,length:18.15,depth:1.9};function sa(){return[{x:et.x+et.depth/2,z:et.z-et.length/2,halfWidth:et.depth/2,halfDepth:et.length/2}]}async function la(e){let t=new e.TextureLoader;async function o(r){try{let a=await t.loadAsync(new URL("./assets/v34/equipment/"+r,import.meta.url).href);return a.colorSpace=e.SRGBColorSpace,a.anisotropy=6,a}catch{return null}}return{bench:await o("butcher-block.webp")}}function ca({THREE:e,scene:t,craft:o={},textures:r={}}){let a=t.getObjectByName("Boční modelářská dílna");if(a)return a;let i=new e.Group;i.name="Boční modelářská dílna",i.rotation.y=Math.PI/2,i.position.set(et.x,0,et.z),t.add(i);let n=(d,g=0,b={})=>new e.MeshStandardMaterial({color:16777215,roughness:d,metalness:g,...b}),u={solid:n(.82),enamel:n(.6,.16),steel:n(.46,.43),wood:n(.8,0,{map:r.bench||o.veneer||null}),peg:n(.77,0,{map:r.bench||o.veneer||null}),bulb:n(.8,0,{emissive:16771001,emissiveIntensity:1.5})},s=4081989,l=4474692,c=12171690,f=3159857,p=5992808,h=5925488,m=12162406,y=11966055,w=13079874,M=10309690,z=15197395,j=11909546,P={box:new e.BoxGeometry(1,1,1),round:new e.CylinderGeometry(1,1,1,12),point:new e.ConeGeometry(1,1,9),face:new e.PlaneGeometry(1,1),shade:new e.CylinderGeometry(.46,1,1,20),loop:new e.TorusGeometry(1,.16,6,20)};function A(d,g,b=[]){let L=($,ee)=>{ee.moveTo(...$[0]);for(let se of $.slice(1))ee.lineTo(...se);return ee.closePath(),ee},W=L(g,new e.Shape);for(let $ of b)W.holes.push(L($,new e.Path));P[d]=new e.ExtrudeGeometry(W,{depth:1,bevelEnabled:!1,curveSegments:1})}A("triangle",[[0,0],[.76,0],[0,.76]],[[[.1,.1],[.1,.53],[.53,.1]]]);let E=[];for(let d=0;d<17;d++)E.push([d*.04,.17],[d*.04+.021,.188]);A("saw",[[-.02,.013],[.66,-.045],[.687,.13],...E.reverse(),[-.018,.16]]),A("plane",[[-.26,.058],[-.21,0],[.21,0],[.27,.041],[.24,.096],[-.2,.096]]);let J=new Map,U=new e.Object3D,Y=new e.Vector3(0,1,0),D=new e.Vector3,k=new e.Vector3,T=new e.Quaternion,I=new e.Color;function N(d,g,b,L,W,$,ee,se,he,De=0){U.position.set(L,W,$),typeof De=="number"?U.rotation.set(0,0,De):U.quaternion.copy(De),U.scale.set(ee,se,he),U.updateMatrix();let Se=g+"/"+d;J.has(Se)||J.set(Se,{shape:d,finish:g,items:[]}),J.get(Se).items.push([U.matrix.clone(),b])}let C=(d,g,b,L,W,$,ee,se=0,he="solid")=>N("box",he,d,g,b,L,W,$,ee,se),ae=(d,g,b,L,W,$,ee="solid")=>N("round",ee,d,g,b,L,W,$,W);function H(d,g,b,L,W="steel"){D.fromArray(g),k.fromArray(b).sub(D);let $=k.length();T.setFromUnitVectors(Y,k.normalize()),N("round",W,d,(g[0]+b[0])/2,(g[1]+b[1])/2,(g[2]+b[2])/2,L,$,L,T)}function oe(d,g,b,L,W,$,ee,se=0){N("face",ee,d,g,b,L,W,$,1,se)}function de(d,g,b){H(c,[d,g,b-.012],[d,g,b+.014],.022),C(l,d,g,b+.017,.022,.003,.003,-.3)}let ne=1.84;for(let[d,g]of[[2.8,6.48],[6.49,10.1],[10.11,13.58]]){let b=g-d,L=(g+d)/2;C(r.bench||o.veneer?16777215:m,L,ne-.075,.92,b,.15,1.48,0,"wood"),C(11043669,L,ne-.128,1.665,b,.038,.012),C(s,L,ne-.24,1.55,b-.15,.18,.08,0,"enamel");for(let W of[d+.13,g-.13]){for(let $ of[.33,1.5])C(s,W,.815,$,.112,1.63,.112,0,"enamel"),C(l,W,.046,$,.15,.09,.15);C(s,W,.43,.92,.085,.1,1.18,0,"enamel")}C(s,L,.43,.33,b-.15,.1,.085,0,"enamel")}function Q(d,g,b,L){C(s,d,.19-.038,1.5-1.13/2,g-.13,.13,1.13-.1,0,"enamel"),C(3753792,d,.19+1.4/2,1.5-1.13/2,g,1.4,1.13,0,"enamel");let he=.19;for(let De of b){let Se=1.4*De,Pe=he+Se/2;he+=Se,C(L,d,Pe,1.5+.017,g-.055,Se-.024,.045,0,"enamel");let ze=Pe+Math.min(.035,Se*.13);for(let Go of[-1,1]){let Ye=d+Go*g*.27;for(let ct of[-1,1])H(c,[Ye+ct*.105,ze,1.5+.03],[Ye+ct*.105,ze,1.5+.092],.015);H(c,[Ye-.109,ze,1.5+.092],[Ye+.109,ze,1.5+.092],.02)}C(c,d,Pe,1.5+.046,.225,.073,.01,0,"steel"),C(z,d,Pe,1.5+.052,.176,.043,.004)}}Q(4.12,2.31,[.12,.12,.12,.12,.16,.16,.2],p),Q(10.82,2.03,[.13,.15,.18,.23,.31],h);for(let d of[7.07,8.28]){C(m,d,.46,.92,1.12,.065,1.04);for(let g=0;g<5;g++)C(g%2?12033918:z,d+.019*g,.517+g*.034,.91-.009*g,1-.024*g,.032,.83)}for(let[d,g]of[[5.02,4.29],[9.41,4.35]]){C(s,d,3.49,.235,g+.095,2.37+.095,.21,0,"enamel"),C(y,d,3.49,.36,g,2.37,.085),oe(r.bench?16777215:y,d,3.49,.406,g,2.37,"peg");for(let W of[-1,1])for(let $ of[-1,1])de(d+W*(g/2-.082),3.49+$*(2.37/2-.083),.418);C(m,d,2.16,.53,g+.02,.07,.6)}function S(d,g){H(c,[d,g,.419],[d,g,.545],.012),H(c,[d,g-.009,.535],[d,g+.037,.548],.011)}function F(d,g,b){S(d-b*.32,g+.04),S(d+b*.32,g+.04),C(w,d,g,.54,b,.155,.065,0,"enamel");for(let L of[-1,1])C(l,d+L*(b/2-.029),g,.54,.056,.16,.072);C(l,d,g,.578,.3,.098,.009),C(12696167,d,g,.586,.145,.042,.008);for(let L of[-1,1])C(f,d+L*.032,g,.592,.006,.044,.005)}function v(d,g,b){let L=Math.cos(b),W=Math.sin(b),$=(ee,se,he=.546)=>[d+ee*L-se*W,g+ee*W+se*L,he];S(...$(-.3,.018).slice(0,2)),N("saw","steel",c,...$(0,0),1,1,.018,b),H(l,$(-.057,.045),$(.18,.035),.024),H(m,$(-.57,.05),$(-.048,.05),.049,"solid");for(let ee=0;ee<9;ee++)H(8416592,$(-.538+ee*.054,.05),$(-.527+ee*.054,.05),.05,"solid")}function x(d,g){S(d-.16,g+.56);let b=(W,$)=>[d+W,g+$,.54],L=[b(-.21,-.01),b(-.26,.38),b(-.24,.55),b(-.16,.63),b(.19,.64),b(.275,.56),b(.286,.065)];for(let W=1;W<L.length;W++)H(c,L[W-1],L[W],.022);H(l,b(-.21,-.012),b(.286,.065),.007),H(m,b(-.3,-.38),b(-.22,-.025),.047,"solid"),H(l,b(-.225,-.057),b(-.21,.01),.031)}function G(d,g){S(d,g+.3),H(m,[d-.045,g-.47,.54],[d,g+.26,.54],.055,"solid"),C(l,d+.01,g+.29,.55,.39,.14,.15,-.015,"steel"),C(c,d-.187,g+.29,.55,.043,.145,.153,0,"steel"),C(l,d+.245,g+.277,.55,.145,.071,.1,-.2,"steel")}function V(d,g,b){S(d,g+.09);let L=(W,$,ee=.55)=>[d+W,g+$,ee];for(let W of[-1,1])H(b,L(W*.165,-.33),L(W*.052,-.035),.038,"enamel"),H(c,L(W*.052,-.04),L(-W*.061,.14),.026),H(c,L(-W*.061,.14),L(-W*.035,.239),.022);H(l,L(0,.027,.53),L(0,.027,.61),.031)}function _(d,g,b){S(d+.02,g+.48),N("triangle","steel",c,d,g,.51,1,1,.032,b),C(m,d+.36,g+.008,.56,.84,.061,.095,b)}F(4.05,4.19,1.68),v(3.82,3.31,-.94),x(4.72,3.22),_(5.43,3.2,0),V(6.55,3.55,M);for(let[d,g]of[[7.69,M],[8.21,w]])V(d,3.52,g);G(8.97,3.53),C(f,10.24,3.5,.505,1.47,.108,.11);for(let d=0;d<6;d++){let g=9.64+d*.242,b=.3+d%3*.074;C(c,g,3.45-b/2,.57,.058+d*.003,b,.032,0,"steel"),ae(11969144,g,3.58,.57,.04,.085,"steel"),ae(d%2?m:10910544,g,3.78,.57,.062,.32)}F(10.29,4.28,1.88),C(s,12.51,4.09,.43,1.91,.15,.22,0,"enamel");for(let d=0;d<4;d++){let g=11.87+d*.42,b=2.37+d%3*.19,L=b+.36;C(c,g,(b+4.23)/2,.55,.055,4.23-b,.07,0,"steel"),C(f,g+.128,4.23,.57,.31,.1,.095,0,"enamel"),C(l,g+.12,L,.57,.3,.089,.1,0,"enamel"),C(M,g+.242,4.17,.57,.075,.045,.11),ae(c,g+.246,L+.07,.57,.018,.17,"steel"),ae(M,g+.246,L-.12,.57,.049,.23,"enamel")}function X(d,g,b,L){for(let ee of[d-g/2+.04,d+g/2-.04]){for(let se of[.31,1.23])C(p,ee,b/2,se,.065,b,.082,0,"enamel"),C(l,ee,.035,se,.12,.07,.14);for(let se of L)C(p,ee,se-.04,(1.23+.31)/2,.055,.082,1.23-.31,0,"enamel")}for(let ee of L)C(m,d,ee,(1.23+.31)/2,g-.065,.071,1.23-.31+.12),C(p,d,ee-.03,1.23,g-.07,.114,.052,0,"enamel");H(p,[d-g/2+.07,.25,.31],[d+g/2-.07,b-.1,.31],.032,"enamel"),H(p,[d+g/2-.07,.25,.31+.018],[d-g/2+.07,b-.1,.31+.018],.032,"enamel")}function le(d,g,b,L,W=.76){for(let $=0;$<L;$++){let ee=[z,14079168,y,13420460,j,z][$%6];C(ee,d+Math.sin($*3)*.036,g+.019+$*.043,.78+.016*($%4),b-$%3*.077,.037,W)}}function re(d,g,b,L,W,$,ee,se=!0){C(ee,d,g+W/2,b,L,W,$),C(ee,d,g+W-.02,b,L+.016,.054,$+.03),se&&(C(14735035,d,g+W*.55,b+$/2+.006,Math.min(.38,L*.54),.099,.012),C(6906968,d,g+W*.56,b+$/2+.014,Math.min(.18,L*.26),.014,.006))}X(1.39,2.65,5.44,[.25,1.08,1.78,2.56,3.43,4.4,5.35]),le(1.39,.29,2.39,9),le(1.46,1.12,2.19,7,.82);for(let d=0;d<2;d++)re(.8+d*1.16,1.82,.8,.99,.48,.71,d?y:11838858);le(1.38,2.6,2.28,5);for(let[d,g]of[y,11376243,y].entries())re(.58+d*.8,3.47,.75,.73,.64,.78,g);for(let d=0;d<5;d++){let g=.52+d%3*.244,b=4.56+Math.floor(d/3)*.202,L=1.62+(d+2)%3*.2,W=1.39+L/2;H(d%2?y:z,[1.39-L/2,b,g],[W,b,g],.121,"solid"),H(7823175,[W+.001,b,g],[W+.008,b,g],.086,"solid")}X(15.83,4.27,4.53,[.23,1.17,2.04,2.89,3.7,4.45]);for(let d=0;d<4;d++){let g=[.28,1.22,2.09,2.94][d];for(let b=0;b<3;b++)for(let L=0;L<(d===3?1:3);L++){let W=3.34+.15*((L+b*3+d)%4),$=15.83+(L+d)%3*.033,ee=[.088,.096,.073,.099][d],se=d===1?.145:.119,he=.53+b*(se+.006),De=g+ee/2+L*(ee+.004),Se=[m,z,c,11703654][d];C(Se,$,De,he,W,ee,se,0,d===2?"steel":"solid"),d===2&&C(l,$+W/2+.002,De,he,.004,ee*.65,se*.63)}}for(let d=0;d<3;d++)re(14.64+d*1.08,3.74,.8,.93,.5,.72,[11773068,y,12891805][d]);C(5861738,6.35,ne+.013,1.03,1.77,.026,.87),C(y,6.27,ne+.048,1.05,.92,.048,.56),C(z,6.27,ne+.228,.82,.91,.316,.035),C(z,5.827,ne+.228,1.05,.035,.316,.49);for(let d of[6.08,6.45])C(12560259,d,ne+.134,.971,.084,.167,.24);for(let d of[6.77,7,7.2])C(z,d,ne+.045,1.17,.08,.018,.43,-.04);for(let d of[5.98,6.48]){C(l,d,ne+.365,.83,.11,.082,.067,0,"enamel");for(let g of[-1,1])H(c,[d+g*.036,ne+.37,.83],[d+g*.048,ne+.483,.847],.009)}function Z(d,g,b,L){ae(z,d,ne+L*.38,g,b,L*.76),N("shade","solid",z,d,ne+L*.82,g,b,.15*L,b),ae(w,d,ne+L*.925,g,b*.47,.1*L),N("point","solid",z,d,ne+L*1.05,g,b*.24,L*.22,b*.24)}Z(7.31,.6,.093,.38),Z(7.57,.72,.073,.31);let B=12.59;C(h,B,ne+.058,1.34,.63,.116,.49,0,"enamel");for(let d of[-1,1])de(B+d*.23,ne+.12,1.45);C(h,B,ne+.175,1.31,.38,.23,.46,0,"enamel");for(let d of[1.42,1.65])C(h,B,ne+.285,d,.56,.2,.112,0,"enamel"),C(c,B,ne+.373,d,.59,.092,.12,0,"steel");H(c,[B,ne+.2,1.42],[B,ne+.2,1.84],.04),H(l,[B-.12,ne-.02,1.85],[B+.102,ne+.4,1.85],.018),N("plane","steel",l,8.67,ne+.016,1.06,1,1,.16),C(c,8.66,ne+.13,1.14,.052,.15,.105,-.49,"steel"),N("loop","solid",m,8.83,ne+.17,1.14,.082,.103,.094,-.18),ae(m,8.5,ne+.135,1.14,.049,.085);function ie(d,g,b){let L=[d,ne+.095,g],W=[d+.25*b,ne+.96,g-.06],$=[d-.35*b,ne+1.37,g+.22];ae(s,d,ne+.027,g,.17,.054,"enamel");for(let he of[-.038,.038])H(p,[L[0]+he,L[1],L[2]],[W[0]+he,W[1],W[2]],.021,"enamel"),H(p,[W[0]+he,W[1],W[2]],[$[0]+he,$[1],$[2]],.021,"enamel");for(let he of[L,W,$])H(c,[he[0],he[1],he[2]-.05],[he[0],he[1],he[2]+.05],.046);let ee=new e.Vector3(.23*b,.88,-.38).normalize();T.setFromUnitVectors(Y,ee);let se=new e.Vector3(...$).addScaledVector(ee,-.13);N("shade","enamel",p,se.x,se.y,se.z,.236,.25,.236,T),se.addScaledVector(ee,-.129),N("round","bulb",16772560,se.x,se.y,se.z,.204,.012,.204,T)}ie(5.52,1.03,1);let R=5.08;for(let[d,g]of[[5.02,4.36],[9.41,4.42]]){C(m,d,R,.7,g,.1,.78);for(let b of[-1,1]){let L=d+b*(g/2-.25);H(s,[L,R-.5,.36],[L,R-.09,1.02],.031,"enamel")}C(7701371,d,R-.082,.987,g-.32,.072,.12,0,"enamel"),C(16770745,d,R-.123,.987,g-.41,.017,.094,0,"bulb")}H(l,[7.06,5.034,.58],[7.06,4.77,.43],.02),H(l,[7.06,4.77,.43],[7.06,2.36,.43],.02);let fe=new e.SpotLight(16771260,13,7,1.12,.78,1.7);fe.name="Pracovní světlo nad bočním ponkem",fe.position.set(6.76,4.87,1.26),fe.target.position.set(6.9,2.2,.74),i.add(fe,fe.target);for(let[d,{shape:g,finish:b,items:L}]of J){let W=new e.InstancedMesh(P[g],g==="box"?mo(u[b]):u[b],L.length);W.name="Boční ponk · "+d,L.forEach(([$,ee],se)=>{W.setMatrixAt(se,$),W.setColorAt(se,I.setHex(ee))}),W.instanceMatrix.needsUpdate=!0,W.instanceColor.needsUpdate=!0,W.computeBoundingSphere(),W.receiveShadow=!0,W.castShadow=g!=="face"&&b!=="bulb",W.raycast=()=>{},i.add(W)}return i}var ho={wurmova:{side:1,width:2.05},selska84:{side:1,width:1.38},koupelni:{side:-1,width:1.66}},Jo=[{x:14.6,z:18.3,width:1.12,depth:4.1},{x:14.6,z:-1.4,width:1.12,depth:3.35}];function ua(e){let t=ho[e.group.userData.projectId];return t?{x:e.x+t.side*(e.width+t.width)/2,z:e.z,width:t.width,depth:e.depth}:null}function da(e){return[...[...e.map(ua).filter(Boolean),...Jo].map(o=>({x:o.x,z:o.z,halfWidth:o.width/2,halfDepth:o.depth/2})),ta,...oa,...sa()]}function fa(e){let t=e.sideTables.map(a=>({x:a.x,z:a.z,halfWidth:.622,halfDepth:.636})),o=e.planters.map(a=>({x:a.x,z:a.z,halfWidth:.52,halfDepth:.52})),r={x:-11.92,z:-25.62,halfWidth:.76,halfDepth:.6};return[...e.benches,...t,...o,r]}function ai(e,t,o){t.updateWorldMatrix(!0,!0);let r=new e.Vector3,a=o.map(({x:n,z:u,width:s,depth:l,surfaceY:c})=>new e.Box3(new e.Vector3(n-s/2-.016,-.02,u-l/2-.016),new e.Vector3(n+s/2+.016,c+.014,u+l/2+.016))),i=0;for(let n of["Hall_OiledWalnut","Hall_DarkJoint","Hall_BrushedNickel","Hall_PaperWarm"]){let u=t.getObjectByName(n);if(!u?.isMesh)continue;let s=u.geometry,l=s.getAttribute("position"),c=new Int8Array(l.count).fill(-1);for(let m=0;m<l.count;m++)r.fromBufferAttribute(l,m).applyMatrix4(u.matrixWorld),c[m]=a.findIndex(y=>y.containsPoint(r));let f=s.getIndex(),p=f?f.count:l.count,h=[];for(let m=0;m<p;m+=3){let y=f?f.getX(m):m,w=f?f.getX(m+1):m+1,M=f?f.getX(m+2):m+2;c[y]>=0&&c[y]===c[w]&&c[y]===c[M]?i++:h.push(y,w,M)}if(h.length!==p){if(!h.length){u.visible=!1;continue}s.setIndex(h),s.clearGroups()}}return i}function To(e,t,o,r){let a=document.createElement("canvas");a.width=t,a.height=o,r(a.getContext("2d"));let i=new e.CanvasTexture(a);return i.colorSpace=e.SRGBColorSpace,i.anisotropy=6,i}async function pa(e){let t=new e.TextureLoader;async function o(n,u="./assets/v33/craft/",s=!1){let l=await t.loadAsync(new URL(u+n,import.meta.url).href);return l.colorSpace=s?e.NoColorSpace:e.SRGBColorSpace,l.anisotropy=6,l}let[r,a,i]=await Promise.all([o("bench-working-face.webp","./assets/v34/"),o("wurmova-working-drawing.webp","./assets/v34/"),o("bench-labels.webp")].map(n=>n.catch(()=>null)));r&&(r.name="Cut oak",r.wrapS=r.wrapT=e.MirroredRepeatWrapping);for(let n of[i,a])n&&(n.format=e.RedFormat,n.unpackAlignment=1,n.colorSpace=e.NoColorSpace);return i&&(i.flipY=!1),{veneer:r,drawing:a,labels:i}}function ri(e){return To(e,768,192,t=>{t.fillStyle="#cab08b",t.fillRect(0,0,768,192);let o=72821,r=()=>(o=o*16807%2147483647)/2147483647;for(let a=0;a<270;a++){let i=r()*195,n=r()*7-3.5;t.strokeStyle=a%3?"rgba(103,75,45,.085)":"rgba(255,238,203,.23)",t.lineWidth=.3+r()*.8,t.beginPath(),t.moveTo(-5,i),t.bezierCurveTo(185,i+n,465,i-n,775,i+n*.3),t.stroke()}})}function ii(e){return To(e,896,624,t=>{let o=12.067340067340067,r=22,a=16,i=70,n=49,u=r+i*o,s=a+n*o,l=(c,f,p,h)=>{t.beginPath(),t.moveTo(c,f),t.lineTo(p,h),t.stroke()};t.fillStyle="#4c6863",t.fillRect(0,0,896,624),t.fillStyle="#d1d6bd",t.font="10px sans-serif";for(let c=0;c<=i;c++){let f=r+c*o,p=a+c*o;t.lineWidth=c%5===0?1.05:.48,t.strokeStyle=c%5===0?"#b8c6ae":"#98ada0",l(f,a,f,s),c<=n&&l(r,p,u,p),c%10===0&&(t.fillText(String(c),f+2,s+13),c&&c<=n&&t.fillText(String(c),2,p-2))}t.lineWidth=.75,t.strokeStyle="#c2cdb2",l(r,s,r+n*o,a),l(u,s,u-n*o,a),t.lineWidth=.68,t.strokeStyle="rgba(30,46,39,.32)";for(let c of[[220,107,440,215],[194,122,406,227],[165,283,349,286],[313,115,504,117],[358,190,359,301]])l(...c)})}function si(e){return To(e,1024,92,t=>{t.fillStyle="#c9ceca",t.fillRect(0,0,1024,92),t.strokeStyle="#39423f",t.fillStyle="#39423f",t.font="16px sans-serif";for(let o=0;o<=500;o++){let r=13+o*1.98,a=o%10===0?31:o%5===0?22:12;t.lineWidth=o%10===0?1.55:.92,t.beginPath(),t.moveTo(r,0),t.lineTo(r,a),t.stroke(),o%50===0&&t.fillText(String(o/10),o===500?r-17:r+2,52)}t.font="11px sans-serif",t.fillText("cm",14,76)})}function li(e,t,o){let r=e.nameplate;if(!r)return;let a=r.geometry,i=a.getAttribute("position"),n=r.scale.x,u=(e.surfaceY-.045)/n,s=.7,l=ho[e.group.userData.projectId]?.side||0,c=t?t.width/n:0;for(let f=0;f<i.count;f++){let p=i.getX(f),h=i.getY(f),m=i.getZ(f);Math.abs(p)/e.width>Math.abs(m)/e.depth?(l===Math.sign(p)&&(p+=c*l),m*=s):p*=s,i.setXYZ(f,p,u+(h-u)*s,m)}if(i.needsUpdate=!0,a.computeBoundingBox(),a.computeBoundingSphere(),r.userData.plaqueWidth*=s,r.userData.plaqueHeight*=s,o){let f=r.material;f.map=o,f.emissive.setHex(0),f.emissiveMap=null,f.customProgramCacheKey=()=>"enamel-44",f.onBeforeCompile=p=>{p.fragmentShader=p.fragmentShader.replace("#include <map_fragment>",`
+        float ink=texture2D(map,vMapUv).r;
+        vec3 clay=mix(vec3(.016,.038,.03),vec3(.817,.738,.567),smoothstep(.21,.875,ink));
+        diffuseColor.rgb*=clay;`)},f.roughness=.64,f.metalness=0,f.needsUpdate=!0}}function ma({THREE:e,scene:t,root:o,tables:r,artAnchors:a,drawingMap:i,craft:n={}}){if(t.userData.workshopRoom)return t.userData.workshopRoom;let u=ai(e,o,r);o.traverse(Q=>{/^(Plant_|Zinc_Planters|Glow_Plinth_|Brand_entrance$)/.test(Q.name)&&(Q.visible=!1)});let s=new e.Group;s.name="Modelářská dílna",t.add(s);let l=(Q,S=.84,F={})=>new e.MeshStandardMaterial({color:Q,roughness:S,metalness:0,...F}),c=l(16315117,.53,{map:n.veneer||ri(e)}),f=l(10254671),p=l(4870990,.66,{metalness:.18}),h=l(11514278,.63,{metalness:.32}),m=l(4343361),y=l(15131868),w=l(13286047),M=l(12106161),z=l(11496509);function j(Q,S,F,v){let x=l(16777215,S,{map:Q||null});return Q&&(Q.format=e.RedFormat,Q.unpackAlignment=1,Q.colorSpace=e.NoColorSpace,x.onBeforeCompile=G=>{G.uniforms.uPrintTint={value:[...F,...v]},G.fragmentShader=G.fragmentShader.replace("#include <common>",`#include <common>
+        uniform vec4 uPrintTint;`).replace("#include <map_fragment>",`
+        float ink=texture2D(map,vMapUv).r;
+        vec3 sheet=vec3(ink,ink*uPrintTint.xy+uPrintTint.zw);
+        diffuseColor.rgb*=sheet*(sheet*(sheet*.305306+.682171)+.012523);`)},x.customProgramCacheKey=()=>"one-ink-45"),x}let P=j(n.drawing,.94,[1,1],[.003,-.027]),A=j(ii(e),.95,[.862,.686],[.152,.184]),E=j(si(e),.68,[.972,.965],[.041,.031]),J={box:new e.BoxGeometry(1,1,1),sheet:new e.PlaneGeometry(1,1).rotateX(-Math.PI/2),dowel:new e.CylinderGeometry(1,1,1,12),pencil:new e.CylinderGeometry(1,1,1,6),cone:new e.ConeGeometry(1,1,8)},U=new Map,Y=new e.Object3D;function D(Q,S,F,v,x,G,V,_,X=0,le=0,re=0){let Z=U.get(Q);Z||(Z=new Map,U.set(Q,Z)),Z.has(S)||Z.set(S,[]),Y.position.set(F,v,x),Y.rotation.set(X,le,re),Y.scale.set(G,V,_),Y.updateMatrix(),Z.get(S).push(Y.matrix.clone())}function k(Q,S,F,v,x,G,V,_=0){D("box",Q,S,F,v,x,G,V,0,_)}function T(Q,S,F,v,x,G,V=0){D("sheet",Q,S,F,v,x,1,G,0,V)}function I(Q,S,F,v,x){k(c,Q,x-.14/2,S,F,.14,v);for(let Z of[.038,.079,.111])k(f,Q,x-Z,S,F+.0025,.006,v+.0025);let V=Q-F/2+.14,_=Q+F/2-.14,X=S+v/2-.14,le=S-v/2+.14,re=F>9?[V,Q,_]:[V,_];for(let Z of re){for(let B of[X,le])k(p,Z,(x-.14)/2,B,.093,x-.14,.093),k(m,Z,.028,B,.119,.056,.119);k(p,Z,.38,S,.066,.085,v-.28),k(p,Z,x-.23,S,.081,.17,v-.18)}for(let Z of[X,le])k(p,Q,x-.23,Z,F-.18,.17,.078);k(p,Q,.38,le,F-.25,.086,.07);for(let Z of[-.23,.23])k(p,Q,.383,S+v*Z,F-.26,.064,.056)}function N(Q,S,F,v,x){k(c,Q,.45,S,F,.067,v);let V={wurmova:3,selska84:4,transped:2,bystrc:1,nebovidy:2,ivancice:3,hustopece:2,koupelni:3}[x]||2;for(let _=0;_<V;_++){let X=x==="hustopece"||x==="transped",le=_===0?.048:.022,re=.45+.034+(_===0?0:.048+(_-1)*.022);k(_===0?w:_%2?y:M,Q+.027*(_%2),re+le*.5,S-.035*_,F*(.89-_*.07),le,v*(X?.44:.86-_*.063),-.013*_)}}function C(Q,S,F,v){let V=Math.cos(v),_=-Math.sin(v),X=(le,re,Z,B,ie)=>{let R=U.get(le);R||(R=new Map,U.set(le,R)),R.has(re)||R.set(re,[]),Y.position.set(Q+V*Z,S,F+_*Z),Y.quaternion.setFromUnitVectors(new e.Vector3(0,1,0),new e.Vector3(V,0,_)),Y.scale.set(B,ie,B),Y.updateMatrix(),R.get(re).push(Y.matrix.clone())};X("pencil",z,0,.0135,.32),X("cone",w,(.32+.055)/2,.0135,.055),X("cone",m,.32/2+.055-.003,.0041,.012)}function ae(Q,S,F){let v=new e.Shape;v.moveTo(0,0),v.lineTo(.41,0),v.lineTo(0,.31),v.closePath();let x=new e.Path;x.moveTo(.065,.061),x.lineTo(.065,.199),x.lineTo(.255,.061),x.closePath(),v.holes.push(x);let G=new e.ExtrudeGeometry(v,{depth:.009,bevelEnabled:!1});G.rotateX(-Math.PI/2);let V=new e.Mesh(G,h);V.rotation.y=-.16,V.position.set(Q,S,F),V.receiveShadow=!0,V.raycast=()=>{},s.add(V)}function H(Q,S,F){let V=F+.3*Math.sin(1.23)+.012,_=S-.79,X=Math.cos(1.23),le=Math.sin(1.23);D("box",f,Q,V,_,.86+.036,.026,.6+.04,1.23),D("sheet",P,Q,V+.014*X,_+.014*le,.86,1,.6,1.23);for(let B of[-1,1])k(m,Q+B*.26,F+.02,_,.065,.04,.37),D("box",h,Q+B*.26,F+.105,_-.084,.023,.22,.035,-.52);let re=V+Math.sin(1.23)*(.6*.5-.012),Z=_-Math.cos(1.23)*(.6*.5-.012);D("box",m,Q,re+.021*X,Z+.021*le,.104,.029,.046,1.23),D("box",h,Q,re+.035,Z+.019,.064,.009,.012,1.23)}function oe(Q,S,F){let v=new e.Shape;v.moveTo(-.35,-.213),v.lineTo(.35,-.213),v.lineTo(.35,.213),v.lineTo(-.35,.213),v.closePath();let x=new e.Path;x.moveTo(-.193,-.115),x.lineTo(-.193,.115),x.lineTo(.075,.115),x.lineTo(.075,-.115),x.closePath(),v.holes.push(x);let G=new e.ExtrudeGeometry(v,{depth:.012,bevelEnabled:!1,curveSegments:1});G.rotateX(-Math.PI/2);let V=new e.Mesh(G,y);V.position.set(Q,S,F),V.castShadow=!0,V.receiveShadow=!0,V.raycast=()=>{},s.add(V),k(y,Q+.446,S+.006,F+.082,.267,.012,.228,.21);let _=S+.0125;for(let X of[-.191,.077])T(M,Q+X,_,F-.155,.003,.061),T(M,Q+X,_,F+.153,.003,.062);T(M,Q+.228,_,F-.115,.044,.003)}for(let Q of r){let S=Q.group.userData.projectId,F=ua(Q),v=Q.width+(F?.width||0),x=Q.x+(F?ho[S].side*F.width/2:0),G=Q.z,V=Q.depth,_=Q.surfaceY;li(Q,F,n.labels),I(x,G,v,V,_);let X=Q.nameplate?.userData.plaqueWidth||1.25;for(let B of[-1,1])for(let ie of[-1,1])k(p,Q.x+ie*X*.34,_-.145,G+B*(V/2-.06),.056,.16,.14),k(p,x+B*(v/2-.06),_-.145,G+ie*X*.34,.14,.16,.056);let le=Math.min(v*.62,3.25);if(N(x+(v-le)*.27,G,le,Math.min(V*.64,1.74),S),!F)continue;let re=F.x,Z=F.z;if(S==="wurmova"){let B=_+.021;k(m,re,_+.01,Z,1.49,.02,1.04),T(A,re,B,Z,1.485,1.035);let ie=re-.21,R=Z-.08;oe(ie,B,R),n.drawing&&H(re,Z,_);let fe=.12;k(h,re+.03,B+.012,Z+.438,1.04,.016,.102,fe),T(E,re+.03,B+.0215,Z+.438,1.033,.1,fe),ae(re+.29,B+.002,Z-.18),C(re+.13,B+.017,Z-.39,-.23)}else if(S==="selska84"){for(let B=0;B<4;B++){let ie=B*.066;k(B===3?y:B===2?M:w,re+ie-.1,_+.018+B*.037,Z-V*.05-ie,.87,.035,.64,-.1+ie)}C(re,_+.015,Z+.46,-.23)}else for(let B=0;B<3;B++){let ie=Z-.28+B*.21,R=.096;D("dowel",B===0?w:y,re,_+R,ie,R,.9,R,0,0,Math.PI/2);for(let fe of[-1,1])D("dowel",f,re+fe*.451,_+R,ie,R*.66,.005,R*.66,0,0,Math.PI/2),D("dowel",m,re+fe*.455,_+R,ie,R*.43,.005,R*.43,0,0,Math.PI/2)}}for(let[Q,S]of Jo.entries()){let{x:F,z:v,width:x,depth:G}=S;k(c,F,.2,v,x,.14,G);for(let V of[-1,1])k(p,F+V*x*.42,.1,v,.09,.16,G-.12),k(c,F,.83,v+V*(G-.07)/2,x,1.36,.07);k(c,F+x*.48,.92,v,.065,1.57,G),k(c,F-x*.47,.48,v,.072,.51,G);for(let V=0;V<6;V++){let _=1.1+(V+2*Q)%4*.18,X=G-V%3*.27-.28,le=F-.34+V*.104;D("box",V%3===1?w:V%3===2?M:y,le,.29+_/2,v+.03*(V%2-.5),.032,_,X,0,0,-.035)}}ra({THREE:e,scene:t,group:s,tables:r,artAnchors:a,drawingMap:i,mat:l,wood:c,ply:f,steel:p,softMetal:h,dark:m,white:y,card:w,printedSheet:P,add:D,box:k});let de=0;for(let[Q,S]of U)for(let[F,v]of S){let x=new e.InstancedMesh(J[Q],Q==="box"?mo(F):F,v.length);x.name="Dílna · "+Q,v.forEach((G,V)=>x.setMatrixAt(V,G)),x.instanceMatrix.needsUpdate=!0,x.computeBoundingSphere(),x.receiveShadow=!0,x.castShadow=Q!=="sheet",x.raycast=()=>{},s.add(x),de++}let ne={benches:r.length,deskExtensions:Object.keys(ho).length,sheetRacks:Jo.length,cabinetTrianglesRemoved:u,drawBatches:de+2};return t.userData.workshopRoom=ne,ne}async function ha(e){if(!globalThis.DecompressionStream)return null;try{let[t,o]=await Promise.all([new e.TextureLoader().loadAsync(new URL("./assets/v45/fittings.webp?v=46.1",import.meta.url).href),fetch(new URL("./assets/v45/fittings.bin?v=46.1",import.meta.url)).then(u=>new Response(u.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer())]),r=new DataView(o).getUint16(0,!0),a=JSON.parse(new TextDecoder().decode(new Uint8Array(o,2,r))),[i,n]=a.size;return t.image.width!==i||t.image.height!==n?null:(t.minFilter=t.magFilter=e.LinearFilter,t.generateMipmaps=t.flipY=!1,t.format=e.RedFormat,t.unpackAlignment=1,t.needsUpdate=!0,{image:t,info:a,rects:new Uint16Array(o,r+2),daylight:{value:1}})}catch{return null}}function qt(e,t,o){let r=e.onBeforeCompile,a=e.customProgramCacheKey();e.onBeforeCompile=function(i,n){r.call(this,i,n),o(i)},e.customProgramCacheKey=()=>a+"|joinery-light-45-"+t,e.needsUpdate=!0}function ga(e,t,o){let r=t?.info.sites?.[o];if(!r)return;let[[a,i,n,u],[s,l,c,f]]=r,[p,h]=t.info.size,m=(c-1)/(n*p),y=(f-1)/(u*h);qt(e,"site",w=>{w.uniforms.uFittings={value:t.image},w.uniforms.uGroundChart={value:[m,y,(s+.5)/p-a*m,(l+.5)/h-i*y]},w.vertexShader=w.vertexShader.replace("#include <common>",`#include <common>
+uniform vec4 uGroundChart;
+varying vec2 vGroundUv;`).replace("#include <begin_vertex>",`#include <begin_vertex>
+vGroundUv=(modelMatrix*vec4(transformed,1.)).xz * uGroundChart.xy + uGroundChart.zw;`).replace("#include <shadowmap_vertex>",`transformedNormal=faceforward(transformedNormal,mvPosition.xyz,transformedNormal);
+#include <shadowmap_vertex>`),w.fragmentShader=w.fragmentShader.replace("#include <common>",`#include <common>
+varying vec2 vGroundUv;
+uniform sampler2D uFittings;`).replace("#include <opaque_fragment>",`float foot=texture2D(uFittings,vGroundUv).r;
+outgoingLight *= mix(vec3(1.),vec3(.18,.19,.205),smoothstep(.0,.78,foot));
+#include <opaque_fragment>`)})}function ya(e,t,o,r){let a={value:0},i=new Map,n={strength:a,update(M){let z=i.get(M);if(!z)return;let{attribute:j,index:P,rect:A}=z;j.setXYZW(P,...M.model.userData.loading?[0,0,0,0]:A),j.needsUpdate=!0}};if(!o)return n;let{image:u,info:s,rects:l,daylight:c}=o,[f,p]=s.size,h=new Map;t.traverse(M=>{if(M.isInstancedMesh&&(M.name.startsWith("Dílna ·")||M.name.startsWith("Boční ponk ·"))){let z=M.material.map?.name==="Cut oak"?"Cut oak":M.material.color.getHexString(),j=[M.name,z,M.count].join("/");h.has(j)||h.set(j,[]),h.get(j).push(M)}});let m=0,y=0;for(let[M,z,j]of s.items){let P=h.get([M,z,j].join("/"))?.shift(),A=l.subarray(m,m+j*12);if(m+=j*12,!P||A.length!==j*12)continue;if(!(P.geometry.type==="BoxGeometry")){let k=P.material;P.material=k.clone(),P.material.onBeforeCompile=k.onBeforeCompile,P.material.customProgramCacheKey=k.customProgramCacheKey}let J=P.geometry=P.geometry.clone(),U=new e.InstancedInterleavedBuffer(A,12);for(let k=0;k<3;k++)J.setAttribute("shopFace"+k,new e.InterleavedBufferAttribute(U,4,k*4,!1));y+=j;let Y=M.endsWith("peg/face")&&P.material.map,D=P.material.map?.name==="Cut oak";if(D){let k=new e.InstancedBufferAttribute(new Uint16Array(j*4),4);J.setAttribute("cutContact",k);for(let[T,I,N,C,ae]of s.receivers){let H=P.instanceMatrix.array[T*16+14],oe=r.find(de=>Math.abs(de.z-H)<.001);oe&&(i.set(oe,{attribute:k,index:T,rect:[I,N,C-1,ae-1]}),n.update(oe))}}qt(P.material,Y?"peg":D?"oak":"faces",k=>{Y&&(k.fragmentShader=k.fragmentShader.replace("#include <map_fragment>",`
+        vec2 cell=vMapUv*vec2(74.,41.);
+        vec2 peg=fract(cell)-.5;
+        float width=clamp(fwidth(cell.x)*.44,.008,.45);
+        float radius=length(peg);
+        float reveal=1.-smoothstep(.157-width,.157+width,radius);
+        float rim=1.-smoothstep(.22-width,.22+width,radius);
+        float glow=clamp((rim-reveal)*(-peg.y*2.7+.35),-.18,.58);
+        vec3 board=texture2D(map,vMapUv).rgb*vec3(.66,.62,.56);
+        diffuseColor.rgb*=mix(board*(1.+glow),vec3(.018,.014,.009),reveal);`)),D&&(k.uniforms.uContactStrength=a,k.vertexShader=k.vertexShader.replace("#include <common>",`#include <common>
+          attribute vec4 cutContact;
+          varying vec3 vFoot;`).replace("#include <begin_vertex>",`#include <begin_vertex>
+          vFoot=vec3((cutContact.xy+.5+(position.xz+.5)*cutContact.zw)/vec2(${f}.,${p}.),
+            step(.5,normal.y)*step(1.,cutContact.z));`),k.fragmentShader=k.fragmentShader.replace("#include <common>",`#include <common>
+          varying vec3 vFoot;
+          uniform float uContactStrength;`).replace("#include <map_fragment>",`
+          // Track real board dimensions instead of stretching one print per box.
+          vec2 span=vFaceMask.x*vBoardSize.zy+vFaceMask.y*vBoardSize.xz+vFaceMask.z*vBoardSize.xy;
+          vec2 st=(vMapUv-.5)*max(span/vec2(2.42,1.36),vec2(.10,.024))+.5;
+          vec3 grain=texture2D(map,st).rgb;
+          vec3 pores=texture2D(map,st*vec2(1.61,1.97)+vec2(.28,.65)).rgb;
+          vec3 oak=mix(mix(grain,pores,.25),vec3(.48,.307,.19),.196);
+          // Alternating plies fade before they become sub-pixel stripes.
+          float section=(vBoardPoint.y+.5)*vBoardSize.y*78.;
+          float clarity=1.-smoothstep(.15,.55,fwidth(section));
+          float ply=abs(fract(section)-.5);
+          float seam=(1.-smoothstep(.04,.21,ply))*clarity;
+          float edgeCut=(1.-vFaceMask.y)*(1.-step(.18,vBoardSize.y));
+          oak*=vec3(.985,.965,.923)*(1.-edgeCut*(.09+.48*seam));
+          diffuseColor.rgb*=oak;`).replace("#include <roughnessmap_fragment>",`
+          float roughnessFactor=clamp(.65-oak.g*.51,.32,.61);`)),k.uniforms.uFittings={value:u},k.uniforms.uShopDay=c,k.vertexShader=k.vertexShader.replace("#include <common>",`#include <common>
+        attribute vec4 shopFace0, shopFace1, shopFace2;
+        varying vec2 vShopLight;`).replace("#include <begin_vertex>",`#include <begin_vertex>
+        vec3 aFace=abs(normal);
+        vec4 r=shopFace0*aFace.x + shopFace1*aFace.y + shopFace2*aFace.z;
+        vec2 st=position.zy*aFace.x + position.xz*aFace.y + position.xy*aFace.z;
+        r.y+=step(.5,-dot(normal,vec3(1.)))*(r.w+2.);
+        vShopLight=(r.xy+.5+(st+.5)*(r.zw-1.))/vec2(${f}.,${p}.);`),k.fragmentShader=k.fragmentShader.replace("#include <common>",`#include <common>
+        uniform sampler2D uFittings;
+        uniform float uShopDay;
+        varying vec2 vShopLight;`).replace("#include <opaque_fragment>",`
+        float shopIrr=texture2D(uFittings,vShopLight).r;
+        float contact=clamp(1.-shopIrr*1.64,0.,1.);
+        float windowSun=max(0.,(shopIrr-.618)*2.68)*uShopDay;
+        vec3 shopOcclusion=mix(vec3(1.),vec3(.18,.146,.11),1.-pow(1.-contact,1.8));
+        vec3 indirect=mix(vec3(1.),vec3(.68,.715,.76),uShopDay);
+        outgoingLight = outgoingLight*indirect + (outgoingLight*.34+diffuseColor.rgb*vec3(.475,.389,.297))*windowSun;
+        outgoingLight *= shopOcclusion;
+        ${D?`float footprint = texture2D(uFittings,vFoot.xy).r*vFoot.z;
+        outgoingLight *= 1.-min(.92,footprint*(1.12-.16*footprint)*uContactStrength*1.55);`:""}
+        #include <opaque_fragment>`)})}let w=t.getObjectByName("Baked_Floor");return w&&qt(w.material,"ground",M=>{let[z,j,P,A]=s.floor;M.uniforms.uFittings={value:u},M.fragmentShader=`uniform sampler2D uFittings;
+`+M.fragmentShader.replace("#include <opaque_fragment>",`
+      vec2 uvFeet=clamp((vWorkshopPoolPosition.xz+vec2(16.,30.2))/vec2(32.,60.),0.,1.);
+      float foot=texture2D(uFittings, (vec2(${z}.,${j}.)+.5 + uvFeet*vec2(${P-1}.,${A-1}.))/vec2(${f}.,${p}.)).r;
+      outgoingLight*=mix(vec3(1.),vec3(.13,.116,.093),smoothstep(.0,.48,foot));
+      #include <opaque_fragment>`)}),t.userData.workshopBakedFittings=y,t.userData.workshopContactCharts=i.size,n}async function va(e,t){let o=t.parser.json.asset.extras?.canopy;if(!o)return;let{scale:r,origin:a,step:i,base:n,pitch:u,counts:s}=o,l=await Promise.all(["centres","axes","branches","indices"].map(D=>t.parser.getDependency("bufferView",o[D]))),c=new Uint16Array(l[0]),f=new Int8Array(l[1]),p=new Uint16Array(l[2]),h=new Uint16Array(l[3]),m=new Float32Array(p.length);for(let D=0;D<m.length;D++)m[D]=n[D%3]+u[D%3]*p[D];let y=new e.BufferGeometry;y.setAttribute("position",new e.BufferAttribute(m,3)),y.setIndex(new e.BufferAttribute(h,1)),y.computeVertexNormals();let w=new e.Mesh(y,new e.MeshStandardMaterial({color:6505515,roughness:.92}));w.scale.fromArray(r),w.name="Park · větve",t.scene.add(w);let M=new Float32Array(c.length*4),z=new Uint8Array(M.length),j=new Uint8Array(c.length/3*8),P=new Uint16Array(c.length*2),A=0,E=[5792557,8557363,12039488,4941870,10266432];s.forEach((D,k)=>{let T=new e.Color(E[k]).toArray();for(let I=0;I<D;I++,A++){let N=.78+A*41%73/112;for(let ae=0;ae<4;ae++){let H=(ae<2?1:-1)/1100;for(let oe=0;oe<3;oe++){let de=A*12+ae*3+oe;M[de]=a[oe]+i[oe]*c[3*A+oe]+f[6*A+3*(ae%2)+oe]*H,z[de]=Math.min(255,255*T[oe]*N)}}let C=A*4;P.set([C,C+1,C+2,C,C+2,C+3],6*A),j.set([0,0,1,0,1,1,0,1],8*A)}});let J=new e.BufferGeometry;J.setAttribute("position",new e.BufferAttribute(M,3)),J.setIndex(new e.BufferAttribute(P,1)),J.setAttribute("color",new e.BufferAttribute(z,3,!0)),J.setAttribute("uv",new e.BufferAttribute(j,2)),J.computeVertexNormals();let U=new e.MeshLambertMaterial({vertexColors:!0,side:e.DoubleSide});qt(U,"canopy",D=>{D.vertexShader=`varying vec2 vTip;
+`+D.vertexShader.replace("#include <uv_vertex>",`#include <uv_vertex>
+vTip=vec2(uv.x+uv.y-1.,uv.y-uv.x);`),D.fragmentShader=`varying vec2 vTip;
+`+D.fragmentShader.replace("#include <opaque_fragment>",`
+      float blade=abs(vTip.y)+abs(vTip.x);
+      float tip=abs(vTip.x);
+      float taper=.78*(1.-tip*tip);
+      float resolved=1.-smoothstep(.15,.55,fwidth(vTip.y));
+      if(abs(vTip.y)>mix(1.,taper,resolved))discard;
+      float vein=1.-smoothstep(.0,.05+fwidth(vTip.y),abs(vTip.y));
+      outgoingLight*=.73+.24*blade+.08*vein;
+      outgoingLight+=diffuseColor.rgb*vec3(.46,.51,.20)*clamp(ambientLightColor.r+directionalLights[0].color.r*.38,0.,1.);
+      #include <opaque_fragment>`)});let Y=new e.Mesh(J,U);Y.name="Park · koruny stromů",Y.scale.fromArray(r),t.scene.add(Y)}function wa(e,t){let o=[[-2.694,10.733,-40.57,.105,.15,20.98],[2.694,10.733,-40.57,.105,.15,20.98],[0,10.767,-40.57,.066,.094,20.98]];for(let s=0;s<=9;s++)o.push([0,10.725,-30.34-s*2.293,5.36,.135,.075]);let r=new e.InstancedMesh(new e.BoxGeometry(1,1,1),new e.MeshStandardMaterial({color:3554104,metalness:.59,roughness:.36,envMapIntensity:.65}),o.length);r.name="Světlík · příčle";let a=new e.Matrix4;if(o.forEach(([s,l,c,f,p,h],m)=>r.setMatrixAt(m,a.makeScale(f,p,h).setPosition(s,l,c))),t.add(r),!t.getObjectByName("Park · větve"))return;let i=[[24.1,26],[26.93,12.8],[25.17,-.07],[28.17,-13.9],[-8.3,-59.27],[7.27,-57.93]],n=new e.MeshBasicMaterial({color:3949084,transparent:!0,depthWrite:!1,fog:!1});qt(n,"root",s=>{s.vertexShader=`varying vec2 vUnderTree;
+`+s.vertexShader.replace("#include <uv_vertex>",`#include <uv_vertex>
+vUnderTree=uv*2.-1.;`),s.fragmentShader=`varying vec2 vUnderTree;
+`+s.fragmentShader.replace("#include <opaque_fragment>",`
+      float trunk=length(vUnderTree);
+      float lobe=length((vUnderTree+vec2(.23,.05))*vec2(1.34,1.37));
+      diffuseColor.a=.37*(1.-smoothstep(.06,.97,lobe))+.56*(1.-smoothstep(.024,.23,trunk));
+      #include <opaque_fragment>`)});let u=new e.InstancedMesh(new e.PlaneGeometry(10.2,8.35).rotateX(-Math.PI/2),n,i.length);i.forEach(([s,l],c)=>u.setMatrixAt(c,a.makeTranslation(s,-.045,l))),u.name="Park · stín u kořenů",t.add(u)}import{mergeGeometries as ci}from"./assets/vendor/BufferGeometryUtils.js";function xa(e,t,o){let r=new e.Group;r.name="Pendant task lights",t.add(r);let a=(D=0,k=0,T=0)=>new e.Vector3(D,k,T),i=a(0,1,0),n=(D,k,T,I)=>{let N=new e.MeshStandardMaterial({color:k,metalness:T,roughness:I});return N.name=D,N},u=n("Petrol fired enamel",4745062,.19,.28),s=n("Graphite iron",4541256,.43,.48),l=n("Turned satin brass",12822135,.69,.36),c=n("Braided charcoal flex",3421489,.04,.91),f=n("Porcelain reflector",15328206,.025,.32),p=new Uint8Array(256);for(let D=0;D<64;D++){let k=1-D/63,T=Math.round(255*(.12+.6*k**2+.28*k**7));p.set([T,T,T,255],D*4)}let h=new e.DataTexture(p,1,64,e.RGBAFormat);h.magFilter=h.minFilter=e.LinearFilter,h.needsUpdate=!0,f.emissiveMap=h;let m=n("Opal work bulb",16052452,0,.37),y=n("Recessed annular diffuser",13092526,.05,.48);m.onBeforeCompile=D=>{D.fragmentShader=D.fragmentShader.replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
+      float opalFacing=max(0.,dot(normal,normalize(vViewPosition)));
+      totalEmissiveRadiance*= .29+.92*smoothstep(0.,.98,opalFacing);`)};let w=new Map,M=new Map;function z(D,k,T){D.has(k)||D.set(k,[]),D.get(k).push(T)}function j(D,k,T=48,I=2*Math.PI,N=0){let C=k.map(([ae,H])=>new e.Vector2(ae,H));z(w,D,new e.LatheGeometry(C,T,N,I))}j(u,[[.609,-.044],[.611,-.017],[.604,-.001],[.589,.007],[.579,.014],[.561,.037],[.542,.067],[.511,.088],[.464,.112],[.405,.144],[.336,.194],[.278,.244],[.239,.272],[.205,.29],[.187,.31],[.183,.335],[.176,.349],[.159,.354],[.146,.354]]),j(f,[[.098,.329],[.155,.323],[.165,.301],[.175,.276],[.218,.253],[.257,.225],[.318,.174],[.387,.122],[.45,.092],[.498,.066],[.528,.047],[.551,.018],[.577,-.01],[.598,-.032],[.604,-.044]]),j(l,[[.598,-.035],[.596,-.046],[.598,-.057],[.604,-.061],[.612,-.059],[.617,-.053],[.617,-.044],[.612,-.038],[.605,-.035],[.598,-.035]]),j(y,[[.557,0],[.569,-.014],[.579,-.02]]),j(s,[[.085,.187],[.091,.195],[.098,.204],[.098,.292],[.107,.3],[.117,.312],[.117,.327],[.108,.342]]),j(l,[[.088,.162],[.094,.164],[.098,.169],[.098,.187],[.095,.193],[.091,.198],[.087,.198]],32),j(m,[[1e-4,-.171],[.046,-.165],[.084,-.151],[.116,-.126],[.141,-.092],[.155,-.05],[.159,-.006],[.153,.038],[.137,.078],[.111,.114],[.094,.139],[.088,.163],[.088,.177]],40),j(s,[[.143,.352],[.153,.36],[.153,.377],[.146,.383]]),j(s,[[.145,.461],[.153,.467],[.153,.485],[.139,.493],[.095,.501],[.001,.501]]);for(let D=0;D<8;D++){let k=(D+.15)*Math.PI/4;j(s,[[.14,.375],[.148,.378],[.148,.465],[.142,.47]],6,.7*Math.PI/4,k)}j(y,[[.127,.374],[.127,.471]],40);let P=.447,A=[];function E(D,k,T,I,N){let C=k.clone().lerp(T,.5),ae=T.clone().sub(k);if(ae.lengthSq()<1e-6)return;let H=new e.BoxGeometry(ae.length(),N,I);H.rotateY(-Math.atan2(ae.z,ae.x)),H.translate(C.x,C.y,C.z),z(M,D,H)}function J(D,k,T,I,N=10){let C=T.clone().sub(k),ae=C.length();if(ae<1e-4)return;let H=k.clone().lerp(T,.5),oe=new e.CylinderGeometry(I,I,ae,N);oe.applyQuaternion(new e.Quaternion().setFromUnitVectors(i,C.divideScalar(ae))),oe.translate(H.x,H.y,H.z),z(M,D,oe)}function U(D,k,T,I,N,C){J(D,a(k.x,T,k.z),a(k.x,I,k.z),N,C)}for(let{anchor:D,bulb:k,target:T}of o){let I=k.clone().sub(T).normalize(),N=a(I.z,0,-I.x);N.lengthSq()<1e-8&&N.set(1,0,0),N.normalize();let C=new e.Matrix4().makeBasis(N,I,N.clone().cross(I));A.push(C.setPosition(k));let ae=k.clone().addScaledVector(I,P),H=ae.clone().addScaledVector(i,.217),oe=(S,F=0)=>ae.clone().addScaledVector(N,S).addScaledVector(i,F),de=D.clone().addScaledVector(i,-.13),ne=a(ae.x,de.y,ae.z),Q=ne.distanceTo(de);if(U(s,D,de.y-.06,D.y+.07,.104,12),Q>.16){let S=(F,v)=>F.clone().addScaledVector(i,v);if(E(s,S(de,.041),S(ne,.041),.115,.023),E(s,de,ne,.039,.08),E(s,S(de,-.041),S(ne,-.041),.115,.023),Q>2.3){let F=de.clone().lerp(ne,.73),v=Math.min(.85,Q*.13);U(s,D,de.y+.02,D.y+v,.045,10),J(s,S(D,v),S(F,.047),.016,8)}}U(s,ne,ne.y-.13,ne.y+.065,.088,16),U(l,ne,ne.y-.178,ne.y-.106,.046,12),U(c,ne,H.y+.126,ne.y-.17,.018,10),U(s,H,H.y+.052,H.y+.139,.041,14),U(l,H,H.y-.024,H.y+.068,.061,16);for(let S of[-1,1]){let F=S*.179;J(s,oe(F),oe(F,.127),.026,10),J(s,oe(F,.127),oe(S*.133,.195),.026,10),J(s,oe(S*.133,.195),oe(0,.217),.026,10)}J(l,oe(-.208),oe(.208),.052,20),J(s,oe(-.213),oe(-.205),.039,10),J(l,oe(.205),oe(.23),.067,12)}for(let[D,k]of[[w,!0],[M,!1]])for(let[T,I]of D){let N=ci(I,!1);for(let ae of I)ae.dispose();let C=k?new e.InstancedMesh(N,T,o.length):new e.Mesh(N,T);k&&(A.forEach((ae,H)=>C.setMatrixAt(H,ae)),C.instanceMatrix.needsUpdate=!0,C.computeBoundingSphere()),C.name=(k?"Reflector · ":"Suspension · ")+T.name,C.raycast=()=>{},r.add(C)}function Y(D,k,T=1){let I=D==="day",N=D==="neon",C=e.MathUtils.clamp(T,0,1.5);m.emissive.setHex(N?16185855:16768159),m.emissiveIntensity=I?0:N?1.48:1.62,f.emissive.setHex(N?15002869:16766619),N&&f.emissive.lerp(k,Math.min(.3,C*.24)),f.emissiveIntensity=I?0:N?.52:.7,y.emissive.setHex(16765588),N&&y.emissive.copy(k),y.emissiveIntensity=I?0:N?C*2:.31}return Y("day",new e.Color(16777215)),{update:Y}}function ba(e,t,o){let r=e.onBeforeCompile,a=e.customProgramCacheKey();e.onBeforeCompile=function(i,n){r.call(this,i,n),o(i)},e.customProgramCacheKey=()=>a+"|"+t}function Ma(e,t,o){e.vertexShader=t+`
+`+e.vertexShader.replace("#include <worldpos_vertex>",`#include <worldpos_vertex>
+    vec4 bouncePosition=vec4(transformed,1.);
+    #ifdef USE_BATCHING
+      bouncePosition=batchingMatrix*bouncePosition;
+    #endif
+    #ifdef USE_INSTANCING
+      bouncePosition=instanceMatrix*bouncePosition;
+    #endif
+    bouncePosition=modelMatrix*bouncePosition;
+    ${o}`)}function Sa(e,t,o){let[r,a,i,n]=o,u=80,s=Math.round(u*(n-a)/(i-r)),l=new Uint8Array(u*s*4),c=t.map(p=>{let h=p.workLight,m=h.target.position.clone().sub(h.position),y=h.position.clone().addScaledVector(m,(.02-h.position.y)/m.y),w=m.clone().setY(0).setLength(.35+.16*Math.min(p.width,p.depth));return{warmX:e.MathUtils.lerp(p.x,y.x,.5),warmZ:e.MathUtils.lerp(p.z,y.z,.5),accentX:p.x+w.x,accentZ:p.z+w.z,width:p.width/2+1.55,depth:p.depth/2+1.48}});for(let p=0;p<s;p++){let h=a+(n-a)*(p+.5)/s;for(let m=0;m<u;m++){let y=r+(i-r)*(m+.5)/u,w=0,M=0;for(let j of c){let P=((y-j.warmX)/j.width)**2+((h-j.warmZ)/j.depth)**2,A=((y-j.accentX)/j.width)**2+((h-j.accentZ)/j.depth)**2;w=Math.max(w,Math.max(0,1-P)**2),M=Math.max(M,Math.max(0,1-A)**2.4)}let z=(p*u+m)*4;l[z]=Math.round(w*255),l[z+1]=Math.round(M*255),l[z+3]=255}}let f=new e.DataTexture(l,u,s,e.RGBAFormat);return f.magFilter=f.minFilter=e.LinearFilter,f.needsUpdate=!0,{texture:{value:f},bounds:{value:new e.Vector4(...o)},warm:{value:0},accent:{value:0}}}function Qo(e,t,o,r){ba(e,r?"workshop-floor-spill-v37":"workshop-bench-spill-v37",a=>{a.uniforms.uWorkshopPools=t.texture,a.uniforms.uWorkshopPoolBounds=t.bounds,a.uniforms.uWorkshopPoolWarm=t.warm,a.uniforms.uWorkshopPoolAccent=t.accent,a.uniforms.uWorkshopPoolTint=o,Ma(a,"varying vec3 vWorkshopPoolPosition;","vWorkshopPoolPosition=bouncePosition.xyz;"),a.fragmentShader=a.fragmentShader.replace("#include <common>",`#include <common>
+      varying vec3 vWorkshopPoolPosition;
+      uniform sampler2D uWorkshopPools;
+      uniform vec4 uWorkshopPoolBounds;
+      uniform float uWorkshopPoolWarm;
+      uniform float uWorkshopPoolAccent;
+      uniform vec3 uWorkshopPoolTint;`).replace("#include <opaque_fragment>",`
+      if(uWorkshopPoolWarm+uWorkshopPoolAccent>0.){
+        vec2 uv=(vWorkshopPoolPosition.xz-uWorkshopPoolBounds.xy)/(uWorkshopPoolBounds.zw-uWorkshopPoolBounds.xy);
+        vec2 pools=texture2D(uWorkshopPools,clamp(uv,0.,1.)).rg;
+        vec3 n=inverseTransformDirection(normal,viewMatrix);
+        float bounce=max(0.,n.y);
+        ${r?"":"bounce*= .20 + .80*smoothstep(1.34,2.1,vWorkshopPoolPosition.y);"}
+        vec3 warm=pools.r*uWorkshopPoolWarm*vec3(1.,.62,.35);
+        vec3 accent=pools.g*uWorkshopPoolAccent*uWorkshopPoolTint;
+        outgoingLight+=diffuseColor.rgb*(warm+accent)*bounce;
+        ${r?"":`float grazing=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+        outgoingLight+=(warm+accent)*bounce*(1.-roughnessFactor)*(.08+.17*grazing*grazing);`}
+      }
+      #include <opaque_fragment>`)})}function Ro(e,t,o,r){ba(e,"workshop-model-return-v37",a=>{a.uniforms.uWorkshopBounceWarm=t.warm,a.uniforms.uWorkshopBounceAccent=t.accent,a.uniforms.uWorkshopBounceTint=t.tint,a.uniforms.uWorkshopBounceDirection={value:o},a.uniforms.uWorkshopModelHeight={value:r},Ma(a,"varying float vWorkshopReturnHeight;","vWorkshopReturnHeight=bouncePosition.y;"),a.fragmentShader=a.fragmentShader.replace("#include <common>",`#include <common>
+      varying float vWorkshopReturnHeight;
+      uniform float uWorkshopBounceWarm;
+      uniform float uWorkshopBounceAccent;
+      uniform vec3 uWorkshopBounceTint;
+      uniform vec3 uWorkshopBounceDirection;
+      uniform vec2 uWorkshopModelHeight;`).replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
+      if(uWorkshopBounceWarm+uWorkshopBounceAccent>0.){
+        float y=clamp((vWorkshopReturnHeight-uWorkshopModelHeight.x)/uWorkshopModelHeight.y,0.,1.);
+        vec3 n=inverseTransformDirection(normal,viewMatrix);
+        float vertical=1.-smoothstep(.19,.82,abs(n.y));
+        float side=smoothstep(-.48,.78,dot(n,-uWorkshopBounceDirection));
+        float reach=(.46+.54*smoothstep(.03,.52,y))*(1.-.24*smoothstep(.74,1.,y));
+        vec3 warm=vec3(1.,.82,.64)*uWorkshopBounceWarm*reach*(.42+.58*side);
+        vec3 accent=.52*uWorkshopBounceTint*uWorkshopBounceAccent*(1.-smoothstep(.12,.79,y))*(.42+.58*side);
+        totalEmissiveRadiance+=diffuseColor.rgb*vertical*(warm+accent);
+      }`)})}var ui={wurmova:44,selska84:104,transped:60,bystrc:35,nebovidy:80,ivancice:35,hustopece:208,koupelni:49};function ka(e,t,o,r,a,i){let n=[],u=[],s=new Map(a.tables.map(I=>[I.id,I])),l=new Map(r.map(I=>[I.group.userData.projectId,I])),c=new Map,f={warm:{value:0},accent:{value:0},tint:{value:new e.Color},directions:new Map};for(let I of a.fixtures){let N=l.get(I.projectId),C=s.get(I.projectId).sourceMetresXYZ[1]*Re,ae=new e.Vector3(N.centerX,N.surfaceY+C*.44,N.centerZ),H=N.surfaceY+C+2.12,oe=(H-ae.y)*.59,de=e.MathUtils.degToRad(ui[I.projectId]),ne=new e.Vector3(ae.x+oe*Math.sin(de),H,ae.z+oe*Math.cos(de)),Q=new e.Vector3(I.mouth[0],14.16,I.mouth[2]),S=new e.SpotLight(16772050,0,0,.52,.81,1.6);S.name=I.id,S.userData.projectId=I.projectId,S.position.copy(ne),S.target.position.copy(ae);let F=ne.distanceTo(ae),v=Math.hypot(N.width,N.depth)*.54;S.angle=e.MathUtils.clamp(Math.atan2(v+.95,F),.6,1.08),S.distance=F+Math.max(8,v*2.4),I.projectId==="ivancice"?(S.angle=1.245,S.penumbra=.415):S.penumbra=.82;let x=S.shadow;x.mapSize.setScalar(i?768:1024),x.camera.near=.16,x.bias=-12e-5,x.normalBias=2.9*F*Math.tan(S.angle)/x.mapSize.x,x.autoUpdate=!1,t.add(S,S.target),N.workLight=S,c.set(N,S),f.directions.set(I.projectId,ne.clone().sub(ae).setY(0).normalize()),u.push({id:I.projectId,anchor:Q,bulb:ne,target:ae}),n.push({id:I.id,projectId:I.projectId,position:ne.toArray(),target:ae.toArray(),shadow:!1,intensity:0})}let p=xa(e,t,u),h=Array.from(c.values()),m=Sa(e,r,a.foliage.domain),y=t.getObjectByName("Baked_Floor");y?.material?.isMeshStandardMaterial&&Qo(y.material,m,f.tint,!0);let w=new Set;t.getObjectByName("Modelářská dílna")?.traverse(I=>{I.isInstancedMesh&&I.material.isMeshStandardMaterial&&w.add(I.material)});for(let I of w)Qo(I,m,f.tint,!1);let M="day",z=null,j=null,P=null;function A(I){if(j!==I){j&&(j.castShadow=!1,j.shadow.map&&(P=j.shadow.map),j.shadow.map=null),j=I,I&&(I.shadow.map=P,I.castShadow=!0,I.shadow.needsUpdate=!0);for(let N=0;N<h.length;N++)n[N].shadow=h[N]===I;o.shadowMap.needsUpdate=!0}}function E(I){if(M==="day")return;let N=z?c.get(z):null;if(!N){let C=1/0;for(let[ae,H]of c){let oe=Math.max(0,Math.abs(I.position.x-ae.x)-ae.width/2),de=Math.max(0,Math.abs(I.position.z-ae.z)-ae.depth/2),ne=oe*oe+de*de-(H===j?1:0);ne<C&&(N=H,C=ne)}}A(N)}function J(I){z=I,M!=="day"&&I&&A(c.get(I))}function U(){j&&(j.shadow.needsUpdate=!0,o.shadowMap.needsUpdate=!0)}let Y=new e.Color(16772053),D=new e.Color(16773861),k=new e.Color;function T(I,N,C,ae){M=I;let H=I==="day",oe=I==="neon";k.set(ae||"#a9dcc6"),f.tint.value.copy(N),oe&&(Math.min(k.r,k.g,k.b)>.68?f.tint.value.copy(k):f.tint.value.lerp(k,.32)),f.warm.value=H?0:oe?.16:.144,f.accent.value=oe?.58*C:0,m.warm.value=H?0:oe?.055:.14,m.accent.value=oe?.39*C:0,p.update(I,f.tint.value,C),H?A(null):z&&A(c.get(z)),h.forEach((de,ne)=>{de.visible=!H;let Q=de.position.distanceTo(de.target.position);de.color.copy(oe?D:Y),oe&&de.color.lerp(f.tint.value,.148*C),de.intensity=H?0:(oe?2.16:2.63)*Q**de.decay,n[ne].intensity=de.intensity})}return{positions:n,fill:f,update:T,focus:J,viewpoint:E,refresh:U}}function go(e,t,o){e.repeat.set(t,o),e.offset.set(0,1-o)}function Pa(e,{x:t,y:o,z:r}){let a=.9655172413793103*r,i=.87/.84*Math.hypot(t,o*1.9/4.8),n=new Map;for(let u of["map","normalMap","roughnessMap","metalnessMap"]){let s=e[u];if(s){if(!n.has(s)){let l=s.clone();l.matrixAutoUpdate=!1,l.matrix.set(0,-a,a,i,0,1,0,0,1),n.set(s,l)}e[u]=n.get(s)}}}function yo(e,t,o,r,a,i,n=0){let u=e.onBeforeCompile,s=e.customProgramCacheKey(),l=t.matrixWorld.clone(),c=t.userData.metresPerUnit??1;e.customProgramCacheKey=()=>`${s}|v29-model-metric-bump:${!!n}`,e.map=null,e.bumpMap=n?o:null,e.bumpScale=n,e.onBeforeCompile=function(f,p){u.call(this,f,p),t.updateWorldMatrix(!0,!1),l.copy(t.matrixWorld).invert(),f.uniforms.uMineralModelInverse={value:l},f.uniforms.uMineralRepeats={value:c/r},f.uniforms.uMineralGrain={value:o},f.uniforms.uMineralTint={value:[a,i]},f.vertexShader=f.vertexShader.replace("#include <common>",`
+      #include <common>
+      uniform mat4 uMineralModelInverse;
+      uniform float uMineralRepeats;
+      varying vec3 vMineralPosition;
+    `).replace("#include <worldpos_vertex>",`
+      #include <worldpos_vertex>
+      vec4 mineralPosition = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        mineralPosition = instanceMatrix * mineralPosition;
+      #endif
+      vMineralPosition = (uMineralModelInverse * modelMatrix * mineralPosition).xyz * uMineralRepeats;
+    `),f.fragmentShader=f.fragmentShader.replace("#include <common>",`
+      #include <common>
+      uniform sampler2D uMineralGrain;
+      uniform vec2 uMineralTint;
+      varying vec3 vMineralPosition;
+      vec2 mineralPlane(vec3 point, vec3 face) {
+        if (face.x >= max(face.y, face.z)) return point.zy;
+        if (face.y >= face.z) return point.xz;
+        return point.xy;
+      }
+      vec3 mineralFace() {
+        return abs(cross(dFdx(vMineralPosition), dFdy(vMineralPosition)));
+      }
+      vec2 mineralUV(vec3 face) {
+        vec2 uv = mineralPlane(vMineralPosition, face);
+        return vec2(uv.x, 1.0 - uv.y);
+      }
+    `).replace("#include <map_fragment>",`
+      #include <map_fragment>
+      vec3 mineralNormal = mineralFace();
+      vec2 mineralTextureUV = mineralUV(mineralNormal);
+      vec2 mineralDerivativeX = mineralPlane(dFdx(vMineralPosition), mineralNormal) * vec2(1.0, -1.0);
+      vec2 mineralDerivativeY = mineralPlane(dFdy(vMineralPosition), mineralNormal) * vec2(1.0, -1.0);
+      float mineralSample = textureGrad(uMineralGrain, mineralTextureUV, mineralDerivativeX, mineralDerivativeY).r;
+      diffuseColor.rgb *= uMineralTint.y + uMineralTint.x * mineralSample;
+    `),n&&(f.fragmentShader=f.fragmentShader.replace("#include <normal_fragment_maps>",`
+      float mineralHeightX = textureGrad(bumpMap, mineralTextureUV + mineralDerivativeX, mineralDerivativeX, mineralDerivativeY).r;
+      float mineralHeightY = textureGrad(bumpMap, mineralTextureUV + mineralDerivativeY, mineralDerivativeX, mineralDerivativeY).r;
+      vec2 mineralDelta = bumpScale * (vec2(mineralHeightX, mineralHeightY) - vec2(mineralSample));
+      normal = perturbNormalArb(-vViewPosition, normal, mineralDelta, faceDirection);
+    `))}}var di=new URL("./assets/v28/finishes/",import.meta.url),Ho=new Map([["HonedConcrete",{roughness:.82,normal:.27,environment:1.88,relief:.3}],["OiledWalnut",{roughness:1.13,normal:.4,environment:.95,relief:.45}],["HoneyTimber",{roughness:.945,normal:.29,environment:.85,relief:.65}],["ReclaimedBrick",{roughness:1,normal:.85,environment:.72,relief:1.15}]]),Aa=new Map([["BrushedNickel",{metalness:.8,roughness:.31,anisotropy:.38,environment:1.3}],["SteelEdge",{metalness:.73,roughness:.34,anisotropy:.3,environment:1.23}],["ChampagneBrass",{metalness:.74,roughness:.4,anisotropy:.25,environment:1.18}],["IronBlack",{metalness:.58,roughness:.41,anisotropy:.28,environment:.74}]]);async function Ca(e,t,o,r){let a=new e.TextureLoader,i={x:(o?.width??9.6)/9.6,y:(o?.eaves??6.2)/6.2,z:(o?.depth??18)/18};async function n(m,y=[1,1],w=!1){let M=await a.loadAsync(new URL(m,di).href);return M.name="V28 "+m,M.flipY=!1,M.wrapS=M.wrapT=e.RepeatWrapping,go(M,...y),M.colorSpace=w?e.NoColorSpace:e.SRGBColorSpace,M.anisotropy=Math.min(w?4:8,t?2:8),M}async function u(m,y,w=!1,M){let z=t?"-mobile":"",[j,P,A]=await Promise.all([M?M.then(E=>E?null:n(m+"-albedo"+z+".webp",y)):n(m+"-albedo"+z+".webp",y),M?null:n(m+"-normal"+(w?z:"")+".webp",y,!0),n(m+"-rough.webp",y,!0)]);return A.format=e.RedFormat,A.unpackAlignment=1,{albedo:j,normal:P,roughness:A}}let[s,l,c,f,p]=await Promise.all([Promise.resolve(r).then(m=>m?.floor||n("honed-floor.jpg",[i.x,i.z])),n("mineral-grain.jpg",[2,2]),u("brick",[i.x*1.58/1.4,i.y*1.58/1.04],!0,r?.then(m=>m.brick)),u("walnut",[1.13,.92]),u("leather",[2.5,2.5])]);return{floor:s,grain:l,surfaces:new Map([["ReclaimedBrick",c],["OiledWalnut",f],["Cognac",p]]),stretch:i,mobile:t,textures:new Set([s,l])}}function za(e){return Ho.has(e.name)||Aa.has(e.name)||e.name==="LimeWash"||e.name==="ClearGlass"||e.name==="Cognac"}function La(e,t,o,r){let{name:a}=t,i=Aa.get(a),n=i&&!o.mobile?e.MeshStandardMaterial.prototype.copy.call(new e.MeshPhysicalMaterial,t):t.clone();i&&(n.isMeshPhysicalMaterial&&(n.defines.STANDARD="",n.defines.PHYSICAL="",n.anisotropy=i.anisotropy),n.metalness=i.metalness,n.roughness=i.roughness,n.envMapIntensity=i.environment,a==="IronBlack"&&n.color.multiplyScalar(.78));let u=Ho.get(a);if(u){n.roughness=n.roughnessMap?u.roughness:t.roughness,n.normalScale.setScalar(u.normal),n.envMapIntensity=u.environment;for(let l of[n.map,n.normalMap,n.roughnessMap])l&&(l.anisotropy=o.mobile?2:8,l.needsUpdate=!0)}let s=o.surfaces.get(a);if(s&&(n.map=s.albedo,n.normalMap=s.normal,n.roughnessMap=s.roughness,n.metalnessMap=null,n.metalness=0,n.roughness=1,n.normalScale.setScalar(u?.normal??.36),a==="Cognac"&&n.color.setScalar(1)),a==="HonedConcrete"){n.map=o.floor;for(let l of[n.normalMap,n.roughnessMap])l&&go(l,o.stretch.x,o.stretch.z)}if(a==="HoneyTimber")if(n.color.multiplyScalar(1.16),r==="baked")Pa(n,o.stretch);else for(let l of new Set([n.map,n.normalMap,n.roughnessMap]))l&&go(l,o.stretch.x,o.stretch.z);return a==="LimeWash"&&(n.map=o.grain,n.bumpMap=o.grain,n.bumpScale=.018,n.color.multiplyScalar(1.06)),a==="ClearGlass"&&(n.roughness=.16,n.metalness=0,n.envMapIntensity=1.05,n.depthWrite=!1),n}function Da(e){return Ho.get(e.name)?.relief??0}var fi=/^(Baked_|Glass_Clear$|Hall_(IronBlack|LimeWash|SteelEdge)$|Annex_Roof$|Environment_Park$|Pane_ClearGlass|Frame_IronBlack)/,pi={HoneyTimber:[.52,.32,.17],ReclaimedBrick:[.37,.22,.13],LimeWash:[.62,.54,.43],HonedConcrete:[.39,.34,.28],ClearGlass:[1.65,1.95,2.16],IronBlack:[.055,.058,.054],SteelEdge:[.094,.096,.089]};function mi(e,t){let o=t.getObjectByName("Baked_Floor"),r=t.getObjectByName("Baked_Roof");if(!o||!r?.geometry)return null;let{min:a,max:i}=new e.Box3().setFromObject(o),n=new e.Vector3((a.x+i.x)*.5,a.y+3.2,(a.z+i.z)*.5),u=new e.Vector4(a.x,a.z,i.x,i.z),{position:s,normal:l}=r.geometry.attributes,c=new e.Matrix3().getNormalMatrix(r.matrixWorld),f=new e.Vector3,p=new e.Vector3,h=[null,null];for(let m=0;m<s.count;m++){if(f.fromBufferAttribute(l,m).applyNormalMatrix(c),f.y<0&&f.negate(),Math.abs(f.x)<.05||Math.abs(f.z)>.03)continue;let y=+(f.x>0);if(!h[y]&&(p.fromBufferAttribute(s,m).applyMatrix4(r.matrixWorld),h[y]=new e.Vector4(f.x,f.y,f.z,f.dot(p)),h.every(Boolean)))return{origin:n,bounds:u,planes:h}}return null}function Ba(e,t,o,r,{mobile:a}){if(!t)return null;r.updateWorldMatrix(!0,!0);let i=mi(e,r);if(!i)return null;let n=new e.Scene;n.background=new e.Color().setRGB(.47,.44,.38);let u=new Map,s=t.extensions.has("EXT_color_buffer_float")||t.extensions.has("EXT_color_buffer_half_float"),l=new e.WebGLCubeRenderTarget(a?64:128,{type:s?e.HalfFloatType:e.UnsignedByteType}),c;try{if(r.traverse(h=>{if(!h.isMesh||!fi.test(h.name)||Array.isArray(h.material))return;let m=h.material.name;if(!u.has(m)){let w=pi[m]??[.25,.23,.2],M=m==="ParkDay"?h.material.map:null;u.set(m,new e.MeshBasicMaterial({side:e.DoubleSide,toneMapped:!1,map:M,color:new e.Color().setRGB(...M?[1.35,1.3,1.22]:w)}))}let y=new e.Mesh(h.geometry,u.get(m));y.matrix.copy(h.matrixWorld),y.matrixAutoUpdate=!1,n.add(y)}),!n.children.length)return null;let f=new e.CubeCamera(.03,180,l);f.position.copy(i.origin),f.update(t,n),c=new e.PMREMGenerator(t);let p=c.fromCubemap(l.texture);return o.environment=p.texture,o.userData.environmentRenderTarget=p,o.userData.finishProbe={size:l.width,quality:s?"hdr":"ldr",passesPerFrame:0},i}finally{c?.dispose(),l.dispose();for(let f of u.values())f.dispose()}}var hi=`
+varying vec3 vFinishWorldPosition;
+uniform vec4 uFinishHallBounds;
+uniform vec4 uFinishRoofPlanes[2];
+uniform vec3 uFinishOrigin;
 
-import * as THREE from './assets/vendor/three.module.min.js';
-import {makeProjectModel,loadClientModels,prioritizeModel,setModelLoadingPaused,setOriginalDetails} from './museum-models-v22.js?v=45.0';
-import {buildGalleryRoom} from './museum-room-v25.js?v=45.0';
-import {addWallMap} from './museum-wallmap-v18.js?v=44.0';
-import {OrbitControls} from './assets/vendor/OrbitControls.js';
-import {bindGalleryTouch} from './museum-touch-v25.js?v=25.0';
-import {findPath} from './fd-pathfinding-v8.js?v=39.0';
-import {bindMovePad} from './museum-input-v8.js?v=11.0';
-
-const $=id=>document.getElementById(id);
-const shell=$('museum'),host=$('museumCanvas'),status=$('museumStatus');
-const reduced=matchMedia('(prefers-reduced-motion:reduce)'),mobile=matchMedia('(max-width:650px), (pointer:coarse) and (max-height:520px)');
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-let industrialAssets=null,roomAtmosphere=null,space=null,layout=null;
-let projects=[],renderer=null,scene=null,camera=null,selected=-1,entered=false,walking=false,visible=true;
-let cameraTarget=new THREE.Vector3(),cameraFrame=0,movementFrame=0,renderFrame=0,frameCount=0;
-let yaw=0,pitch=-.05,gesture=null,lastMove=0;
-let controls=null,doors=[],doorProgress=0,activeNote=null,completeEntry=null;
-let mapMode=false,wallMap=null,lightRig=null,lastProject=null,artworks=[],benches=[],seatMode=null;
-let galleryMapLight=null,installModel=null;const mapColors=new Map();
-let sceneObstacles=[],floorNavigation=null;
-let windowGlazing=null,windowLayouts={};
-let galleryReady=false;
-const completed = { hall:0, models:0, sources:0, interior:0, surroundings:0, frame:0 };
-function loadProgress(part, fraction) {
- if (shell.dataset.renderer==='html') return;
- completed[part]=Math.max(completed[part],Math.min(1,fraction));
- const amount=Math.floor(42*completed.hall+32*completed.models+7*completed.sources+
-   9*completed.interior+6*completed.surroundings+4*completed.frame);
- if ($('galleryProgress').hasAttribute('value') && $('galleryProgress').value===amount) return;
- $('galleryProgress').value=amount;
- $('galleryLoadingValue').textContent=amount+' %';
- const label=completed.interior?'Připravuji první pohled':completed.hall===1&&completed.models<1?'Načítám modely staveb':'Připravuji dílnu';
- if ($('galleryLoadingStep').textContent!==label) $('galleryLoadingStep').textContent=label;
-}
-let visitStarted=false,contextLost=false;
-const limitedDevice=(navigator.deviceMemory>0&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4)||!!navigator.connection?.saveData;
-let lightWasChosen=false;
-let modelFinish = new URLSearchParams(location.search).get('material') === 'puvodni' ? 'original' : 'plastic';
-const lighting={preset:'day',color:'#a9dcc6',intensity:1};
-const noteContent={facade:{title:'Průčelí a členění',copy:'Světlou hlavní hmotu člení tmavé svislé pásy a pravidelný rytmus oken. Podobu modelu porovnáte se skutečnými fotografiemi v detailu.'},conversion:{title:'Nové využití objektu',copy:'Rekonstrukce bývalé administrativní budovy na polyfunkční dům. Projekt propojuje bydlení s kancelářskými prostory a službami v přízemí.'},hiarch:{title:'HiARCH',copy:'Projekt je součástí portfolia ateliéru HiARCH.'}};
-const keys=new Set(),tables=[],pickables=[];
-const walkSpeed=2.7, runMultiplier=2;
-let shiftHeld=false;
-function clearMovementKeys(){keys.clear();shiftHeld=false}
-let touchController=null, touchMode='select', touchRadius=0, pinchRadius=0;
-const desktopOffset=new THREE.Vector3();
-const orbitDirection=new THREE.Vector3(), orbitUp=new THREE.Vector3(0,1,0);
-let finishFlight=null,canonicalOrbitView=null;
-let detailProject=null;
-const requestedAngle=Number(new URLSearchParams(location.search).get('uhel'));
-let keyAngle=Number.isFinite(requestedAngle)?Math.max(-75,Math.min(75,Math.round(requestedAngle/5)*5)):0;
-function updateKeyControl() {
- const active=modelFinish==='plastic' && lighting.preset==='day';
- $('keyAngleControl').hidden=!active;
- $('keyAngle').value=String(keyAngle);
- $('keyAngleValue').value=keyAngle+'°';
- roomAtmosphere?.setKeyAngle(keyAngle);
-}
-let padController=null,navSide=0,navForward=0,route=null,routeOnArrival=null;
-let hitRoots=[],hoverRoots=[];
-const tableBounds=new WeakMap();
-let modelStatusSuffix='',statusMessage='';
-let nearbyModel=null;
-function updateExhibitDetail(){
- if(!entered)return;
- let wanted=null;
- if(!mapMode&&!seatMode){
-   if(!walking)wanted=projects[selected]?.id||null;
-   else if(!navigator.connection?.saveData){
-     // A wider release radius avoids repeated switches on the edge of a display.
-     let nearest=Infinity;
-     for(const table of tables){
-       const id=table.group.userData.projectId;
-       if(id!=='hustopece'&&id!=='bystrc')continue;
-       const dx=Math.max(0,Math.abs(camera.position.x-table.x)-table.width/2),dz=Math.max(0,Math.abs(camera.position.z-table.z)-table.depth/2),d2=dx*dx+dz*dz;
-       const limit=id===nearbyModel?4.25:3.15;
-       if(d2<limit*limit&&d2<nearest){nearest=d2;wanted=id}
-     }
-   }
- }
- nearbyModel=wanted;
- prioritizeModel(wanted);
-}
-const say=text=>{statusMessage=text;status.textContent=text+modelStatusSuffix};
-const clockEase=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
-const thumb=p=>p.thumbnail||`assets/v4/thumbs/${p.id}.webp`;
-function render(force=false){
- if(renderFrame){cancelAnimationFrame(renderFrame);renderFrame=0}
- if(!renderer||!camera||contextLost||(!force&&(!visible||document.hidden||document.querySelector('dialog[open]'))))return;
- loadNearbyBook();
- if(visitStarted)updatePrints();
- updateExhibitDetail();
- roomAtmosphere?.updateLampShadow(camera);
- // Keep the worktop and the model sharp, including close-ups. The standard
- // antialiased buffer avoids retaining multisampled HDR and depth targets.
- renderer.render(scene,camera);
- if(!frameCount)shell.dataset.firstFrameMs=performance.now().toFixed(1);
- shell.dataset.frames=String(++frameCount);
- shell.dataset.drawCalls=String(renderer.info.render.calls);
- shell.dataset.triangles=String(renderer.info.render.triangles);
- shell.dataset.pixelRatio=renderer.getPixelRatio().toFixed(2);
- shell.dataset.routeActive=String(!!route);shell.dataset.seated=seatMode||'';
- shell.dataset.cameraY=camera.position.y.toFixed(3);shell.dataset.lookYaw=yaw.toFixed(4);
- shell.dataset.lookPitch=pitch.toFixed(4);shell.dataset.cameraZ=camera.position.z.toFixed(2);shell.dataset.cameraX=camera.position.x.toFixed(2);
- shell.dataset.cameraAngle=Math.atan2(camera.position.x-cameraTarget.x,camera.position.z-cameraTarget.z).toFixed(3);
-}
-function scheduleRender(){if(!renderer||renderFrame)return;renderFrame=requestAnimationFrame(()=>{renderFrame=0;render()})}
-function stopFrames(){cancelAnimationFrame(cameraFrame);cancelAnimationFrame(movementFrame);cameraFrame=0;movementFrame=0;clearMovementKeys();route=null;routeOnArrival=null;finishFlight=null;touchController?.reset();padController?.reset();lastMove=0;if(completeEntry){const finish=completeEntry;completeEntry=null;finish()}}
-function doorPose(){shell.dataset.doorProgress=doorProgress.toFixed(3);doors.forEach(d=>{const side=d.userData.doorSide===-1||d.userData.doorSide==='left'?-1:1;d.rotation.y=0;d.position.x=(d.userData.closedX??side*3.75)+side*doorProgress*(d.userData.slideDistance??3.6)})}
-function syncControls(){
- if(!controls)return;
- controls.target.copy(cameraTarget);
- const orbiting=selected>=0&&!walking&&!mapMode&&!seatMode;
- controls.enabled=orbiting;
- controls.minPolarAngle=orbiting?.22:0;
- // Street-level views stop above the model base. The rising street at
- // Hustopeče needs a little extra elevation to clear the terrain section.
- controls.maxPolarAngle=orbiting?Math.PI/2-(tables[selected].group.userData.projectId==='hustopece'?.115:.008):Math.PI;
- const freeView=mapMode||walking||seatMode;
- controls.minDistance=freeView?.5:.22;
- controls.maxDistance=freeView?40:Math.max(3,(tables[selected]?.focusRadius||.5)*7);
- controls.update();
-}
-function flyTo(position,target,duration=850,onComplete=null,resolveFinalView=null){
- if(!camera)return;stopFrames();touchRadius=0;if(controls)controls.enabled=false;const startP=camera.position.clone(),startT=cameraTarget.clone(),endP=new THREE.Vector3(...position),endT=new THREE.Vector3(...target),doorStart=doorProgress;let began=null,completed=false;
- const apply=t=>{
-   const finalView=t===1?resolveFinalView?.():null;
-   if(finalView){endP.copy(finalView.position);endT.copy(finalView.target)}
-   camera.position.lerpVectors(startP,endP,t);cameraTarget.lerpVectors(startT,endT,t);camera.lookAt(cameraTarget);if(entered){doorProgress=doorStart+(1-doorStart)*t;doorPose()}render();if(t===1){if(walking||seatMode){const direction=cameraTarget.clone().sub(camera.position).normalize();yaw=Math.atan2(-direction.x,-direction.z);pitch=Math.asin(THREE.MathUtils.clamp(direction.y,-1,1))}syncControls();if(!completed){completed=true;onComplete?.()}}
- };
- if(reduced.matches||duration===0){apply(1);return}
- finishFlight=()=>apply(1);
- const step=now=>{if(began===null)began=now;const t=Math.min(1,(now-began)/duration);if(t<1){apply(clockEase(t));cameraFrame=requestAnimationFrame(step)}else{cameraFrame=0;finishFlight=null;apply(1)}};cameraFrame=requestAnimationFrame(step);
-}
-function requestSiteWorks(kind,required=false){
- const state=kind==='quay'?'quayStatus':'streetStatus';
- if(!roomAtmosphere || ['loading','ready'].includes(shell.dataset[state]))return;
- shell.dataset[state]='loading';
- return roomAtmosphere.loadSiteWorks(kind).then(()=>{
-   shell.dataset[state]='ready';
- }).catch(error=>{shell.dataset[state]='unavailable';if(required)throw error});
-}
-function startVisitAssets(){
- if(visitStarted||!camera||contextLost)return;
- visitStarted=true;
-}
-const printLoader=new THREE.ImageLoader();
-function updatePrints(){
- // Only the drawing on the desks is visible across the entire hall.
- for(const art of artworks){
-   if(art.requested || (art.id!=='floor-5np' && (!art.mount || camera.position.distanceToSquared(art.mount)>196)))continue;
-   art.requested=true;
-   printLoader.load(art.preview||art.image,image=>{
-     art.previewReady=true;
-     // WebGL2 texture storage has a fixed size after the first upload.
-     art.texture.dispose();
-     art.texture.image=image;art.texture.needsUpdate=true;scheduleRender();
-   },undefined,()=>{art.previewFailed=true;});
- }
-
-}
-function markEntered(){
- startVisitAssets();
- entered=true;shell.classList.add('entered');
- host.setAttribute('role','group');host.setAttribute('aria-label','Modelářská dílna. Vyberte stůl kliknutím nebo použijte nástěnnou mapu.');host.removeAttribute('aria-disabled');
- if(shell.dataset.entryComplete!=='false')document.body.classList.remove('gallery-at-entry');
-}
-function overview(){setWalking(false);selected=-1;activeNote=null;$('selectedExhibit').hidden=true;updateSelection();markEntered();flyTo([0,4.3,space.depth-1.2],layout.entryLookAt);say('Pohled do dílny. Klikněte na model, nebo na volnou podlahu pro přechod.')}
-const entryStation=new URLSearchParams(location.search).get('misto');
-const benchVisit=entryStation==='ponk', pendantVisit=entryStation==='svitidla', atlasVisit=entryStation==='atlas';
-function lampView(){
- return mobile.matches ? {eye:[-4.95,3.2,27.6],at:[-2.95,4.06,22.55]} :
-   {eye:[-4.8,3.2,27.3],at:[-2.0,4.35,21.65]};
-}
-function visitLamps(){
- if(!galleryReady||!camera)return;
- const view=lampView();
- const panel=document.querySelector('.lighting-control');
- panel.open=false;
- selected=-1;detailProject=null;setWalking(true,true);
- flyTo(view.eye,view.at,reduced.matches?0:650);
+// Intersect the reflected ray with the walls or either slope of the actual
+// gable. Recenter around the location from which the cube was captured.
+float finishPlaneDistance(vec3 point, vec3 ray, vec3 plane, float offset) {
+  float denom = dot(plane, ray);
+  if (denom <= 0.0001) return 1000.0;
+  float dist = (offset - dot(plane, point)) / denom;
+  return dist > 0.001 ? dist : 1000.0;
 }
 
-function entryPoint(){
- if(pendantVisit)return lampView().eye;
- if(benchVisit)return [-8.15,3.2,14.85];
- return [0,3.2,layout.entrance.doorPlaneZ-1.5];
+vec3 finishProjectReflection(vec3 ray) {
+  vec3 point = vFinishWorldPosition;
+  if (point.x <= uFinishHallBounds.x || point.z <= uFinishHallBounds.y ||
+      point.x >= uFinishHallBounds.z || point.z >= uFinishHallBounds.w) return ray;
+  float sideX = ray.x > 0.0 ? 1.0 : -1.0;
+  float sideZ = ray.z > 0.0 ? 1.0 : -1.0;
+  float wallX = ray.x > 0.0 ? uFinishHallBounds.z : -uFinishHallBounds.x;
+  float wallZ = ray.z > 0.0 ? uFinishHallBounds.w : -uFinishHallBounds.y;
+  float dist = finishPlaneDistance(point,ray,vec3(sideX,0.0,0.0),wallX);
+  dist = min(dist,finishPlaneDistance(point,ray,vec3(0.0,0.0,sideZ),wallZ));
+  dist = min(dist,finishPlaneDistance(point,ray,uFinishRoofPlanes[0].xyz,uFinishRoofPlanes[0].w));
+  dist = min(dist,finishPlaneDistance(point,ray,uFinishRoofPlanes[1].xyz,uFinishRoofPlanes[1].w));
+  if (dist >= 999.0) return ray;
+  return normalize(point + ray * dist - uFinishOrigin);
 }
-function entryAim(){
- if(pendantVisit)return lampView().at;
- if(benchVisit)return [-14.48,3.02,11.25];
- return [0,3.0,layout.entrance.doorPlaneZ-9.5];
-}
-let resumeEntryAnimation=null;
-let pauseEntryAnimation=null;
-function enterGallery(){
- if(!galleryReady||entered||!camera||!tables.length)return;
- stopFrames();
- shell.dataset.entryComplete='false';
- selected=-1;activeNote=null;mapMode=false;seatMode=null;
- markEntered();
- controls.enabled=false;
- if(!lightWasChosen&&lighting.preset!=='day'){lighting.preset='day';applyLighting()}
- updateSelection();
- $('selectedExhibit').hidden=true;
- $('navigationMode').textContent='Vstup do dílny';
- say('Dveře se otevírají. Vstupujete do dílny.');
-
- const from=camera.position.clone();
- const end=new THREE.Vector3(...entryPoint()),target=new THREE.Vector3(...entryAim());
- const startDirection=cameraTarget.clone().sub(from).normalize();
- const endDirection=target.clone().sub(end).normalize();
- const poster=$('entrancePoster');
- const shortVisit=reduced.matches;
- const directLink=benchVisit||pendantVisit||atlasVisit;
- const handoff=210, opening=shortVisit?850:1350;
- const walkStart=handoff+(shortVisit?660:700), crossing=shortVisit?2850:4050;
- let elapsed=0,previousFrame=null,move=0;
- function setEntryLens(){
-   const width=host.clientWidth,height=host.clientHeight;
-   const walkLens=galleryFieldOfView(width,height,true);
-   const openingLens=shortVisit?walkLens:galleryFieldOfView(width,height,false);
-   const fov=THREE.MathUtils.lerp(openingLens,walkLens,move);
-   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
- }
- function pose(progress){
-   move=progress;
-   camera.position.lerpVectors(from,end,progress);
-   cameraTarget.lerpVectors(startDirection,endDirection,progress).normalize()
-     .multiplyScalar(8).add(camera.position);
-   camera.lookAt(cameraTarget);
-   setEntryLens();
- }
- completeEntry=()=>{
-   resumeEntryAnimation=null;
-   pauseEntryAnimation=null;
-   poster.hidden=true;
-   doorProgress=1;doorPose();pose(1);
-   // Free walking takes over the final pose without asking the navigation
-   // system to pick a new start position or start a second camera flight.
-   setTravelMode(true);
-   yaw=Math.atan2(-endDirection.x,-endDirection.z);
-   pitch=Math.asin(endDirection.y);
-   shell.dataset.entryComplete='true';
-   document.body.classList.remove('gallery-entering','gallery-at-entry');
-   updateSelection();
-   syncControls();
-   if(shell.contains(document.activeElement)||document.activeElement===document.body)host.focus({preventScroll:true});
-   say($('walkHelp').textContent);
-   renderer.shadowMap.needsUpdate=true;
-   render();
- };
- const finish=()=>{
-   const callback=completeEntry;
-   completeEntry=null;
-   callback?.();
- };
- if(directLink){finish();return}
- pose(0);
- poster.classList.add('entrance-dissolve');
- const canAnimate=()=>visible&&!document.hidden&&!contextLost&&!document.querySelector('dialog[open]');
- function step(now){
-   cameraFrame=0;
-   if(!canAnimate()){previousFrame=null;return}
-   // Keep tab switches and expensive frames from skipping the threshold.
-   if(previousFrame!==null)elapsed+=Math.min(48,now-previousFrame);
-   previousFrame=now;
-   if(elapsed>=walkStart+crossing){finish();return}
-   if(elapsed>=handoff)poster.hidden=true;
-   doorProgress=THREE.MathUtils.smoothstep(elapsed,handoff,handoff+opening);
-   doorPose();
-   pose(THREE.MathUtils.smoothstep(elapsed,walkStart,walkStart+crossing));
-   render();
-   cameraFrame=requestAnimationFrame(step);
- }
- resumeEntryAnimation=()=>{if(!cameraFrame&&canAnimate())cameraFrame=requestAnimationFrame(step)};
- pauseEntryAnimation=()=>{cancelAnimationFrame(cameraFrame);cameraFrame=0;previousFrame=null};
- resumeEntryAnimation();
-}
-function focusProject(id,scroll=false,move=true,duration=900){
- if(!galleryReady||contextLost)return;
- const i=projects.findIndex(p=>p.id===id);if(i<0)return;
- if(completeEntry)stopFrames();
- if(!lightWasChosen&&lighting.preset!=='day'){lighting.preset='day';applyLighting()}
- if(id==='bystrc')requestSiteWorks('quay');
- if(shell.dataset.streetStatus==='unavailable')requestSiteWorks('streets');
- detailProject=null;
- prioritizeModel(id,{retry:true});mapMode=false;seatMode=null;lastProject=id;activeNote=null;selected=i;shell.dataset.selectedProject=id;markEntered();setWalking(false);const p=projects[i],t=tables[i];
- $('selectedExhibit').hidden=false;$('selectedLocation').textContent=[p.city,p.year].filter(Boolean).join(' · ');$('selectedName').textContent=p.name;$('selectedScale').textContent=p.id==='koupelni'?KOUPLENI_MODEL_NOTE:`Měřítko ${DISPLAY_SCALE_LABEL} · podle dodaného modelu`;
- updateSelection();
- if(t&&move){
-   const fov=galleryFieldOfView(host.clientWidth,host.clientHeight,false);
-   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();shell.dataset.fov=String(fov)}
-   const aspect=camera.aspect,isMobile=mobile.matches,view=exhibitView(t,camera,THREE,isMobile,tables);
-   flyTo(view.position.toArray(),view.target.toArray(),duration,()=>{
-     canonicalOrbitView={table:t,position:camera.position.clone(),target:cameraTarget.clone()};
-   },()=>camera.aspect!==aspect||camera.fov!==fov||mobile.matches!==isMobile?exhibitView(t,camera,THREE,mobile.matches,tables):null);
- }
- if(scroll||(move&&shell.getBoundingClientRect().top < -host.clientHeight*.17)){
-   shell.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
- }
- document.querySelector('.project-picker').open=false;say(`Model ${i+1} z ${projects.length}: ${p.name}. Tahem do stran můžete model obejít.`);
-}
-function setDetailView(instant=false){
- const table=tables[selected], id=projects[selected]?.id;
- if(!table || !detailLabel(id) || walking || mapMode || seatMode)return;
- if(detailProject===id){focusProject(id,false,true,instant?0:560);return}
- detailProject=id;
- activeNote=null;
- canonicalOrbitView=null;
- prioritizeModel(id,{retry:true});
- const capture=()=>modelDetailView(THREE,table,camera);
- const view=capture(), aspect=camera.aspect, fov=camera.fov;
- flyTo(view.position.toArray(),view.target.toArray(),instant?0:620,()=>{
-   canonicalOrbitView={table,position:camera.position.clone(),target:cameraTarget.clone()};
- },()=>camera.aspect!==aspect||camera.fov!==fov?capture():null);
- updateSelection();
- say(detailLabel(id)+'. Tažením můžete detail obejít.');
-}
-function updateSelection(){syncMapLighting();$('walkPad').hidden=!entered||!walking||mapMode||!!seatMode;$('orbitToolbar').hidden=mobile.matches||!entered||walking||mapMode||!!seatMode||selected<0;$('projectPager').hidden=!entered||selected<0||mapMode||!!seatMode;$('walkToggle').hidden=walking&&selected<0;$('pagerName').textContent=selected>=0?projects[selected]?.name:'Vybrat projekt';$('pagerDetail').disabled=selected<0;shell.dataset.mode=mapMode?'map':seatMode?'seated':walking?'walk':selected>=0?'orbit':'entry';shell.dataset.selectedProject=selected>=0?(projects[selected]?.id||''):'';
- const orbiting=shell.dataset.mode==='orbit', id=projects[selected]?.id;
- if(!orbiting)detailProject=null;
- const closeUp=Boolean(orbiting && id===detailProject);
- shell.dataset.framing=closeUp?'detail':'whole';
- if(orbiting){
-   const image=String(closeUp?detailPhoto(id):1).padStart(2,'0');
-   const thumbUrl='assets/v23/portfolio/'+id+'/'+image+'-sm.webp';
-   if($('selectedImage').getAttribute('src')!==thumbUrl)$('selectedImage').src=thumbUrl;
-   $('pagerScale').textContent=closeUp?'Fotografie detailu ↗':'Fotografie a projekt ↗';
- }
- const detailButton=$('modelDetailView');
- detailButton.hidden=!orbiting;
- detailButton.setAttribute('aria-pressed',String(closeUp));
- $('detailAction').textContent=closeUp?'Celý model':'Detail 3D';
- $('detailSubject').textContent=detailLabel(id)||'';
- roomAtmosphere?.focusModelShadows?.(orbiting ? tables[selected] : null);
- syncProjectLinks();
- $('walkHelp').textContent=walking&&selected<0?(mobile.matches?'Projděte si dílnu. Šipkami se pohybujte, tahem do stran se rozhlížejte. Klepnutím vyberte stavbu.':'Projděte si dílnu. Šipky nebo WASD pro chůzi · podržte Shift pro běh · tažením se rozhlédnete.'):
- mobile.matches?(seatMode?'Tahem do stran se rozhlédněte. Svisle posouváte stránku.':walking?'Šipkou uděláte krok. Tahem do stran se rozhlédnete.':'Svisle posouváte stránku · do stran otáčíte model · dvěma prsty přibližujete.'):(seatMode?'Tažením nebo šipkami se rozhlédněte · tlačítkem Vstát pokračujete':walking?'Šipky / WASD pro chůzi · Shift pro běh · tažením se rozhlédnete.':selected>=0&&!mapMode&&!seatMode?'Tažením otáčejte model. Šipky ← → otáčejí, + / − přibližují.':'Klikněte na projekt a prohlédněte si model.');
- if($('navigationMode'))$('navigationMode').textContent=mapMode?'Atlas míst':seatMode?'Pohled z lavičky':walking?'Chůze dílnou':selected>=0?'Obcházení modelu':'Vstup do dílny';
- $('tourPosition').textContent=selected<0?'PŘEHLED DÍLNY':`STŮL ${selected+1} / ${projects.length}`;
- document.querySelectorAll('[data-focus]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.focus===projects[selected]?.id)));
- if(camera){
-   const fov=galleryFieldOfView(host.clientWidth,host.clientHeight,walking);
-   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();shell.dataset.fov=String(fov)}
- }
- updateHotspots();updateWallMap();scheduleRender();
-}
-function clearFloor(x,z){return floorNavigation.clear(x,z)}
-function walkPosition(x,z){return clearFloor(x,z)?[x,z]:null}
-function setTravelMode(value){
- walking=value;seatMode=null;mapMode=false;activeNote=null;shell.classList.toggle('walking',value);$('walkPad').hidden=!entered||!value;$('walkToggle').setAttribute('aria-pressed',String(value));$('walkToggle').innerHTML=value?'Prohlédnout model <span>↗</span>':'Procházet dílnu <span>↗</span>';if(controls)controls.enabled=!value&&selected>=0;
- clearMovementKeys();cancelAnimationFrame(movementFrame);movementFrame=0;lastMove=0;
-}
-function setWalking(value,keepPosition=false){
- setTravelMode(value);
- if(value){markEntered();$('selectedExhibit').hidden=true;let pos=keepPosition?walkPosition(camera.position.x,camera.position.z):null;const direction=cameraTarget.clone().sub(camera.position);yaw=keepPosition?Math.atan2(-direction.x,-direction.z):0;pitch=keepPosition?Math.asin(THREE.MathUtils.clamp(direction.clone().normalize().y,-.7,.7)):-.05;const x=pos?pos[0]:entryPoint()[0],z=pos?pos[1]:entryPoint()[2];flyTo([x,3.2,z],[x-Math.sin(yaw)*Math.cos(pitch)*8,3.2+Math.sin(pitch)*8,z-Math.cos(yaw)*Math.cos(pitch)*8],keepPosition?0:600);say('Pohyb: šipky nebo palcový ovladač. Rozhlížení: tažením. Klikněte na model, obraz nebo volnou podlahu.');host.focus({preventScroll:true})}
- updateSelection();
-}
-function orbitAction(action){
- if(!camera||selected<0||walking||mapMode||seatMode)return;
- if(action==='reset'){focusProject(projects[selected].id);return}
- const offset=camera.position.clone().sub(cameraTarget),distance=offset.length();
- if(action==='left'||action==='right')offset.applyAxisAngle(new THREE.Vector3(0,1,0),action==='left'?-.26:.26);
- if(action==='near'||action==='far')offset.multiplyScalar(action==='near'?.78:1.28);
- const min=controls?.minDistance??2.5,max=controls?.maxDistance??6;
- const radius=THREE.MathUtils.clamp(offset.length(),min,max);
- offset.normalize();offset.multiplyScalar(orbitDistance(tables[selected],cameraTarget,offset,radius));
- const next=cameraTarget.clone().add(offset);
- flyTo(next.toArray(),cameraTarget.toArray(),reduced.matches?0:260);
-}
-function ensureMovement(){if(!movementFrame&&walking){if(!shell.classList.contains('walk-guidance-used'))shell.classList.add('walk-guidance-used');movementFrame=requestAnimationFrame(moveLoop)}}
-function moveLoop(now){
- movementFrame=0;
- if(!walking||!visible||document.hidden||document.querySelector('dialog[open]')){lastMove=0;return}
- const dt=lastMove?Math.min(.035,(now-lastMove)/1000):.016;lastMove=now;
- if(keys.has('turnLeft'))yaw+=dt*1.35;if(keys.has('turnRight'))yaw-=dt*1.35;
- const forward=Number(keys.has('forward'))-Number(keys.has('back'));
- const strafe=Number(keys.has('right'))-Number(keys.has('left'));
- const stride=shiftHeld && (forward||strafe) ? runMultiplier : 1;
- const f=navForward+forward*stride, side=navSide+strafe*stride;
- if(f||side){
-   route=null;cancelAnimationFrame(cameraFrame);cameraFrame=0;finishFlight=null;
-   const step=walkSpeed*dt/Math.max(1,Math.hypot(f,side)/stride);
-   const b=space.navigationBounds(),pos=camera.position;
-   const nx=THREE.MathUtils.clamp(pos.x+(-Math.sin(yaw)*f+Math.cos(yaw)*side)*step,b[0],b[2]);
-   const nz=THREE.MathUtils.clamp(pos.z+(-Math.cos(yaw)*f-Math.sin(yaw)*side)*step,b[1],b[3]);
-   if(nx!==pos.x && floorReach(pos.x,pos.z,nx,pos.z))pos.x=nx;
-   if(nz!==pos.z && floorReach(pos.x,pos.z,pos.x,nz))pos.z=nz;
- }
- if(route){
-   let distance=3.5*dt;
-   while(route.length&&distance>0){
-     const [x,z]=route[0],pos=camera.position;
-     const dx=x-pos.x,dz=z-pos.z,length=Math.hypot(dx,dz);
-     if(length<=distance){
-       pos.x=x;pos.z=z;distance-=length;route.shift();
-     }else{
-       pos.x+=dx/length*distance;pos.z+=dz/length*distance;distance=0;
-     }
-   }
-   if(!route.length){
-     const arrive=routeOnArrival;
-     route=null;routeOnArrival=null;
-     if(arrive){arrive();return}
-   }
- }
- camera.position.y=3.2;lookFromWalk();render();
- if(keys.size||navForward||navSide||route)ensureMovement();else lastMove=0;
-}
-function floorReach(ax,az,bx,bz){return floorNavigation.reach(ax,az,bx,bz)}
-function walkTo(x,z,onArrival=null){
- if(!walking)setWalking(true,true);
- stopFrames();
- const result=findPath({reach:floorReach},[camera.position.x,camera.position.z],[x,z],{
-   cell:.25,bounds:space.navigationBounds(),snap:.25,maxChecks:40000
- });
- const end=result.points.at(-1);
- routeOnArrival=end[0]===x&&end[1]===z?onArrival:null;
- route=result.points.length>1?result.points.slice(1):null;
- shell.dataset.routePoints=String(route?.length||0);
- if(!route)return;
- say(result.complete?'Přecházíte na vybrané místo. Šipkou nebo tažením můžete změnit směr.':'K tomuto místu není volný průchod. Přesun k nejbližšímu volnému místu.');
- ensureMovement();
-}
-function lookFromWalk(){cameraTarget.set(camera.position.x-Math.sin(yaw)*Math.cos(pitch)*8,camera.position.y+Math.sin(pitch)*8,camera.position.z-Math.cos(yaw)*Math.cos(pitch)*8);camera.lookAt(cameraTarget)}
-function startStep(key){if(!walking)setWalking(true,true);keys.add(key);ensureMovement()}
-function openCompany(id){suspendNavigation();showCompany(id)}
-function projectPageUrl(id){
- const path='projekty/'+encodeURIComponent(id)+'.html';
- const query=new URLSearchParams();
- if(lightWasChosen && lighting.preset!=='day')query.set('svetlo',lighting.preset==='evening'?'noc':'neon');
- if(modelFinish==='original')query.set('material','puvodni');
- if(detailProject===id){
-   query.set('pohled','detail');
-   query.set('snimek',String(detailPhoto(id)));
- }
- if(keyAngle)query.set('uhel',String(keyAngle));
- return query.size?path+'?'+query:path;
-}
-function openProject(id){
- if(!projects.some(project=>project.id===id))return;
- suspendNavigation();
- const url=new URL(projectPageUrl(id),location.href);
- if(selected>=0 && projects[selected].id===id && !walking && !mapMode){
-   url.searchParams.set('z','dilna');
-   // The model's own link always gives the composed view. Back restores this orbit.
-   const resume=new URL(location.pathname,location.origin);
-   resume.searchParams.set('projekt',id);
-   for(const [key,value] of url.searchParams){
-     if(!['z','snimek'].includes(key))resume.searchParams.set(key,value);
-   }
-   try{
-     sessionStorage.setItem('hiarch:view:'+id,JSON.stringify({
-       eye:camera.position.toArray(),aim:cameraTarget.toArray(),aspect:camera.aspect,
-       detail:detailProject===id,color:lighting.color,intensity:lighting.intensity
-     }));
-     resume.searchParams.set('navrat','1');
-   }catch{}
-   history.replaceState(history.state,'',resume);
- }
- location.assign(url.href);
-}
-function returnView(id,query){
- if(query.get('navrat')!=='1')return;
- try{
-   const saved=JSON.parse(sessionStorage.getItem('hiarch:view:'+id));
-   if(!saved || saved.detail!==(query.get('pohled')==='detail'))return;
-   if(/^#[a-f0-9]{6}$/i.test(saved.color) && saved.intensity>=0 && saved.intensity<=1.5){
-     lighting.color=saved.color;
-     lighting.intensity=Number(saved.intensity);
-     $('ledIntensity').value=Math.round(lighting.intensity*100);
-     applyLighting();
-   }
-   if(Math.abs(camera.aspect-saved.aspect)>.12)return;
-   if(![saved.eye,saved.aim].every(v=>Array.isArray(v)&&v.length===3&&v.every(x=>Number.isFinite(x)&&Math.abs(x)<100)))return;
-   if(cameraTarget.distanceTo(new THREE.Vector3(...saved.aim))>.1)return;
-   canonicalOrbitView=null;
-   flyTo(saved.eye,saved.aim,0);
- }catch{}
-}
-function setModelFinish(value){
- if(value!=='original' && value!=='plastic')return;
- modelFinish=value;
- setOriginalDetails(value==='original');
- roomAtmosphere?.setModelFinish(value);
- if(windowGlazing)windowGlazing.mesh.visible=value==='original';
- shell.dataset.modelFinish=value;
- updateKeyControl();
- shell.dataset.lightingProfile=value==='plastic'?'workshop-side-light':'original';
- for(const button of document.querySelectorAll('button[data-model-finish]')){
-   button.setAttribute('aria-pressed',String(button.dataset.modelFinish===value));
- }
- syncProjectLinks();
- scheduleRender();
-}
-function syncProjectLinks(){
- for(const card of document.querySelectorAll('[data-project-card]')){
-   card.querySelector('.project-card-link').href=projectPageUrl(card.dataset.projectCard);
- }
-}
-function buildInterface(){
- $('pickerCount').textContent=String(projects.length);
- $('exhibitPicker').innerHTML=projects.map((p,i)=>`<button type="button" data-focus="${esc(p.id)}"><img src="${esc(thumb(p))}" alt="" loading="lazy"><span><b>${esc(p.name)}</b><small>${esc(p.city)}</small></span><span class="picker-index">${String(i+1).padStart(2,'0')}</span></button>`).join('');
- syncProjectLinks();
-}
-function textureText(lines,{width=1024,height=256,color='#e1efd9',glow=false}={}){
- const c=document.createElement('canvas');c.width=width;c.height=height;const x=c.getContext('2d');x.clearRect(0,0,width,height);x.textAlign='center';x.textBaseline='middle';
- lines.forEach((line,i)=>{let size=height/(lines.length===1?1.7:3.5);x.font=`500 ${size}px "Space Grotesk", sans-serif`;while(size>8&&x.measureText(line).width>width*.92){size-=2;x.font=`500 ${size}px "Space Grotesk", sans-serif`}x.fillStyle=color;if(glow){x.shadowColor=color;x.shadowBlur=height*.065}x.fillText(line,width/2,height*(i+.5)/lines.length);if(glow){x.shadowBlur=0;x.fillText(line,width/2,height*(i+.5)/lines.length)}});
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy()>2?2:1;return t;
-}
-function mat(color,extra={}){return new THREE.MeshStandardMaterial({color,roughness:.85,metalness:.03,...extra})}
-function box(w,h,d,x,y,z,material,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-function glowPlane(w,h,x,y,z,text,color='#dceccc'){
- const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:textureText([text],{glow:true,color}),transparent:true,depthWrite:false,toneMapped:false}));m.position.set(x,y,z);scene.add(m);return m;
-}
-function buildRoom(){
- const meta=industrialAssets.metadata;
- space=createGallerySpace(meta);layout=meta.visitorLayout || meta;
- sceneObstacles=hallFurnitureObstacles(layout);
- const room=buildGalleryRoom({THREE,renderer,projects,makeProjectModel:(id,T)=>makeProjectModel(id,T,Math.min(renderer.capabilities.getMaxAnisotropy(),mobile.matches||limitedDevice?2:6)),labelTexture:textureText,artworks,requestRender:scheduleRender,industrialAssets});roomAtmosphere=room;scene=room.scene;benches=room.benches||[];pickOccluders=pickOccluderNames.map(name=>scene.getObjectByName(name)).filter(Boolean);windowGlazing=createStaticWindowGlazing({THREE,scene,layouts:windowLayouts});setModelFinish(modelFinish);tables.length=0;shell.dataset.floorReflections='room-probe';shell.dataset.floorMirrorPasses='0';shell.dataset.architectureBatches=String(scene.userData.staticArchitecture?.batches||0);shell.dataset.entranceDesign=scene.userData.entranceDesign||'';shell.dataset.modelWindows=String(room.tables.find(t=>t.featured)?.model?.userData.windowCount||0);tables.push(...room.tables);sceneObstacles.push(...workshopObstacles(tables));floorNavigation=createFloorNavigation(space,[
-   ...sceneObstacles.map(obstacle=>floorBox(obstacle)),
-   ...tables.map(table=>floorBox({...table,halfWidth:table.width/2,halfDepth:table.depth/2},.35))
- ]);for(const table of tables){table.planters=[];table.neighbours=tables;table.orbitBounds=space.orbitBounds;table.focusViews=layout.focusViews?.[table.group.userData.projectId];addGlazedTable(table)}shell.dataset.modelSizing=DISPLAY_SCALE_LABEL;shell.dataset.hallAuthoring='Blender';shell.dataset.hallPhysicalMetres=space.width+' × '+space.depth;shell.dataset.modelPlacement=JSON.stringify(tables.map(t=>({id:t.group.userData.projectId,...t.model.userData.displayPlacement})));shell.dataset.koupelniBatches=JSON.stringify(tables.find(t=>t.featured)?.model.userData.staticBatches || {});pickables.push(...room.pickables);doors=room.doors;doors.forEach(d=>d.userData.closedX=d.position.x);installModel=room.replaceModel;lightRig=room.setLighting;wallMap=addWallMap({THREE,scene,projects,pickables,compact:mobile.matches||limitedDevice,requestRender:scheduleRender});const mapLight=galleryMapLight=new THREE.PointLight(0xf4f4dd,5,7,2);const atlas=layout.atlasCenter||layout.atlasPosition||[-space.width+.40,3.3,14.65*space.stretch];wallMap.group.position.fromArray(atlas);wallMap.group.rotation.y=Math.PI/2;const mapScale=.46;
- wallMap.group.scale.setScalar(mapScale);
- const mapView=(position)=>position.map((v,i)=>atlas[i]+(v-atlas[i])*mapScale/.74);
- wallMap.lookFrom=mapView(layout.atlasCamera);wallMap.mobileLookFrom=mapView(layout.atlasCameraMobile);wallMap.lookAt=atlas;wallMap.group.updateMatrixWorld(true);mapLight.position.set(atlas[0]+.9,atlas[1]+1.8,atlas[2]);scene.add(mapLight);
- pickables.push(wallMap.group);
- updatePickRoots();
- applyLighting();
- // From outside the entrance the far side of the park dome is up to 269 world units away.
- camera=new THREE.PerspectiveCamera(mobile.matches?84:52,1,.035,280);camera.position.set(mobile.matches?0:.35,3.15,space.depth+(mobile.matches?4.15:3.9));cameraTarget.set(-.32,2.92,space.depth-4.0);camera.lookAt(cameraTarget);doorPose();
- controls=new OrbitControls(camera,renderer.domElement);syncTouchPolicy();controls.enabled=false;controls.enableDamping=false;controls.enablePan=false;controls.minPolarAngle=0;controls.maxPolarAngle=Math.PI;controls.rotateSpeed=.65;controls.zoomSpeed=.8;controls.target.copy(cameraTarget);controls.update();controls.addEventListener('change',()=>{
-   cameraTarget.copy(controls.target);
-   if(controls.enabled&&selected>=0){
-     desktopOffset.copy(camera.position).sub(cameraTarget);
-     const r=desktopOffset.length();desktopOffset.normalize();
-     const safe=orbitDistance(tables[selected],cameraTarget,desktopOffset,r);
-     if(Math.abs(r-safe)>.0001)camera.position.copy(cameraTarget).addScaledVector(desktopOffset,safe);
-   }
-   scheduleRender();
- });controls.addEventListener('start',()=>{touchRadius=0;cancelAnimationFrame(cameraFrame);cameraFrame=0});
-}
-function updateHotspots(){
- const layer=$('hotspotLayer');if(!layer||!camera)return;const show=entered&&!walking&&!mapMode&&tables[selected]?.featured;layer.hidden=!show;if(!show){$('annotationCard').hidden=true;return}
- if(!layer.children.length)layer.innerHTML='<button class="info-dock-button" data-note="facade" aria-label="Architektura"><span>Architektura</span><i>+</i></button><button class="info-dock-button" data-note="conversion" aria-label="O stavbě"><span>O stavbě</span><i>+</i></button>';
- const card=$('annotationCard');card.hidden=!activeNote;if(activeNote){card.style.left=mobile.matches?'5vw':'3.5vw';card.style.top='auto';card.style.bottom=mobile.matches?'225px':'160px'}
-}
-function syncMapLighting(){if(galleryMapLight)galleryMapLight.intensity=lighting.preset==='day'||mapMode?5:.3;if(!wallMap)return;wallMap.group.traverse(o=>{for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m?.isMeshBasicMaterial&&!m?.isLineBasicMaterial)continue;if(!mapColors.has(m))mapColors.set(m,m.color.clone());m.color.copy(mapColors.get(m)).multiplyScalar(lighting.preset==='day'||mapMode?1:.27)}})}
-function applyLighting(){if(!lightRig)return;lightRig(lighting);$('viewLamps').hidden=lighting.preset==='day';$('accentLabel').textContent=lighting.preset==='neon'?'Síla neonu':'Síla podsvícení';updateKeyControl();windowGlazing?.setLighting(lighting);shell.dataset.litExhibits=String(scene.userData.fixedExhibitLights?.filter(l=>l.intensity>0).length||0);shell.dataset.neonModels=String(scene.userData.allExhibitLighting?.count||0);shell.dataset.fixturePositions=JSON.stringify(scene.userData.fixedExhibitLights||[]);shell.dataset.exhibitLightStrength=String(scene.userData.allExhibitLighting?.strength||0);shell.dataset.roomFinish=scene.userData.roomFinish||'';syncMapLighting();renderer.toneMappingExposure=lighting.preset==='day'?1.05:lighting.preset==='neon'?.84:.89;shell.dataset.lightingProfile=roomAtmosphere?.modelFinish==='plastic'?'workshop-side-light':'original';shell.dataset.lighting=lighting.preset;shell.dataset.ledColor=lighting.color;$('lightingValue').textContent=Math.round(lighting.intensity*100)+' %';document.querySelectorAll('.light-presets button[data-light-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lightPreset===lighting.preset)));document.querySelectorAll('.led-colors button[data-led-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ledColor===lighting.color)));scheduleRender()}
-let atlasUI, atlasReady, atlasStyles, mapBookmark=null;
-function loadAtlasUI(){
- if(atlasReady)return atlasReady;
- if(!atlasStyles){
-   atlasStyles=new Promise((resolve,reject)=>{
-     const link=document.createElement('link');
-     link.rel='stylesheet';
-     link.href=new URL('./workshop-atlas-v41.css?v=41.3',import.meta.url);
-     link.onload=resolve;
-     link.onerror=()=>{link.remove();atlasStyles=null;reject(new Error('Atlas stylesheet unavailable'))};
-     document.head.append(link);
-   });
- }
- const boundary=fetch('assets/v2/czech-detailed.geojson').then(r=>r.ok?r.json():null).catch(()=>null);
- atlasReady=Promise.all([import('./workshop-atlas-v41.js?v=41.1'),boundary,atlasStyles]).then(([module,geo])=>{
-   atlasUI=module.createWorkshopAtlas({
-     layer:$('wallMapLayer'),projects,geo,projectUrl:projectPageUrl,
-     onClose:leaveWallMap,
-     onModel:id=>{focusProject(id);host.focus({preventScroll:true})}
-   });
-   return atlasUI;
- }).catch(error=>{atlasReady=null;throw error});
- return atlasReady;
-}
-function updateWallMap(){
- $('wallMapButton').setAttribute('aria-expanded',String(mapMode));
- if(mapMode)return;
- mapBookmark=null;
- if(shell.classList.contains('atlas-reading')){
-   atlasUI?.hide();
-   $('wallMapLayer').hidden=true;
-   shell.classList.remove('atlas-reading');
-   host.inert=false;
- }
-}
-function leaveWallMap(){
- const view=mapBookmark;
- if(!view)return;
- mapMode=false;updateWallMap();
- if(view.seat){
-   seatMode=view.seat;walking=false;selected=-1;
-   updateSelection();$('walkToggle').innerHTML='Vstát a projít dílnu <span>↗</span>';
- }else if(view.project&&!view.walk){
-   focusProject(view.project,false,false);detailProject=view.detail;updateSelection();
- }else{
-   setTravelMode(view.walk);
-   updateSelection();
- }
- flyTo(view.eye,view.aim,reduced.matches?0:620);
- view.trigger.focus({preventScroll:true});
-}
-async function showWallMap(projectId=null,trigger=host){
- if(!galleryReady||!wallMap||completeEntry)return;
- if(mapMode){leaveWallMap();return}
- const view={seat:seatMode,project:projects[selected]?.id,detail:detailProject,walk:walking,
-   eye:camera.position.toArray(),aim:cameraTarget.toArray(),trigger};
- setWalking(false);
- mapMode=true;mapBookmark=view;selected=-1;activeNote=null;
- $('selectedExhibit').hidden=true;markEntered();updateSelection();
- $('walkToggle').innerHTML='Zavřít atlas <span>↩</span>';
- say('Otevírám Atlas míst.');
- const arrival=new Promise(resolve=>{
-   flyTo(mobile.matches?wallMap.mobileLookFrom:wallMap.lookFrom,wallMap.lookAt,850,resolve);
- });
- try{
-   const [ui]=await Promise.all([loadAtlasUI(),arrival]);
-   if(!mapMode||mapBookmark!==view)return;
-   $('wallMapLayer').hidden=false;
-   shell.classList.add('atlas-reading');host.inert=true;
-   ui.open(projectId || view.project);
- }catch{
-   if(!mapMode||mapBookmark!==view)return;
-   leaveWallMap();
-   say('Atlas se nepodařilo načíst. Otevřete jej znovu nebo vyberte stavbu v katalogu.');
- }
-}
-function showNote(key){const n=noteContent[key];if(!n)return;activeNote=activeNote===key?null:key;$('annotationCard').innerHTML=`<button class="note-close" data-note-close aria-label="Zavřít popisek">×</button><span class="eyebrow">KOUPELNÍ 2 / DETAIL</span><h3>${esc(n.title)}</h3><p>${esc(n.copy)}</p>${key==='hiarch'?'<button data-company="hiarch" class="note-more">O ateliéru HiARCH ↗</button>':'<button class="note-more" data-open="koupelni">Fotografie projektu ↗</button>'}`;updateHotspots();shell.dataset.annotation=activeNote||''}
-
-function openArtwork(id){suspendNavigation();const art=artworks.find(a=>a.id===id);if(!art)return;$('projectDialogBody').innerHTML=`<article class="artwork-detail"><div class="artwork-image"><img src="${esc(art.image)}" alt="${esc(art.title)}"></div><div><span class="eyebrow">KOUPELNÍ 2 / PROJEKTOVÝ PANEL</span><h2>${esc(art.title)}</h2><p>${esc(art.subtitle)}</p><a class="art-project-link" href="projekty/koupelni.html?snimek=${({'floor-5np':11,'axonometry':12,'real-building':1,'interior-living':10,'interior-bedroom':6,'interior-room':6})[id]||1}">Koupelní 2 · otevřít projekt ↗</a><a href="${esc(art.source)}" target="_blank" rel="noopener">Původní projektové podklady ↗</a></div></article>`;if(!$('projectDialog').open)$('projectDialog').showModal()}
-// The guestbook sits on the central brass table between the rear sofas.
-let bookLoading=false, bookRetry=0;
-function loadNearbyBook(){
- if(!scene||!industrialAssets||!entered||bookLoading||performance.now()<bookRetry||camera.position.z>-8)return;
- bookLoading=true;
- industrialAssets.loader.loadAsync(new URL('assets/v39/guestbook.glb',import.meta.url).href).then(({scene:book})=>{
-   book.name='Guestbook · Kniha hostů';
-   book.position.set(0,1.209,-28.35);
-   book.userData.guestbook=true;
-   book.traverse(node=>{node.userData.guestbook=true;if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
-   const target=new THREE.Mesh(new THREE.BoxGeometry(1.30,1.72,1.32),new THREE.MeshBasicMaterial());
-   target.position.y=-.35;target.layers.set(PICK_LAYER);target.userData.guestbook=true;book.add(target);
-   scene.add(book);pickables.push(book);updatePickRoots();
-   scheduleRender();
- }).catch(()=>{bookLoading=false;bookRetry=performance.now()+15000;});
-}
-function updatePickRoots(){
- const all=new Set(pickables);
- hitRoots=[...all].filter(object=>{
-   for(let parent=object.parent;parent;parent=parent.parent)if(all.has(parent))return false;
-   return true;
- });
- hoverRoots=hitRoots.filter(o=>o.userData.artworkId||o.userData.seatId||o.userData.guestbook||o.userData.wallMap);
- for(const t of tables)if(!tableBounds.has(t.group)){
-   tableBounds.set(t.group,new THREE.Box3(
-     new THREE.Vector3(t.x-t.width/2-.06,0,t.z-t.depth/2-.06),
-     new THREE.Vector3(t.x+t.width/2+.06,t.targetY+t.scaledSize.y*.52+.10,t.z+t.depth/2+.06)));
- }
-}
-const pickerRay=new THREE.Raycaster(),mousePoint=new THREE.Vector2(),floorPoint=new THREE.Vector3();
-const pickOccluderNames=['Baked_Stone','Hall_LimeWash','Glass_Clear','Baked_Brick','Baked_FrontBrick'];
-let pickOccluders=[];
-const floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.025);
-pickerRay.layers.enable(PICK_LAYER);
-function pointPicker(event){
- const rect=host.getBoundingClientRect();
- mousePoint.set((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
- pickerRay.setFromCamera(mousePoint,camera);
-}
-function visiblePickDistance(){
- const hit=pickerRay.intersectObjects(pickOccluders,false)[0];
- return hit?hit.distance:Infinity;
-}
-function firstPick(roots,limit){
- const candidates=roots.filter(root=>{
-   for(let node=root;node;node=node.parent)if(!node.visible)return false;
-   const box=tableBounds.get(root);return !box||pickerRay.ray.intersectsBox(box);
- });
- return pickerRay.intersectObjects(candidates,true).find(hit=>reachableHit(hit,limit));
-}
-function hoverExhibit(event){
- if(!renderer||!camera||gesture||!entered||contextLost)return;
- pointPicker(event);
- const hit=firstPick(hoverRoots,visiblePickDistance())?.object;
- host.style.cursor=hit?'pointer':'grab';
- host.title=hit&&wallMap?.group.getObjectById(hit.id)?'Otevřít Atlas míst':hit?.userData.guestbook?'Otevřít knihu hostů':hit?.userData.artworkId?'Otevřít projektový panel':hit?.userData.seatId?'Posadit se na lavičku':'';
-}
-let hoverFrame=0;host.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse'||gesture||hoverFrame)return;hoverFrame=requestAnimationFrame(()=>{hoverFrame=0;hoverExhibit(event)})});
-function sitAtBench(id){
- const bench=benches.find(b=>b.id===id);
- if(!bench||seatMode===id)return;
- const takeSeat=()=>{
-   setWalking(false);selected=-1;seatMode=id;markEntered();
-   $('selectedExhibit').hidden=true;updateSelection();
-   $('walkToggle').innerHTML='Vstát a projít dílnu <span>↗</span>';
-   flyTo(bench.seat,bench.lookAt,700,()=>host.focus({preventScroll:true}));
-   say('Sedíte v dílně. Tažením nebo šipkami se rozhlédněte. Tlačítkem Vstát se vrátíte k chůzi.');
- };
- const [x,,z]=bench.approach;
- if(seatMode){standFromBench(()=>walkTo(x,z,takeSeat));return}
- walkTo(x,z,takeSeat);
-}
-function standFromBench(onComplete){
- const bench=benches.find(b=>b.id===seatMode);
- if(!bench)return;
- const [x,y,z]=bench.approach;
- // Keep movement disabled until the eye has left the occupied sofa footprint.
- flyTo(bench.approach,[x+bench.lookAt[0]-bench.seat[0],y,z+bench.lookAt[2]-bench.seat[2]],600,()=>{
-   setWalking(true,true);
-   onComplete?.();
- });
-}
-function pick(event){
- if(!renderer||contextLost||completeEntry||mapMode||!entered)return;pointPicker(event);
- const floorHit=pickerRay.ray.intersectPlane(floorPlane,floorPoint);
- const obstruction=visiblePickDistance();
- const floorDistance=floorHit?camera.position.distanceTo(floorHit):Infinity;
- const hit=firstPick(hitRoots,Math.min(obstruction,floorDistance+.01));
- if(hit){
-   let part=hit.object, atlasProject=null;
-   while(part){
-     atlasProject??=part.userData.projectId;
-     if(part.userData.wallMap){showWallMap(atlasProject);return}
-     part=part.parent;
-   }
- }
- if(hit?.object.userData.guestbook){suspendNavigation();document.dispatchEvent(new Event('workshop:open-book'));return}
- if(hit?.object.userData.linkedStudio && hit.uv?.x>=hit.object.userData.companyMinU){
-   openCompany(hit.object.userData.linkedStudio);return;
- }
- if(hit){let o=hit.object;while(o&&!o.userData.wallMap&&!o.userData.annotationId&&!o.userData.companyId&&!o.userData.projectId&&!o.userData.artworkId&&!o.userData.seatId)o=o.parent;if(o?.userData.artworkId){openArtwork(o.userData.artworkId);return}if(o?.userData.seatId){sitAtBench(o.userData.seatId);return}if(o?.userData.annotationId){showNote(o.userData.annotationId);return}if(o?.userData.companyId){openCompany(o.userData.companyId);return}if(o?.userData.projectId){if(!walking&&projects[selected]?.id===o.userData.projectId)openProject(o.userData.projectId);else focusProject(o.userData.projectId);return}}
- if(seatMode||!floorHit||floorDistance>obstruction)return;const pos=walkPosition(floorHit.x,floorHit.z);if(!pos)return;walkTo(pos[0],pos[1]);
-}
-function addGlazedTable(table){
- if(table&&!table.model.userData.loading)windowGlazing?.addTable(table);
-}
-function updateModelProgress(state){
- if(!galleryReady)loadProgress('models',state.loadedIds.length/7);
- const missing=Object.keys(state.errors).length;modelStatusSuffix=missing?` ${missing} ze 7 modelů se nepodařilo načíst. Fotografie jsou v detailu projektu.`:'';
- if(status.textContent!==statusMessage+modelStatusSuffix)status.textContent=statusMessage+modelStatusSuffix;
- shell.dataset.detailedModels=['koupelni',...state.fullIds].join(',');
- shell.dataset.loadedModels=state.loadedIds.join(',');shell.dataset.previewModels=state.previewIds.join(',');shell.dataset.whiteModels=state.whiteIds.join(',');
- shell.dataset.modelPayloadBytes=String(state.payloadBytes);shell.dataset.modelErrors=Object.keys(state.errors).join(',');
- shell.dataset.modelFallbacks=Object.keys(state.detailErrors).join(',');shell.dataset.modelManifest=String(state.manifestRevision||'loading');shell.dataset.modelsPending=String(state.pendingIds.length);
- if(state.id&&state.loadedIds.includes(state.id)&&installModel?.(state.id,state.whiteIds.includes(state.id)?'white':state.previewIds.includes(state.id)?'preview':'full')){addGlazedTable(tables.find(t=>t.group.userData.projectId===state.id));shell.dataset.modelPlacement=JSON.stringify(tables.map(t=>({id:t.group.userData.projectId,...t.model.userData.displayPlacement})));shell.dataset.neonModels=String(scene.userData.allExhibitLighting?.count||0);scheduleRender()}
- if(state.id){
-   const link=document.querySelector('[data-project-card="'+state.id+'"] .card-actions button');
-   if(link)link.textContent=state.errors[state.id]?'Znovu načíst 3D model ↻':'Obejít 3D model ↗';
- }
-}
-function setFallback(){
- const restoreFocus=shell.contains(document.activeElement);
- galleryReady=false;
- shell.dataset.roomReady='false';
- shell.dataset.renderer='html';
- host.setAttribute('aria-busy','false');
- $('galleryLoading').hidden=true;
- $('entrancePoster').hidden=true;
- $('museumFallback').hidden=false;
- host.inert=true;
- host.setAttribute('aria-disabled','true');
- host.setAttribute('aria-hidden','true');
- document.body.classList.remove('gallery-entering');
- document.body.classList.add('gallery-fallback');
- document.body.classList.remove('gallery-at-entry');
- if(restoreFocus)$('retryGallery').focus({preventScroll:true});
- say('Fotografie a výkresy jsou v přehledu projektů.');
-}
-let transferEntryFocus=false;
-function unlockEntrance(keepPoster=false){
- transferEntryFocus=$('galleryLoading').contains(document.activeElement);
- galleryReady=true;
- shell.dataset.renderer='webgl';
- shell.dataset.roomReady='true';
- shell.dataset.readyMs=performance.now().toFixed(1);
- host.setAttribute('aria-busy','false');
- $('galleryLoading').hidden=true;
- $('entrancePoster').hidden=!keepPoster;
- $('museumFallback').hidden=true;
- host.inert=false;host.tabIndex=0;
- host.removeAttribute('aria-hidden');
- host.setAttribute('aria-disabled','false');
- for(const button of document.querySelectorAll('.card-actions [data-focus]'))button.disabled=false;
- say('Dílna je připravená.');
-}
-async function init(){
- const wasEntryLink=location.hash==='#vstoupit';
- if(wasEntryLink)history.replaceState(history.state,'',location.pathname+location.search);
- try{const response=await fetch('assets/v29/projects.json');if(!response.ok)throw Error();const data=await response.json();projects=data.projects||[];if(!projects.length)throw Error();lastProject=projects[0].id;}catch{setFallback();say('Projektové podklady se nepodařilo načíst. Obnovte stránku.');return}
- buildInterface();
- const query=new URLSearchParams(location.search);
- const linkedProject=projects.find(p=>p.id===query.get('projekt'));
- const linkedLight=new Map([['den','day'],['noc','evening'],['neon','neon']]).get(query.get('svetlo'));
- if(linkedLight){lighting.preset=linkedLight;lightWasChosen=true;syncProjectLinks()}
- else if(linkedProject)lighting.preset='day';
- try{
-   renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
-   loadProgress('sources',.3);
-   shell.dataset.modelLoadStartMs=performance.now().toFixed(1);
-   await Promise.all([
-     loadClientModels(THREE,{onUpdate:updateModelProgress,original:modelFinish==='original'}).then(state=>{
-       if(state.loadedIds.length!==7||Object.keys(state.errors).length)throw Error('Incomplete model set');
-       shell.dataset.modelsCompleteMs=performance.now().toFixed(1);
-     }),
-     loadIndustrialAssets({THREE,mobile:mobile.matches||limitedDevice,onHallProgress:event=>{
-       if(event.total>0)loadProgress('hall',.9*event.loaded/event.total);
-     }}).then(assets=>{industrialAssets=assets;loadProgress('hall',1)}),
-     document.fonts.load('500 20px "Space Grotesk"','Modelářská dílna · Koupelní 2').catch(()=>{}),
-     fetch('assets/v21/window-layouts.json').then(r=>r.json()).then(d=>windowLayouts=d.layouts||{}).catch(()=>{shell.dataset.windowGlazingError='window-layout'}),
-     fetch('assets/v7/art/artworks.json?v=20.1').then(r=>r.json()).then(data=>{
-       const paper=document.createElement('canvas');paper.width=paper.height=1;
-       const ctx=paper.getContext('2d');ctx.fillStyle='#b6ad98';ctx.fillRect(0,0,1,1);
-       const loader=new THREE.ImageLoader();
-       artworks=data.artworks.map(art=>{
-         const texture=new THREE.Texture(paper);
-         texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=2;texture.needsUpdate=true;
-         const item={...art,texture};
-         // The four prints can already be seen through the entrance glass.
-         // A tiny preview in the metadata fills their mounts until the visit starts.
-         if(art.miniature)loader.load(art.miniature,image=>{
-           if(item.previewReady)return;
-           texture.dispose();texture.image=image;texture.needsUpdate=true;
-           scheduleRender();
-         });
-         return item;
-       });
-     }).catch(()=>{})
-   ]);
-   loadProgress('sources',1);
-   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.domElement.setAttribute('aria-hidden','true');host.append(renderer.domElement);buildRoom();
-   if(tables.length!==projects.length||tables.some(t=>t.model.userData.loading))throw Error('Exhibit not mounted');
-   loadProgress('interior',1);
-   await Promise.all(['streets','quay'].map(kind=>requestSiteWorks(kind,true)));
-   loadProgress('surroundings',1);
-   renderer.shadowMap.needsUpdate=true;shell.dataset.exhibits=String(tables.length);shell.dataset.revision='45.0';shell.dataset.reducedMotion=String(reduced.matches);shell.dataset.artworks=String(artworks.length);shell.dataset.facadeMode='geometric';let lastWidth=0,lastHeight=0,lastMobile=mobile.matches;
- let lastOrientation=globalThis.screen?.orientation?.type;
- const resize=()=>{
-   const w=host.clientWidth,h=host.clientHeight;
-   if(!w||!h||(w===lastWidth&&h===lastHeight))return;
-   const isMobile=mobile.matches,orientation=globalThis.screen?.orientation?.type;
-   // Mobile browser chrome changes height while scrolling. Keep orbit distance stable then.
-   const reframe=lastWidth&&(w!==lastWidth||orientation!==lastOrientation||(!isMobile&&!lastMobile));
-   const table=reframe&&selected>=0&&shell.dataset.mode==='orbit'&&!cameraFrame?tables[selected]:null;
-   const previousProjection=table?{
-     aspect:lastWidth/lastHeight,fov:galleryFieldOfView(lastWidth,lastHeight,false),near:camera.near
-   }:null;
-   const previousMobile=lastMobile;
-   lastWidth=w;lastHeight=h;lastMobile=isMobile;lastOrientation=orientation;
-   const ratio=galleryPixelRatio(devicePixelRatio,w,h,isMobile,limitedDevice);
-   renderer.setDrawingBufferSize(w,h,ratio);
-   camera.aspect=w/h;camera.fov=galleryFieldOfView(w,h,walking);
-   camera.updateProjectionMatrix();shell.dataset.fov=String(camera.fov);
-   if(table){
-     const start=canonicalOrbitView;
-     const atStartView=start?.table===table&&camera.position.distanceToSquared(start.position)<.0025&&
-       cameraTarget.distanceToSquared(start.target)<.0025;
-     if(atStartView){
-       const view=detailProject===table.group.userData.projectId?modelDetailView(THREE,table,camera):exhibitView(table,camera,THREE,isMobile,tables);
-       camera.position.copy(view.position);cameraTarget.copy(view.target);
-     }else{
-       const direction=camera.position.clone().sub(cameraTarget),distance=direction.length();
-       direction.normalize();
-       const oldFit=exhibitOrbitFitDistance(table,cameraTarget,direction,previousProjection,THREE,previousMobile);
-       const newFit=exhibitOrbitFitDistance(table,cameraTarget,direction,camera,THREE,isMobile);
-       const limit=THREE.MathUtils.clamp(distance*newFit/oldFit,controls.minDistance,controls.maxDistance);
-       camera.position.copy(cameraTarget).addScaledVector(direction,orbitDistance(tables[selected],cameraTarget,direction,limit));
-     }
-     touchRadius=0;touchController?.reset();camera.lookAt(cameraTarget);syncControls();
-     if(atStartView)canonicalOrbitView={table,position:camera.position.clone(),target:cameraTarget.clone()};
-   }
-   // Resizing resets the WebGL drawing buffer. Refill it in this same layout
-   // callback so the compositor never sees a resized, undrawn, visible canvas.
-   cancelAnimationFrame(renderFrame);renderFrame=0;render();
- };
- new ResizeObserver(resize).observe(host);resize();
- // Keep the static door photograph in place through the first complete GPU frame.
- await new Promise(requestAnimationFrame);
- render(true);
- if(!frameCount||renderer.getContext().isContextLost())throw Error('First gallery frame unavailable');
- loadProgress('frame',1);
- await new Promise(requestAnimationFrame);
- const animatesEntry=!linkedProject&&!atlasVisit&&!benchVisit&&!pendantVisit;
- unlockEntrance(animatesEntry);
- if(linkedProject){
-   focusProject(linkedProject.id,false,true,0);
-   if(query.get('pohled')==='detail')setDetailView(true);
-   returnView(linkedProject.id,query);
-   if(transferEntryFocus)host.focus({preventScroll:true});
- }
- else if(atlasVisit){
-   enterGallery();
-   showWallMap(projects.find(project=>project.id===query.get('stavba'))?.id,$('wallMapButton'));
- }
- else if(shell.dataset.explicitEntry==='true'||benchVisit||pendantVisit||wasEntryLink||query.get('projekt'))enterGallery();
- renderer.domElement.addEventListener('webglcontextlost',event=>{
-   event.preventDefault();contextLost=true;syncModelLoading();stopFrames();setFallback();
- });
- renderer.domElement.addEventListener('webglcontextrestored',()=>{
-   contextLost=false;syncModelLoading();renderer.shadowMap.needsUpdate=true;render(true);unlockEntrance();
-   document.body.classList.remove('gallery-fallback');
-   document.body.classList.toggle('gallery-at-entry',!entered);
-   host.setAttribute('aria-disabled','false');renderer.shadowMap.needsUpdate=true;
-   updateSelection();scheduleRender();say('Dílna je připravená.');
- });
- }
- catch(error){console.warn('Museum 3D unavailable; project index retained.',error);setFallback();if(linkedProject)document.querySelector('[data-project-card="'+linkedProject.id+'"]')?.scrollIntoView({block:'center'})}
-}
-// The canvas reserves only horizontal motion for the gallery. This CSS policy
-// also applies to a touchscreen laptop or a phone rotated to landscape.
-function syncTouchPolicy(){
- if(renderer)renderer.domElement.style.touchAction='pan-y';
- shell.dataset.touchNavigation='page-scroll';
-}
-mobile.addEventListener('change',()=>{syncTouchPolicy();if(camera)updateSelection()});
-host.addEventListener('wheel',event=>{if((mobile.matches||matchMedia('(pointer:coarse)').matches)&&!event.ctrlKey&&!event.metaKey)event.stopImmediatePropagation()},{capture:true,passive:true});
-host.addEventListener('wheel',event=>{if(!walking)return;event.preventDefault();const step=event.deltaY>0?-1:1;const pos=walkPosition(camera.position.x-Math.sin(yaw)*step,camera.position.z-Math.cos(yaw)*step);if(pos)walkTo(...pos)},{passive:false});
-$('wallMapButton').addEventListener('click',event=>showWallMap(null,event.currentTarget));$('ledIntensity').addEventListener('input',event=>{lighting.intensity=Number(event.target.value)/100;applyLighting()});
-// Interface works independently of the 3D canvas.
-document.addEventListener('click',event=>{const b=event.target.closest('button');if(!b)return;if(b.dataset.modelFinish){setModelFinish(b.dataset.modelFinish);return}if(b.dataset.lightPreset){lighting.preset=b.dataset.lightPreset;lightWasChosen=true;applyLighting();syncProjectLinks();return}if(b.dataset.ledColor){lighting.color=b.dataset.ledColor;applyLighting();return}if(b.hasAttribute('data-note-close')){activeNote=null;updateHotspots();return}if(b.dataset.note){showNote(b.dataset.note);return}if(b.dataset.company){openCompany(b.dataset.company);return}if(b.dataset.focus){focusProject(b.dataset.focus,b.hasAttribute('data-scroll'));return}if(b.dataset.open){openProject(b.dataset.open);return}if(b.hasAttribute('data-close'))b.closest('dialog')?.close()});
-$('overviewButton').addEventListener('click',overview);$('walkToggle').addEventListener('click',()=>{if(seatMode){standFromBench();return}if(mapMode){leaveWallMap();return}if(walking)focusProject(lastProject);else {selected=-1;setWalking(true,true)}});$('nextExhibit').addEventListener('click',()=>focusProject(projects[(selected+1+projects.length)%projects.length]?.id));$('previousExhibit').addEventListener('click',()=>focusProject(projects[selected<0?projects.length-1:(selected-1+projects.length)%projects.length]?.id));$('openProject').addEventListener('click',()=>{if(selected>=0)openProject(projects[selected].id)});
-$('viewLamps').addEventListener('click',visitLamps);
-$('keyAngle').addEventListener('input',event=>{
- keyAngle=event.target.valueAsNumber;
- updateKeyControl();syncProjectLinks();
-});
-$('modelDetailView').addEventListener('click',()=>setDetailView());
-$('orbitToolbar').addEventListener('click',event=>{const action=event.target.closest('button[data-orbit]')?.dataset.orbit;if(action)orbitAction(action)});
-for(const dialog of document.querySelectorAll('dialog'))dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
-// The guestbook dialog is created on demand, including during the entrance.
-document.addEventListener('close',event=>{if(event.target instanceof HTMLDialogElement)resumeNavigation()},true);
-// FD Prohlidka bindings: W/S forward/back, A/D strafe, left/right arrows turn.
-const keyMap={w:'forward',arrowup:'forward',s:'back',arrowdown:'back',a:'left',d:'right',arrowleft:'turnLeft',arrowright:'turnRight'};
-document.addEventListener('keydown',event=>{if(event.defaultPrevented)return;if(event.key==='Escape'&&mapMode&&!document.querySelector('dialog[open]')){event.preventDefault();leaveWallMap();return}if(event.key==='Escape'&&!document.querySelector('dialog[open]')&&shell.classList.contains('expanded-gallery')){toggleExpanded();return}if(event.metaKey||event.ctrlKey||event.altKey||!entered||completeEntry||!shell.contains(document.activeElement)||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;if(seatMode){const angles={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]},delta=angles[event.key];if(delta){event.preventDefault();yaw+=delta[0];pitch=THREE.MathUtils.clamp(pitch+delta[1],-.8,.7);lookFromWalk();scheduleRender()}return}if(!walking){if(selected<0||mapMode)return;const action=event.key==='ArrowLeft'?'left':event.key==='ArrowRight'?'right':event.key==='+'||event.key==='='?'near':event.key==='-'||event.key==='_'?'far':null;if(action){event.preventDefault();orbitAction(action)}return}
- shiftHeld=event.shiftKey;
- const key=keyMap[event.key.toLowerCase()];
- if(!key)return;
- event.preventDefault();startStep(key);
-});
-document.addEventListener('keyup',event=>{
- if(event.key==='Shift')shiftHeld=event.shiftKey;
- const key=keyMap[event.key.toLowerCase()];
- if(key)keys.delete(key);
-});
-shell.addEventListener('focusout',event=>{
- if(!shell.contains(event.relatedTarget))clearMovementKeys();
-});
-padController=bindMovePad({pad:$('walkPad'),onStart:()=>{if(!walking)setWalking(true,true);route=null;host.focus({preventScroll:true})},onChange:(side,forward)=>{navSide=side;navForward=forward;if(side||forward)ensureMovement()},onNudge:(side,forward)=>{const x=camera.position.x+(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*.65,z=camera.position.z+(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*.65;const pos=walkPosition(x,z);if(pos)walkTo(...pos)}});
-function applyTouchOrbit(angle){
- orbitDirection.copy(camera.position).sub(cameraTarget).normalize();
- if(angle)orbitDirection.applyAxisAngle(orbitUp,angle);
- const distance=orbitDistance(tables[selected],cameraTarget,orbitDirection,touchRadius);
- camera.position.copy(cameraTarget).addScaledVector(orbitDirection,distance);
- controls.update();
-}
-touchController=bindGalleryTouch(host,{
- onContact(){
-   touchMode=!camera||cameraFrame?'transition':walking?'walk':seatMode?'seated':controls?.enabled?'orbit':'select';
-   if(touchMode==='orbit'&&!touchRadius)touchRadius=camera.position.distanceTo(cameraTarget);
- },
- onTurn(dx){
-   const angle=-dx*Math.PI*.85/Math.max(host.clientWidth,1);
-   if(touchMode==='orbit'&&controls?.enabled)applyTouchOrbit(angle);
-   if((touchMode==='walk'&&walking)||(touchMode==='seated'&&seatMode)){if(walking)shell.classList.add('walk-guidance-used');route=null;yaw+=angle;lookFromWalk();scheduleRender()}
- },
- onPinchStart(){if(touchMode==='orbit')pinchRadius=camera.position.distanceTo(cameraTarget)},
- onPinch(scale){
-   if(touchMode!=='orbit'||!controls?.enabled)return;
-   touchRadius=THREE.MathUtils.clamp(pinchRadius*scale,controls.minDistance,controls.maxDistance);
-   applyTouchOrbit(0);
- },
- onTap(event){if(camera&&touchMode!=='transition')pick(event)}
-});
-host.addEventListener('pointerdown',event=>{
- if(event.pointerType==='touch'||event.button>0||gesture)return;
- gesture={id:event.pointerId,x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,dragged:false};
- host.focus({preventScroll:true});
- if(walking||seatMode)host.setPointerCapture(event.pointerId);
-});
-host.addEventListener('pointermove',event=>{
- if(!gesture||gesture.id!==event.pointerId)return;
- const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;
- if(Math.hypot(event.clientX-gesture.startX,event.clientY-gesture.startY)>8)gesture.dragged=true;
- if((walking||seatMode)&&gesture.dragged){
-   cancelAnimationFrame(cameraFrame);cameraFrame=0;finishFlight=null;route=null;
-   yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.003,-.8,.7);
-   lookFromWalk();scheduleRender();host.classList.add('is-dragging');
- }
- gesture.x=event.clientX;gesture.y=event.clientY;
-});
-host.addEventListener('pointerup',event=>{
- if(!gesture||gesture.id!==event.pointerId)return;
- const tap=!gesture.dragged;gesture=null;host.classList.remove('is-dragging');
- if(tap)pick(event);
-});
-function cancelMouseGesture(event){
- if(gesture?.id===event.pointerId){gesture=null;host.classList.remove('is-dragging')}
-}
-host.addEventListener('pointercancel',cancelMouseGesture);
-host.addEventListener('lostpointercapture',cancelMouseGesture);
-function toggleExpanded(){const expand=!shell.classList.contains('expanded-gallery');shell.classList.toggle('expanded-gallery',expand);document.body.classList.toggle('gallery-is-expanded',expand);$('expandGallery').setAttribute('aria-pressed',String(expand));$('expandGallery').setAttribute('aria-label',expand?'Zmenšit dílnu':'Rozbalit dílnu');host.focus({preventScroll:true})}
-$('expandGallery').addEventListener('click',toggleExpanded);
-document.querySelector('.mobile-projects-link').addEventListener('click',()=>{if(shell.classList.contains('expanded-gallery'))toggleExpanded()});
-$('helpGallery').addEventListener('click',()=>{suspendNavigation();$('navigationHelp').showModal()});
-$('pagerPrevious').addEventListener('click',()=>focusProject(projects[selected<0?projects.length-1:(selected-1+projects.length)%projects.length]?.id));
-$('pagerNext').addEventListener('click',()=>focusProject(projects[(selected+1+projects.length)%projects.length].id));
-$('pagerDetail').addEventListener('click',()=>{if(selected>=0)openProject(projects[selected].id)});
-function suspendNavigation(){
- if(completeEntry){pauseEntryAnimation?.();return}
- const finish=finishFlight;
- stopFrames();finish?.();
- gesture=null;host.classList.remove('is-dragging');
-}
-function syncModelLoading(){
- const paused=document.hidden||contextLost||(galleryReady&&!visible);
- setModelLoadingPaused(paused);
- shell.dataset.modelLoadingPaused=String(paused);
-}
-function resumeNavigation(){
- resumeEntryAnimation?.();
- scheduleRender();
-}
-new IntersectionObserver(entries=>{
- visible=entries[0].isIntersecting;
- syncModelLoading();
- if(!visible)suspendNavigation();else resumeNavigation();
-},{threshold:.03}).observe(shell);
-document.addEventListener('visibilitychange',()=>{
- syncModelLoading();
- if(document.hidden)suspendNavigation();else resumeNavigation();
-});
-window.addEventListener('blur',()=>{if(!completeEntry)suspendNavigation()});
-window.addEventListener('focus',resumeNavigation);
-init();
+`;function Eo(e,t,{origin:o,bounds:r,planes:a}){t.uniforms.uFinishHallBounds={value:r},t.uniforms.uFinishRoofPlanes={value:a},t.uniforms.uFinishOrigin={value:o};let i=e.ShaderChunk.envmap_physical_pars_fragment;t.vertexShader=`varying vec3 vFinishWorldPosition;
+`+t.vertexShader.replace("#include <worldpos_vertex>",`#include <worldpos_vertex>
+vFinishWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;`),t.fragmentShader=hi+t.fragmentShader.replace("#include <envmap_physical_pars_fragment>",i.replace("textureCubeUV( envMap, reflectVec, roughness )","textureCubeUV( envMap, finishProjectReflection(reflectVec), roughness )"))}function Ia(e){e.fragmentShader=e.fragmentShader.replace("#include <opaque_fragment>",`
+    float v28Angle = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+    diffuseColor.a += (1.0 - diffuseColor.a) * .23 * pow(1.0 - v28Angle, 3.0);
+    #include <opaque_fragment>`)}function en(e,t,o){let r=new Set;e.traverse(a=>{if(!a.isMesh)return;let i=Array.isArray(a.material)?a.material:[a.material];for(let n of i){if(!n?.isMeshStandardMaterial||r.has(n))continue;r.add(n);let u=n.transparent&&n.opacity>=.16&&n.opacity<=.59&&(n.roughness<=.25||n.name.startsWith("LOD transparent")),s=t==="koupelni"?n.color.getHex():-1;u||s===3229779?(n.roughness=.17,n.metalness=0,n.envMapIntensity=1.15,n.isMeshPhysicalMaterial&&(n.clearcoat=.1,n.clearcoatRoughness=.21,n.ior=1.5)):s===12172983?(n.roughness=.37,n.envMapIntensity=.88):s===15789796||s===9278861||s===5133391?(n.roughness=.83,yo(n,e,o.grain,.65,1,0,.002)):s===10001296?(n.roughness=.91,yo(n,e,o.grain,.65,1,0,.005)):t==="hustopece"&&(n.name==="Hustopece exterior plaster"||n.name==="Material_0018")&&(n.roughness=.87,yo(n,e,o.grain,7/34,.34,.7)),n.map&&n.name==="Wurmova original photo roof tiles"&&(n.map.anisotropy=o.mobile?2:8,n.map.needsUpdate=!0)}})}function Fa({THREE:e,tables:t}){let o=[],r={};function a(n){n.group.updateWorldMatrix(!0,!0);let u=new e.Box3().setFromObject(n.model),s={uGalleryBase:{value:u.isEmpty()?1.035:u.min.y},uGalleryHeight:{value:u.isEmpty()?2:Math.max(.1,u.max.y-u.min.y)},uGalleryColor:{value:new e.Color(15453083)},uGalleryStrength:{value:0},uGalleryUpperFill:{value:0}},l=new Map,c=0,f=p=>{if(!p?.isMeshStandardMaterial||p.opacity<.65||p.transmission>.05)return p;if(l.has(p))return l.get(p);let h=p.clone(),m=p.onBeforeCompile,y=p.customProgramCacheKey();return h.onBeforeCompile=(w,M)=>{m.call(h,w,M),Object.assign(w.uniforms,s),w.vertexShader=w.vertexShader.replace("#include <common>",`#include <common>
+uniform float uGalleryBase;
+uniform float uGalleryHeight;
+varying float vGalleryHeight;`),w.vertexShader=w.vertexShader.replace("#include <worldpos_vertex>",`#include <worldpos_vertex>
+vec4 galleryPosition=vec4(transformed,1.0);
+#ifdef USE_BATCHING
+ galleryPosition=batchingMatrix*galleryPosition;
+#endif
+#ifdef USE_INSTANCING
+ galleryPosition=instanceMatrix*galleryPosition;
+#endif
+vGalleryHeight=((modelMatrix*galleryPosition).y-uGalleryBase)/uGalleryHeight;`),w.fragmentShader=w.fragmentShader.replace("#include <common>",`#include <common>
+uniform vec3 uGalleryColor;
+uniform float uGalleryStrength;
+uniform float uGalleryUpperFill;
+varying float vGalleryHeight;`),w.fragmentShader=w.fragmentShader.replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
+// LED bounce falls off up the facade, respects its base colour and keeps roofs
+// and glazing from turning into a uniformly glowing, textureless model.
+float galleryHeight=clamp(vGalleryHeight,0.0,1.0);
+float galleryFalloff=.018+.982*pow(1.0-galleryHeight,3.1);
+vec3 galleryNormal=inverseTransformDirection(normal,viewMatrix);
+float galleryFacade=.12+.88*(1.0-abs(galleryNormal.y));
+totalEmissiveRadiance+=diffuseColor.rgb*uGalleryColor*uGalleryStrength*galleryFalloff*galleryFacade;
+// Approximate the practical's diffuse return on upper vertical surfaces.
+// This contributes no additional scene light, shadow pass or fill on the floor.
+float v28Upper=smoothstep(.12,.65,galleryHeight)*(1.0-.5*smoothstep(.78,1.0,galleryHeight));
+float v28Facade=1.0-abs(galleryNormal.y);
+vec3 v28Warm=vec3(1.0,.82,.66);
+totalEmissiveRadiance+=diffuseColor.rgb*v28Warm*uGalleryUpperFill*v28Upper*v28Facade;`)},h.customProgramCacheKey=()=>y+"|hiarch-practical-and-uplight-v28",l.set(p,h),h};n.model.traverse(p=>{if(!p.isMesh)return;let h=p.material;p.material=Array.isArray(h)?h.map(f):f(h),(Array.isArray(p.material)?p.material.some((m,y)=>m!==h[y]):p.material!==h)&&c++}),o.push({id:n.group.userData.projectId,uniforms:s,meshes:c})}t.forEach(a);function i({preset:n="evening",color:u="#a9dcc6",intensity:s=1}={}){r={preset:n,color:u,intensity:s};let l=Math.max(0,Math.min(1.5,Number(s)||0)),c=new e.Color(n==="neon"?u:15453083);if(n==="neon"&&Math.min(c.r,c.g,c.b)<=.68){let{h,s:m}=c.getHSL({});c.setHSL(h,Math.max(.8,m),.48)}let f=n==="day"?0:n==="neon"?.4*l:.1*l,p=n==="day"?0:n==="neon"?.14:.18;for(let{uniforms:h}of o)h.uGalleryColor.value.copy(c),h.uGalleryStrength.value=f,h.uGalleryUpperFill.value=p;return{preset:n,count:f>0?o.filter(h=>h.meshes>0).length:0,total:o.length,meshes:o.reduce((h,m)=>h+m.meshes,0),strength:f}}return{setLighting:i,records:o,replaceTable(n){let u=o.findIndex(s=>s.id===n.group.userData.projectId);return u>=0&&o.splice(u,1),a(n),i(r)}}}var gi=new URL("./assets/v34/surfaces/",import.meta.url);async function Wa(e,t){let o=new e.TextureLoader;async function r(u,s,l=!1){try{let c=await o.loadAsync(new URL(u+(s&&t?"-mobile":"")+".webp",gi).href);return c.name=u,c.flipY=!1,c.colorSpace=l?e.NoColorSpace:e.SRGBColorSpace,s&&(c.wrapS=c.wrapT=e.RepeatWrapping),c.anisotropy=t?2:6,c}catch{return null}}let[a,i,n]=await Promise.all([r("lime-brick",!0),r("ground-concrete",!0),r("floor-wear",!1,!0)]);return{brick:a,floor:i,wear:n}}function yi(e,t,o,r,a){let i=t.geometry.getAttribute("position"),n=t.geometry.getAttribute("normal"),u=new Float32Array(i.count*2),s=new e.Vector3,l=new e.Vector3,c=new e.Matrix3().getNormalMatrix(t.matrixWorld);for(let f=0;f<i.count;f++){s.fromBufferAttribute(i,f).applyMatrix4(t.matrixWorld),l.fromBufferAttribute(n,f).applyNormalMatrix(c);let p=a||Math.abs(l.y)>.7,h=s.x,m=p?s.z:-s.y;p||(h=Math.abs(l.z)>=Math.abs(l.x)?s.x*Math.sign(l.z):-s.z*Math.sign(l.x)),u[f*2]=h/(2*o),u[f*2+1]=m/(2*r)}t.geometry.setAttribute("uv",new e.BufferAttribute(u,2))}function ja(e){for(let t of["normalMap","roughnessMap"]){if(!e[t])continue;let o=e[t].clone();o.repeat.set(1,1),o.offset.set(0,0),o.updateMatrix(),e[t]=o}}function vo(e,t,o,r={}){let a=e.onBeforeCompile,i=e.customProgramCacheKey();e.customProgramCacheKey=()=>i+"|model-shop-44-"+t,e.onBeforeCompile=function(n,u){a.call(this,n,u),Object.assign(n.uniforms,r),n.vertexShader=`varying vec3 vWorkshopMetres;
+`+n.vertexShader.replace("#include <worldpos_vertex>",`#include <worldpos_vertex>
+vWorkshopMetres = (modelMatrix * vec4(transformed, 1.0)).xyz * .5;`);let s=r.uWear?`uniform sampler2D uWear;
+`:"";n.fragmentShader=`varying vec3 vWorkshopMetres;
+`+s+n.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
+`+o),t==="wall"&&e.map?n.fragmentShader=n.fragmentShader.replace("#include <normal_fragment_maps>",`
+        #include <normal_fragment_maps>
+        vec3 sx=-dFdx(vViewPosition), sy=-dFdy(vViewPosition);
+        vec3 rx=cross(sy,normal), ry=cross(normal,sx);
+        float detBrick=dot(sx,rx);
+        vec3 slope=sign(detBrick)*(dFdx(brickHeight)*rx+dFdy(brickHeight)*ry);
+        float amt=min(.032/max(abs(detBrick),1e-8),.32/max(length(slope),1e-8));
+        normal=normalize(normal-slope*amt);
+      `):t==="reading-room"?n.fragmentShader=n.fragmentShader.replace("#include <opaque_fragment>",`
+        vec2 terrace=vWorkshopMetres.xz;
+        // Walnut box seats are 88 by 300 cm. The two penumbras meet at the plinth.
+        vec2 edgeSeat=max(abs(vec2(abs(terrace.x)-4.2,terrace.y+22.915))-vec2(.445,1.51),0.);
+        float seat=length(edgeSeat);
+        float frame=min(5.25-abs(terrace.x),terrace.y+25.50);
+        float contact=(.17+.54*smoothstep(-.02,.16,seat)+.29*smoothstep(.03,.61,seat)) *
+                      mix(.42,1.,smoothstep(.0,.27,frame));
+        #ifdef USE_LIGHTMAP
+        if(lightMapIntensity>.0){
+          // Broad glancing reflection in the polished portion at the far glazing.
+          vec3 fromEye=vWorkshopMetres-cameraPosition*.5;
+          float d=max(.001,-fromEye.z);
+          float t=(terrace.y+25.5)/d;
+          vec2 atGlass=vec2(terrace.x+fromEye.x*t,-fromEye.y*t);
+          vec2 panes=abs(fract(atGlass/vec2(1.75,1.775))-.5);
+          float band=(1.-smoothstep(.31,.5,max(panes.x,panes.y)))*.46+.54;
+          float reflectance=(1.-smoothstep(4.5,5.55,abs(atGlass.x))) *
+                            (1.-smoothstep(4.52,5.5,atGlass.y))*smoothstep(.02,.84,d);
+          float grain=dot(diffuseColor.rgb,vec3(.21,.72,.07));
+          outgoingLight += vec3(.145,.159,.16)*band*reflectance*(.5+grain);
+        }
+        #endif
+        outgoingLight*=contact;
+        #include <opaque_fragment>`):t==="floor"&&(n.fragmentShader=n.fragmentShader.replace("#include <roughnessmap_fragment>",`
+        #include <roughnessmap_fragment>
+        float aggregate=dot(diffuseColor.rgb,vec3(.22,.7,.08));
+        roughnessFactor=clamp(roughnessFactor+.23*(.38-aggregate)+.15*wear.r-.10*wear.b,.36,.78);
+      `).replace("#include <opaque_fragment>",`
+        #ifdef USE_LIGHTMAP
+        if(lightMapIntensity>.0){
+          // The tall panes exceed the resolution of the small reflection
+          // probe. Reconstruct only their soft highlight, at the same pitch
+          // as the steel frame; do not sample or re-render the room.
+          vec3 fromEye=vWorkshopMetres-cameraPosition*.5;
+          float d=max(.001,fromEye.x);
+          float t=(7.99-vWorkshopMetres.x)/d;
+          vec2 glass=vec2(vWorkshopMetres.z+fromEye.z*t,-fromEye.y*t);
+          vec2 cells=(glass-vec2(.56,.17))/vec2(1.575,1.87);
+          cells+=.12*(aggregate-.29);
+          vec2 section=abs(fract(cells)-.5);
+          float mottling=(1.-smoothstep(.275,.50,max(section.x,section.y)))*.32+.68;
+          float atWindow=(1.-smoothstep(13.45,15.2,abs(glass.x))) *
+                     (1.-smoothstep(6.7,7.44,glass.y))*smoothstep(.14,.41,glass.y)*smoothstep(.25,1.4,d);
+          float weight=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+          outgoingLight += vec3(.205,.194,.151)*mottling*atWindow*weight*weight*(.46+aggregate);
+        }
+        #endif
+        #include <opaque_fragment>`))},e.needsUpdate=!0}var vi=`
+  float chalk=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+  float pits=1.-smoothstep(.24,.57,chalk);
+  float brickHeight=chalk*.42+.58*smoothstep(.22,.47,chalk);
+  // Keep the pale lime on the edges, let a little fired clay show through.
+  diffuseColor.rgb=max(vec3(.026),mix(vec3(.51,.50,.455),diffuseColor.rgb,1.31));
+  diffuseColor.rgb*=mix(vec3(1.075,.925,.811),vec3(.98,.753,.604),pits);
+  // Washable lower wall paint has a brushed, irregular edge at 1.32 metres.
+  float edge = 1.32 + .0022 * sin((vWorkshopMetres.x + vWorkshopMetres.z) * 11.4);
+  float transition = max(.0035, fwidth(vWorkshopMetres.y));
+  float kick = 1.0 - smoothstep(edge - transition, edge + transition, vWorkshopMetres.y);
+  float toe = 1.0 - smoothstep(.035, .20, vWorkshopMetres.y);
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(.395, .56, .51), kick);
+  diffuseColor.rgb *= 1.0 - toe * .13;
+`,wi=`
+  vec2 floorUv = (vWorkshopMetres.xz + vec2(8.0, 15.0)) / vec2(16.0, 30.0);
+  vec3 wear = texture2D(uWear, floorUv).rgb;
+  diffuseColor.rgb *= 1.0 - .61 * wear.r;
+  diffuseColor.rgb += vec3(.18, .17, .14) * wear.g;
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.77, .81, .81), wear.b);
+`;function _a(e,t,o={}){let r=new Set;t.updateWorldMatrix(!0,!0),t.traverse(a=>{if(!a.isMesh||Array.isArray(a.material))return;let i=a.material,n=/^(Baked_Brick|Baked_FrontBrick|Hall_ReclaimedBrick)$/.test(a.name),u=a.name==="Baked_FloorAnnex",s=u||a.name==="Baked_Floor";if((n&&o.brick||s&&o.floor)&&yi(e,a,n?1.4:2.15,n?1.04:2.15,s),!r.has(i)){if(n)o.brick&&(i.map=o.brick,ja(i)),i.color.set(o.brick?16777215:13684674),i.roughness=1,i.normalScale.setScalar(.56),i.envMapIntensity=.35,vo(i,"wall",vi);else if(s)o.floor&&(i.map=o.floor,ja(i)),i.color.setHex(16777215),i.roughnessMap=null,i.metalnessMap=null,i.metalness=0,i.roughness=.53,i.envMapIntensity=.9,i.normalScale.setScalar(.21),u?vo(i,"reading-room",""):o.wear&&vo(i,"floor",wi,{uWear:{value:o.wear}});else if(a.name==="Baked_Roof"||a.name==="Annex_Roof")vo(i,"roof",`
+        float grain = dot(diffuseColor.rgb, vec3(.2126,.7152,.0722));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.105,.111,.101) + grain * vec3(.88,.77,.625), .54);
+      `),i.roughness=.95,i.envMapIntensity=.4;else if(/^Hall_(IronBlack|SteelEdge)$/.test(a.name))i.color.setHex(a.name==="Hall_IronBlack"?4805201:5857113),i.metalness=.26,i.roughness=.71,i.envMapIntensity=.46,i.isMeshPhysicalMaterial&&(i.anisotropy=.08);else return;r.add(i),i.needsUpdate=!0}})}async function Va(){if(typeof DecompressionStream!="function")return null;try{let e=await fetch(new URL("./assets/v45/relief.bin?v=46.1",import.meta.url));if(!e.ok||!e.body)return null;let t=e.body.pipeThrough(new DecompressionStream("gzip"));return await new Response(t).arrayBuffer()}catch{return null}}function Ga(e,t,o){if(!o)return;let r=new DataView(o),a=r.getUint16(0,!0),i=r.getUint16(2,!0),n=6,u=new TextDecoder,s=[];for(let f=0;f<r.getUint16(4,!0);f++){let p=u.decode(new Uint8Array(o,n,12)).replace(/\0+$/,""),h=r.getUint16(n+12,!0);n+=14;let m=[];t.get(p)?.traverse(y=>{y.isMesh&&m.push(y.geometry)});for(let y=0;y<h;y++){let w=r.getUint32(n,!0);n+=4;let M=new Uint16Array(o,n,w*2);n+=4*w;let z=m[y];if(!z||w!==z.attributes.position.count)continue;let j=0,P=0;for(let A=0;A<M.length;A+=2)j=j+M[A]&65535,P=P+M[A+1]&65535,M[A]=Math.round(j*65535/(a*8)),M[A+1]=Math.round(P*65535/(i*8));s.push({geometry:z,coords:M})}}if(n+a*i!==o.byteLength)return;let l=new Uint8Array(o,n,a*i),c=new e.DataTexture(l,a,i,e.RedFormat);c.name="HiARCH · stíny ve spárách",c.minFilter=c.magFilter=e.LinearFilter,c.generateMipmaps=!1,c.needsUpdate=!0;for(let{geometry:f,coords:p}of s)f.setAttribute("cutUV",new e.BufferAttribute(p,2,!0));t.relief=c}var Ua={wurmova:[.367,.32,.311,.063,.113,.157,.059,.108,.162,.036,.052,.071],selska84:[.498,.386,.348,.071,.113,.152,-.104,.051,.157,.021,.038,.056],transped:[.35,.289,.269,.062,.114,.157,.051,.098,.147,.016,.021,.029],bystrc:[.478,.36,.317,.064,.115,.16,-.094,.053,.151,.019,.015,.019],nebovidy:[.352,.287,.263,.052,.111,.156,.049,.095,.142,-0,.005,.012],ivancice:[.375,.295,.263,.042,.102,.147,.018,.08,.134,-.001,-.005,-0],hustopece:[.503,.379,.331,.06,.107,.148,-.074,.079,.179,0,-0,.012],koupelni:[.384,.318,.288,.052,.078,.101,.059,.123,.176,-.052,-.062,-.061]};function Oa(e,t,o,r,a,i,n){let u=e.onBeforeCompile,s=e.customProgramCacheKey(),l=e.name==="Styren · Recess";e.customProgramCacheKey=()=>s+(l?"|satin-pane-46":"|styrene-46"),e.onBeforeCompile=function(c,f){u.call(this,c,f),l&&n&&n(c),c.uniforms.uCutLight={value:t},c.uniforms.uCutDay=o,c.uniforms.uBounce={value:Ua[i]||Ua.wurmova},c.uniforms.uCutSpan={value:[r,1/Math.max(.001,a)]},c.vertexShader=c.vertexShader.replace("#include <common>",`#include <common>
+      attribute vec2 cutUV;
+      varying vec3 vCut;
+      uniform vec2 uCutSpan;`).replace("#include <begin_vertex>",`#include <begin_vertex>
+      vCut = vec3(cutUV,clamp((position.y-uCutSpan.x)*uCutSpan.y,0.,1.));`).replace("#include <shadowmap_vertex>",`
+      // The backs of double-sided sheets are visible in dormers and windows.
+      // Bias the receiver on the visible side, never into its own depth map.
+      transformedNormal=faceforward(transformedNormal,mvPosition.xyz,transformedNormal);
+      #include <shadowmap_vertex>`),c.fragmentShader=c.fragmentShader.replace("#include <common>",`#include <common>
+      varying vec3 vCut;
+      uniform vec3 uBounce[4];
+      uniform sampler2D uCutLight;
+      uniform float uCutDay;`).replace("#include <opaque_fragment>",`
+      float recess = texture2D(uCutLight,vCut.xy).r;
+      float sky = smoothstep(.01,.94,vCut.z);
+      vec3 nCut = inverseTransformDirection(normal,viewMatrix);
+      vec3 room = uBounce[0]+uBounce[1]*nCut.x+uBounce[2]*nCut.y+uBounce[3]*nCut.z;
+      float grazing = 1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+      vec3 rim = vec3(.96,.97,1.)*grazing*grazing*.105;
+      vec3 bounce = mix(vec3(.024,.026,.031),room*vec3(.213,.231,.256)*(1.-.265*sky),uCutDay);
+      outgoingLight *= .742+.205*sky;
+      // The eighty-eight metre facade of KoDuS extends past the pendant.
+      // Let the neighbouring white worktop fill both wings at night.
+      ${i==="ivancice"?"outgoingLight=outgoingLight*mix(.79,1.,uCutDay)+diffuseColor.rgb*(1.-uCutDay)*vec3(.105,.096,.086)*(1.-.42*sky);":""}
+      outgoingLight += diffuseColor.rgb*bounce + rim*mix(.27,1.,uCutDay);
+      // White styrene catches skylight on horizontal cuts, not on reveals.
+      outgoingLight *= mix(1.,mix(.966,1.161,smoothstep(.35,.91,nCut.y)),uCutDay);
+      ${l?`// The reflection belongs to the recess, never the frame.
+      outgoingLight += reflectedLight.indirectSpecular * mix(1.18,2.38,uCutDay);`:""}
+      // A small part of the reflected light also reaches the inner reveal.
+      // Shade the ambient part of the cut only. A directly lit return stays white.
+      vec3 ambientCut=max(outgoingLight-.81*reflectedLight.directDiffuse,vec3(0.));
+      outgoingLight -= ambientCut*vec3(.711,.697,.671)*smoothstep(.012,.665,recess);
+      #include <opaque_fragment>`)}}var xi={wurmova:137,selska84:110,transped:78,bystrc:65,nebovidy:-56,ivancice:60,hustopece:278,koupelni:68};function Na({THREE:e,sun:t,hemisphere:o,renderer:r,requestRender:a,practicalFill:i,maquettes:n,projectGlass:u,shadeSite:s}){let l=new Map,c={value:1},f=new WeakSet,p={position:t.position.clone(),color:t.color.clone(),bias:t.shadow.normalBias},h=o.color.clone(),m=o.groundColor.clone(),y=t.shadow.camera,w=Object.fromEntries(["left","right","top","bottom","near","far"].map(S=>[S,y[S]])),M=t.shadow.bias,z=new e.Vector3,j=null,P=null,A=null,E="plastic",J=0,U=!0,Y="day";function D(){let S=j?.group.userData.projectId,F=(xi[S]??101)+(U?J:Y==="neon"?-28:22),v=e.MathUtils.degToRad(F),x=e.MathUtils.degToRad(U?32:Y==="neon"?19:24);t.position.set(65*Math.sin(v)*Math.cos(x),65*Math.sin(x),65*Math.cos(v)*Math.cos(x))}function k(S){let F=e.MathUtils.clamp(Number(S)||0,-75,75);F!==J&&(J=F,E==="plastic"&&U&&(D(),P=null,oe(),a()))}function T(S,F,v,x){if(x)return"base";let G=/glazing|window glass/i.test(F.name),V=v==="koupelni"&&S.isMeshPhysicalMaterial&&S.color.getHex()===3229779;return G||V||S.transmission>.02||S.transparent&&!S.alphaTest&&!S.alphaMap&&!S.map?"recess":F.name==="Deep interiors"?"interior":"body"}let I={Sheet:15921645,Recess:10595760,Base:13881801,Alloy:15197922,Core:15263199,Blade:16382195,Fascia:15000543};function N(S,F){S.maquette&&(S.maquette.visible=F||S.waitingForOriginal);for(let v of S.parts)S.maquette||S.trimmedSite?v.mesh.visible=v.visible&&!F:(v.mesh.material=F?v.white:v.original,v.mesh.castShadow=F?v.whiteCasts:v.casts,v.mesh.receiveShadow=F||v.receives)}function C(S,F=!1,v){if(!S||l.has(S))return;let x=S.userData.modelId,G=i.directions.get(x),V=G&&!F?new e.Box3().setFromObject(S):null,_=V&&!V.isEmpty()?new e.Vector2(V.min.y,Math.max(.15,V.max.y-V.min.y)):null,X=n.get(x)?.clone(!0),le={parts:[],materials:new Map,maquette:X,trimmedSite:F&&n.has(v),waitingForOriginal:S.userData.assetTier==="white"};function re(Z,B){let ie=Z+":"+B;if(!le.materials.has(ie)){let R=new e.MeshStandardMaterial({name:"Styren · "+Z,color:I[Z],side:B,roughness:Z==="Recess"?.255:.555,metalness:0,envMapIntensity:Z==="Recess"?.44:.16});F&&s(R,v),_&&Ro(R,i,G,_),le.materials.set(ie,R)}return le.materials.get(ie)}if(S.traverse(Z=>{if(!Z.isMesh||!Z.material)return;let B=Z.material,ie=Array.isArray(B)?B:[B],R=[];for(let fe of ie){let d=T(fe,Z,x,F);_&&d==="body"&&fe.isMeshStandardMaterial&&!fe.transparent&&!f.has(fe)&&(Ro(fe,i,G,_),f.add(fe)),X||R.push(re(F?"Base":d==="body"?"Sheet":"Recess",fe.side))}le.parts.push({mesh:Z,original:B,visible:Z.visible,white:Array.isArray(B)?R:R[0],casts:Z.castShadow,whiteCasts:!F||Z.castShadow,receives:Z.receiveShadow})}),X){let Z=new e.Box3().setFromObject(X),B=new Set,ie=R=>re(Object.hasOwn(I,R.name)?R.name:"Sheet",R.side);X.traverse(R=>{R.isMesh&&(R.material=Array.isArray(R.material)?R.material.map(ie):ie(R.material),n.relief&&R.geometry.attributes.cutUV&&!B.has(R.material)&&(Oa(R.material,n.relief,c,Z.min.y,Z.max.y-Z.min.y,x,u),B.add(R.material)),R.castShadow=R.receiveShadow=!0,R.userData.projectId=x)}),S.add(X)}l.set(S,le),N(le,E==="plastic")}function ae(S){let F=l.get(S);if(F){N(F,!1),F.maquette?.removeFromParent();for(let v of F.materials.values())v.dispose();l.delete(S)}}function H(){t.shadow.needsUpdate=!0,r.shadowMap.needsUpdate=!0,a()}function oe(){let S=E==="plastic"?j:null;if(!(!U||P===E&&A===S)){if(P=E,A=S,E==="original"||!j)Object.assign(y,w),t.shadow.bias=M,t.shadow.normalBias=E==="original"?p.bias:1.24*68/t.shadow.mapSize.x;else{let{centerX:F,centerZ:v,surfaceY:x,scaledSize:G,width:V,depth:_}=j,X=Math.abs(F-j.x),le=Math.abs(v-j.z),Z=Math.hypot(V/2+X,_/2+le,G.y/2)+.42;t.updateWorldMatrix(!0,!1),t.target.updateWorldMatrix(!0,!1),t.shadow.updateMatrices(t),z.set(F,x+G.y/2,v).applyMatrix4(y.matrixWorldInverse);let B=2*Z/t.shadow.mapSize.x,ie=Math.round(z.x/B)*B,R=Math.round(z.y/B)*B;y.left=ie-Z,y.right=ie+Z,y.bottom=R-Z,y.top=R+Z,y.near=Math.max(.1,-z.z-Z-4),y.far=-z.z+Z+4,t.shadow.bias=-22e-5,t.shadow.normalBias=B*1.76}y.updateProjectionMatrix(),t.shadow.needsUpdate=!0,r.shadowMap.needsUpdate=!0}}function de(S){j!==S&&(j=S,E==="plastic"&&(D(),oe(),a()))}function ne(S){if(!["plastic","original"].includes(S)||S===E)return!1;E=S;for(let F of l.values())N(F,E==="plastic");return H(),!0}function Q(S,F){if(Y!==S&&(P=null),Y=S,U=S==="day",c.value=U?1:0,E==="original"){t.position.copy(p.position),t.color.copy(p.color),o.color.copy(h),o.groundColor.copy(m),oe();return}let v=S==="day";D(),t.color.setHex(v?16774111:S==="neon"?14412031:13952255),t.intensity=v?2.92:S==="neon"?.12:.198,o.color.setHex(14543096),o.groundColor.setHex(10457727),o.intensity=v?.67:S==="neon"?.31:.325,F&&(F.opacity=v?.8:.765),oe()}return{get finish(){return E},mount:C,release:ae,setFinish:ne,light:Q,focus:de,setKeyAngle:k}}import*as bi from"./assets/vendor/three.module.min.js";var qa;function wo(){return qa??=Mi(),qa}async function Mi(){let e=Va(),[{GLTFLoader:t},{MeshoptDecoder:o}]=await Promise.all([import("./assets/vendor/GLTFLoader.js"),import("./assets/vendor/meshopt_decoder.module.js")]),r=new t().setMeshoptDecoder(o),a=new Map;await Promise.all(["maquettes","koupelni"].map(async i=>{try{let n=new URL("./assets/v38/"+i+".glb?v=46.1",import.meta.url),{scene:u}=await r.loadAsync(n.href);u.traverse(s=>{s.name.startsWith("model_")&&a.set(s.name.slice(6),s)})}catch(n){console.warn("Workshop maquette unavailable:",i,n)}}));try{Ga(bi,a,await e)}catch{console.warn("Osvětlení maket používá základní režim.")}return a}async function Ya(e,t,o,r){try{let s=function(){return u??=Promise.all([...n].map(async l=>{let c=await i.getDependency("texture",l.userData.workshopColorTexture);c&&(c.colorSpace=r.SRGBColorSpace,l.map=c,l.needsUpdate=!0)})),u},{scene:a,parser:i}=await e.loadAsync(t("assets/v39/siteworks/"+o+".glb")),n=new Set;a.traverse(l=>{if(!l.isMesh)return;let c=Array.isArray(l.material)?l.material:[l.material];for(let f of c)Number.isInteger(f.userData.workshopColorTexture)&&n.add(f)});let u;return{scene:a,loadSourceMaps:s}}catch{let{scene:a}=await e.loadAsync(t("assets/v31/"+o+".glb"));return{scene:a}}}var ki=new URL("./assets/v25/",import.meta.url),Pi=2.1,Ja=.42*Re,Ai={hiarch:"HiARCH",hiplan:"HiPLAN",hireal:"HiREAL",entrance:"HiARCH  ·  HiPLAN  ·  HiREAL"},Yt={day:{sky:12957344,hemisphere:.78,sun:.62,environment:.68,park:1,print:1},evening:{sky:1513493,hemisphere:.045,sun:0,environment:.061,park:.018,print:.8},neon:{sky:1053970,hemisphere:.032,sun:0,environment:.046,park:.008,print:.7}};function dt(e){return new URL(e,e.startsWith("assets/")?import.meta.url:ki).href}async function Ta({THREE:e,mobile:t=!1,onHallProgress:o}){let[r,{GLTFLoader:a},{MeshoptDecoder:i}]=await Promise.all([fetch(dt("assets/v37/scene.json?v=44.0")),import("./assets/vendor/GLTFLoader.js"),import("./assets/vendor/meshopt_decoder.module.js")]);if(!r.ok)throw new Error(`Industrial gallery manifest: HTTP ${r.status}`);let n=await r.json();if(n.revision!==35||n.hall?.rootScale!==xt)throw new Error("Industrial gallery manifest has an unsupported scale or revision.");let u=new e.TextureLoader,s=new a().setMeshoptDecoder(i),l=typeof t=="boolean"?t:t.matches,c=l?"-mobile":"",f=Promise.all(["day","chroma"].map(U=>u.loadAsync(dt("assets/v44/"+U+c+".webp")))).then(([U,Y])=>{for(let D of[U,Y])D.colorSpace=e.NoColorSpace,D.flipY=!1,D.unpackAlignment=1;return U.format=e.RedFormat,Y.format=e.RGFormat,{tone:U,tint:Y}}).catch(async()=>({tone:await u.loadAsync(dt(l?n.lightmap.mobile:n.lightmap.desktop))})),p=ha(e),h=Wa(e,l),[m,y,w,M,z,j,P,A,E]=await Promise.all([s.loadAsync(dt(n.hall.url),o),f,u.loadAsync(dt(n.foliage.url)).catch(()=>null),Ca(e,l,n.hall.physicalMetres,h),s.loadAsync(dt("assets/v31/nameplates.glb")),pa(e),h,la(e),wo()]);await va(e,m);let J=await p;return w&&(w.format=e.RedFormat,w.unpackAlignment=1),y.tone.channel=n.lightmap.uvChannel,y.tone.flipY=n.lightmap.flipY,y.tint||(y.tone.colorSpace=e.SRGBColorSpace),M.sunTint=y.tint,{root:m.scene,catalogue:z.scene,joinery:J,metadata:n,lightmap:y.tone,leafShadow:w,loader:s,finishes:M,craft:j,surfaces:P,equipment:A,maquettes:E}}function Kt(e,t){let o=e.getObjectByName(t);if(!o)throw new Error(`Industrial gallery GLB is missing ${t}.`);return o}function $t(e){return Array.isArray(e.material)?e.material:[e.material]}function tn(e,t){e.material=Array.isArray(e.material)?e.material.map(t):t(e.material)}function Ci(e){let t=e.getObjectByName("Environment_Park"),o=new Map;return t?.traverse(r=>{r.isMesh&&tn(r,a=>{if(!o.has(a)){let i=a.clone();i.fog=!1,i.toneMapped=!1,o.set(a,{material:i,color:i.color?.clone(),emissiveIntensity:i.emissiveIntensity})}return o.get(a).material})}),[...o.values()]}function zi(e,t,o){if(!t||typeof document>"u")return;let r=Array.from({length:6},(n,u)=>{let s=document.createElement("canvas");s.width=s.height=64;let l=s.getContext("2d");return l.fillStyle=u===3?"#776461":"#7d705f",l.fillRect(0,0,64,64),l.fillStyle="#e4d5bf",l.fillRect(u%2?9:42,8,13,31),l.fillStyle="#514435",l.fillRect(0,53,64,11),s}),a=new e.CubeTexture(r);a.colorSpace=e.SRGBColorSpace,a.needsUpdate=!0;let i;try{i=new e.PMREMGenerator(t);let n=i.fromCubemap(a);o.environment=n.texture,o.userData.environmentRenderTarget=n,a.dispose()}catch{o.environment=a}finally{i?.dispose()}}function Li(e,t,o,r,a,i="#f6e5cb"){let n=t(o,{width:768,height:Math.max(88,Math.round(768*a/r)),color:i}),u=new e.MeshBasicMaterial({map:n,transparent:!0,depthWrite:!1,toneMapped:!1});return new e.Mesh(new e.PlaneGeometry(r,a),u)}function Di(e,t,o,r,a,i,n=!1){let u=n?1/xt:1,s=[];for(let l of r.filter(c=>c.scope===i)){let c=a.find(h=>h.id===l.id);if(!c?.texture)continue;let f=new e.MeshBasicMaterial({map:c.texture}),p=new e.Mesh(new e.PlaneGeometry(l.width*u,l.height*u),f);p.name=c.title,p.position.fromArray(l.position).multiplyScalar(u),c.mount=p.position,p.rotation.y=l.rotationY,l.roll&&p.rotateZ(l.roll),p.userData.artworkId=l.id,t.add(p),o.push(p),s.push(p)}return s}function Ka(e,t,o,r,a,i,n,u){let s=new e.Mesh(new e.BoxGeometry(r,a,i),o);return s.layers.set(1),s.position.y=n,Object.assign(s.userData,u),t.add(s),s}function $a(e,t,o,r){let a=o==="hustopece"?r+Ja:r,i=En(t,o,e,a);return t.traverse(n=>{if(n.userData.projectId=o,n.isMesh){let u=Array.isArray(n.material)?n.material:[n.material];n.castShadow=u.some(s=>s&&!s.transparent),n.receiveShadow=!0}}),i}function Bi(e,t){let o=new Set;e.traverse(r=>{if(r.isMesh){o.add(r.geometry);for(let a of $t(r)){o.add(a);for(let i of Object.values(a))i?.isTexture&&i!==a.envMap&&!t.has(i)&&o.add(i)}}});for(let r of o)r.dispose()}function Xa(e){let t=new Set;return e.traverse(o=>{if(o.isMesh)for(let r of $t(o))r.userData.galleryModelMaterial&&t.add(r)}),t}function Za(e,t){e.traverse(o=>{if(o.isMesh)for(let r of $t(o))t.delete(r)});for(let o of t)o.dispose()}function Ii(e,t,o,r,a,i){let n=new Set,u=new Set,s={value:0},l=r&&new e.Vector4(...a),c=t.getObjectByName("Baked_Floor");if(o&&!c)throw new Error("Industrial hall floor missing.");let f=new Map,p=0;function h(y,w){let M=`${y.id}/${w}`;if(f.has(M))return f.get(M);let z=La(e,y,i,w);f.set(M,z);let j=!!((w==="baked"||w==="floor")&&o&&z.isMeshStandardMaterial);if(j&&(z.lightMap=o,n.add(z)),w==="baked"&&!j)return z;let P=Da(z).toFixed(2),A=w==="floor"&&!!i.projectedProbe,E=w==="floor"&&!!l,J=z.name==="ClearGlass";return z.customProgramCacheKey=()=>`industrial-v28-${w}-${j}-${P}-${A}-${E}-${J}`,z.onBeforeCompile=U=>{if(z.roughnessMap?.format===e.RedFormat&&(U.fragmentShader=U.fragmentShader.replace("#include <roughnessmap_fragment>",e.ShaderChunk.roughnessmap_fragment.replace("texelRoughness.g","texelRoughness.r"))),A&&Eo(e,U,i.projectedProbe),J&&Ia(U),j){if(i.sunTint){U.uniforms.uBounceTint={value:i.sunTint};let Y=e.ShaderChunk.lights_fragment_maps.replace("vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;",`
+            vec2 shift=(texture2D(uBounceTint,vLightMapUv).rg-vec2(128./255.))*.25;
+            float green=lightMapTexel.r-dot(shift,vec2(.25));
+            vec3 bounce=clamp(vec3(green)+vec3(shift.x,0.,shift.y),0.,1.);
+            vec3 linearBounce=bounce*(bounce*(bounce*.305306011+.682171111)+.012522878);
+            vec3 lightMapIrradiance=linearBounce*lightMapIntensity;`);U.fragmentShader=`uniform sampler2D uBounceTint;
+`+U.fragmentShader.replace("#include <lights_fragment_maps>",Y)}U.fragmentShader=U.fragmentShader.replace("#include <lights_fragment_end>",`#include <lights_fragment_end>
+          #ifdef USE_LIGHTMAP
+            if (lightMapIntensity > 0.0) {
+              reflectedLight.directDiffuse = vec3(0.0);
+              // Reorient the first, window-facing bounce around the baked geometric normal.
+              // The photographed normal map now responds without erasing baked contact shade.
+              vec3 v28Light = normalize((viewMatrix * vec4(.74, .56, .20, 0.0)).xyz);
+              float v28Relief = clamp(dot(normal - nonPerturbedNormal, v28Light) * ${P}, -.25, .25);
+              reflectedLight.indirectDiffuse = lightMapIrradiance * material.diffuseColor * (1.0 + v28Relief);
+            }
+          #endif`)}E&&(U.uniforms.uLeafShadow={value:r},U.uniforms.uLeafShadowBounds={value:l},U.uniforms.uLeafShadowStrength=s,U.vertexShader=`varying vec2 vIndustrialFloor;
+${U.vertexShader}`.replace("#include <worldpos_vertex>",`#include <worldpos_vertex>
+          vIndustrialFloor = (modelMatrix * vec4(transformed, 1.0)).xz;`),U.fragmentShader=`uniform sampler2D uLeafShadow;
+          uniform vec4 uLeafShadowBounds;
+          uniform float uLeafShadowStrength;
+          varying vec2 vIndustrialFloor;
+${U.fragmentShader}`.replace("#include <opaque_fragment>",`if (uLeafShadowStrength > 0.0) {
+            vec2 span = uLeafShadowBounds.zw - uLeafShadowBounds.xy;
+            vec2 shadowUv = (vIndustrialFloor - uLeafShadowBounds.xy) / span;
+            shadowUv.y = 1.0 - shadowUv.y;
+            outgoingLight *= 1.0 - texture2D(uLeafShadow, clamp(shadowUv, 0.0, 1.0)).r * uLeafShadowStrength;
+          }
+          #include <opaque_fragment>`))},z}function m(y,w=""){if(y===c?w="floor":y.name.startsWith("Baked_")&&w!=="floor"&&(w="baked"),y.isMesh){if(p++,y.castShadow=y.receiveShadow=!1,o&&(w==="baked"||w==="floor")&&!y.geometry.hasAttribute("uv1"))throw new Error(`Industrial gallery mesh ${y.name} is missing UV1.`);let M=w&&y.geometry.hasAttribute("uv1");tn(y,z=>M||za(z)?h(z,M?w:""):z),$t(y).forEach(z=>u.add(z))}for(let M of y.children)m(M,w)}if(m(t),o&&!n.size)throw new Error("Industrial gallery has no baked meshes with UV1.");return t.updateWorldMatrix(!0,!0),{baked:n,furniture:u,batches:p,leafShadowStrength:s}}function Fi(e,t){let o=new Set,r=new Map;return t.traverse(a=>{a.isMesh&&tn(a,i=>{if(r.has(i))return r.get(i);let n=i.emissive?i.clone():new e.MeshStandardMaterial({color:3483933,roughness:.48});return r.set(i,n),o.add(n),n})}),o}function ji(e,t,o){for(let r of e)r.emissive.copy(t),r.emissiveIntensity=o}function Qa({THREE:e,renderer:t,projects:o,makeProjectModel:r,labelTexture:a,artworks:i=[],requestRender:n=()=>{},industrialAssets:u}){let{root:s,catalogue:l,metadata:c,lightmap:f,leafShadow:p,finishes:h}=u,m=new e.Scene;m.background=new e.Color(Yt.day.sky),m.fog=new e.Fog(Yt.day.sky,47,110),s.scale.setScalar(xt),s.name="Industrial gallery · Blender",m.add(s);let y=c.doors.map(d=>{let g=Kt(s,d.name);return g.userData.doorSide=d.side,g.userData.slideDistance=d.travelMetres,g}),w=[],M=[],z=new e.MeshBasicMaterial,j=o.map(d=>{let g=d.id,b=c.tables.find(Tr=>Tr.id===g);if(!b||!(b.width>0&&b.depth>0)||Math.abs(b.displayScale-1/Ut)>1e-7)throw new Error("Invalid exhibition placement: "+g);let{x:L,z:W,width:$,depth:ee,dx:se=0,dz:he=0,yaw:De=0,surfaceY:Se=Pi}=b,Pe=new e.Group;Pe.position.set(se,0,he),Pe.rotation.y=De;let ze=new e.Group;ze.position.set(L,0,W),ze.userData.projectId=g,ze.add(Pe),m.add(ze),Ka(e,ze,z,$,Se,ee,Se/2,{projectId:g});let Go=/^https?:\/\/(?:[^/]+\.)?hiarch\.cz(?:\/|$)/i.test(d.source||""),Ye=Kt(l,"Nameplate_"+g);Ye.position.set(0,0,0),Ye.scale.setScalar(xt),Go&&(Ye.userData.linkedStudio="hiarch"),Ye.material.map.anisotropy=Math.min(4,t.capabilities.getMaxAnisotropy()),ze.add(Ye);let ct=r(g,e);en(ct,g,h);let Jr=$a(e,ct,g,Se);return Pe.add(ct),w.push(ze),M.push(Fi(e,Kt(s,b.glow||`Glow_Plinth_${g}`))),{x:L,z:W,centerX:L+se,centerZ:W+he,surfaceY:Se,yaw:De,frame:Pe,group:ze,model:ct,nameplate:Ye,featured:g==="koupelni",hotspots:[],width:$,depth:ee,...Jr}}),P=c.benches.map(d=>{let g=new e.Group;g.position.set(d.x,0,d.z),g.userData.seatId=d.id;let b=d.pickHeight;return Ka(e,g,z,d.halfWidth*2,b,d.halfDepth*2,b/2,g.userData),w.push(g),m.add(g),{...d,object:g}});aa(e,s,c.artworks);let A=Di(e,m,w,Zo(c.artworks),i,"hall");for(let d of na(c.brands)){let g=Li(e,a,[Ai[d.id]],d.width*.9,d.height*.79);g.position.fromArray(d.position),g.rotation.y=d.rotationY,d.id!=="entrance"&&(g.userData.companyId=d.id,w.push(g)),m.add(g)}ma({THREE:e,scene:m,root:s,tables:j,artAnchors:c.artworks,drawingMap:i.find(d=>d.id==="floor-5np")?.texture,craft:u.craft}),ca({THREE:e,scene:m,craft:u.craft,textures:u.equipment}),Kt(s,"Glow_Fixtures").visible=!1;let E=Ci(s);h.projectedProbe=Ba(e,t,m,s,h),h.projectedProbe||zi(e,t,m);let J=Ii(e,s,f,p,c.foliage.domain,h);_a(e,s,u.surfaces),ia(e,y);let U=new e.HemisphereLight(16773334,10123106),Y=new e.DirectionalLight(16769204);Y.position.set(48,36.48,18.24),Y.castShadow=!0;let D=u.finishes.mobile?768:1536;Y.shadow.mapSize.set(D,D),Object.assign(Y.shadow.camera,{left:-34,right:34,top:28,bottom:-28,near:12,far:110}),Y.shadow.camera.updateProjectionMatrix(),Y.shadow.normalBias=.045,Y.shadow.bias=-31e-5,Y.shadow.autoUpdate=!1,Y.shadow.needsUpdate=!0;let k=[];for(let d of["Hall_IronBlack","Hall_SteelEdge","Hall_BrushedNickel"])s.getObjectByName(d)?.traverse(g=>{g.isMesh&&(g.castShadow=d!=="Hall_BrushedNickel",g.castShadow&&k.push(g),g.receiveShadow=!0)});let T;function I(){clearTimeout(T),T=setTimeout(()=>{N.refresh(),Y.shadow.needsUpdate=!0,t.shadowMap.needsUpdate=!0,n()},160)}m.add(U,Y);let N=ka(e,m,t,j,c,u.finishes.mobile),C=ya(e,m,u.joinery,j);wa(e,m),m.userData.fixedExhibitLights=N.positions,m.userData.staticArchitecture={batches:J.batches},m.userData.entranceDesign="workshop-steel-sliding-doors-v32",m.userData.roomFinish=J.baked.size?"blender-uv1-day-lightmap-pbr-v28":"blender-pbr-v28";let ae=j.map(d=>Xa(d.model)),H=Fa({THREE:e,tables:j});j.forEach((d,g)=>Za(d.model,ae[g]));let oe=Na({THREE:e,sun:Y,hemisphere:U,renderer:t,requestRender:n,practicalFill:N.fill,maquettes:u.maquettes,shadeSite:(d,g)=>ga(d,u.joinery,g),projectGlass:h.projectedProbe&&(d=>Eo(e,d,h.projectedProbe))});j.forEach(d=>oe.mount(d.model));let de={},ne=new Map;function Q(d){d().then(n).catch(g=>console.warn("Workshop site textures unavailable:",g))}function S(d){return oe.setFinish(d)&&(B(de),d==="original"&&ne.forEach(Q)),oe.finish}let F=new WeakMap,v="day",x=Yt.day.environment,G={opacity:.34},V=0,_=new e.Color(16769453),X=new e.Color;function le(d){d?.isMeshStandardMaterial&&(F.has(d)||F.set(d,d.envMapIntensity),d.envMapIntensity=F.get(d)*x)}function re(d){d.traverse(g=>{g.isMesh&&$t(g).forEach(le)})}function Z(d){let g=V>0?M.filter(b=>b.size).length:0;m.userData.allExhibitLighting={...d,count:g,total:j.length}}function B({preset:d="day",color:g="#a9dcc6",intensity:b=1}={}){v=Object.hasOwn(Yt,d)?d:"day",de={preset:v,color:g,intensity:b};let L=Yt[v],W=v==="day",$=v==="neon";J.leafShadowStrength.value=W?.18:0,u.joinery&&(u.joinery.daylight.value=W?1:0);let ee=e.MathUtils.clamp(Number(b)||0,0,1.5);m.background.setHex(L.sky),m.fog.color.copy(m.background);for(let{material:se,color:he,emissiveIntensity:De}of E)he&&se.color.copy(he).multiplyScalar(L.park),Number.isFinite(De)&&(se.emissiveIntensity=De*L.park);U.intensity=L.hemisphere,Y.intensity=L.sun,x=L.environment,J.furniture.forEach(le);for(let se of j)re(se.model),se.approach&&re(se.approach);for(let se of J.baked)se.lightMapIntensity=W?c.lightmap.gain??1:0;if(A.forEach(se=>se.material.color.setScalar(L.print)),X.set($?g:_),$){let se=X.getHSL({});X.setHSL(se.h,Math.max(.78,se.s),.49)}V=(W?0:$?1.65:.36)*ee,M.forEach(se=>ji(se,X,V)),Z(H.setLighting({preset:v,color:g,intensity:ee})),G.opacity=W?.25:.16;for(let se of k)se.castShadow=oe.finish==="original";Y.castShadow=W,N.update(v,X,ee,g),oe.light(v,G),C.strength.value=G.opacity,N.refresh(),n()}let ie=new Map;function R(d){if(ie.has(d))return ie.get(d);let g=d==="quay",b=g?"bystrc-quay":"streets",L=g?["bystrc"]:["hustopece","transped"],W=Ya(u.loader,dt,b,e).then(({scene:$,loadSourceMaps:ee})=>{ee&&(ne.set(d,ee),oe.finish==="original"&&Q(ee));let se=L.map(he=>Kt($,"site_"+he));return L.forEach((he,De)=>{let Se=j.find(ze=>ze.group.userData.projectId===he),Pe=new e.Group;Pe.position.y=Se.surfaceY,he==="hustopece"&&Pe.position.set(Se.model.position.x,Se.surfaceY+Ja,Se.model.position.z),Pe.scale.setScalar(Re),Pe.add(se[De]),Pe.visible=!Se.model.userData.loading,Pe.traverse(ze=>{ze.raycast=()=>{},(he==="hustopece"||g)&&ze.isMesh&&(ze.receiveShadow=!0)}),Se.frame.add(Pe),Se.approach=Pe,oe.mount(Pe,!0,he),re(Pe)}),N.refresh(),n(),L}).catch($=>{throw ie.delete(d),$});return ie.set(d,W),W}function fe(d,g){let b=j.find(ee=>ee.group.userData.projectId===d);if(!b||b.featured||b.model.userData.assetTier===g)return!1;let L=r(d,e);if(en(L,d,h),L.userData.loading)return!1;let W=b.model,$=Xa(L);return Object.assign(b,$a(e,L,d,b.surfaceY),{model:L}),b.frame.remove(W),b.frame.add(L),Z(H.replaceTable(b)),Za(L,$),oe.mount(L),re(L),C.update(b),I(),b.approach&&(b.approach.visible=!0,d==="hustopece"&&(b.approach.position.x=L.position.x,b.approach.position.z=L.position.z)),oe.release(W),Bi(W,h.textures),n(),!0}return B(),I(),{scene:m,tables:j,benches:P,pickables:w,doors:y,replaceModel:fe,setLighting:B,setModelFinish:S,focusModelShadows(d){oe.focus(d),N.focus(d)},updateLampShadow:N.viewpoint,setKeyAngle:oe.setKeyAngle,get modelFinish(){return oe.finish},loadSiteWorks:R}}function Ra(e,t){if(e.distance>t)return!1;for(let o=e.object;o;o=o.parent)if(!o.visible)return!1;return!0}function Ha(e,t,o,r,a){let n=Math.sqrt((a?85e4:r?125e4:19e5)/Math.max(1,t*o));return Math.min(e||1,a?1:r?1.75:1.55,n)}function ft(e,t,o=!1){let r=e/Math.max(t,1),a=2*Math.atan(Math.tan(31*Math.PI/180)/r)*180/Math.PI;return e<650?r<.8?o?Math.min(110,a):84:68:o?68:52}function Ea({THREE:e,scene:t,layouts:o={}}){let a=new e.PlaneGeometry(1,1),i=new Float32Array(1100),n=new Float32Array(1100),u=new Map;a.setAttribute("windowSeed",new e.InstancedBufferAttribute(i,1)),a.setAttribute("windowKind",new e.InstancedBufferAttribute(n,1));let s={uNight:{value:1}},l=new e.ShaderMaterial({uniforms:s,transparent:!0,depthWrite:!1,side:e.DoubleSide,polygonOffset:!0,polygonOffsetFactor:-1,polygonOffsetUnits:-1,toneMapped:!0,vertexShader:`attribute float windowSeed;
+ attribute float windowKind;
+ varying vec2 vUv;
+ varying vec3 vEye;
+ varying float vSeed;
+ varying float vKind;
+ void main(){
+  mat4 world=modelMatrix*instanceMatrix;
+  vec3 x=world[0].xyz,y=world[1].xyz,n=world[2].xyz;
+  vec3 eye=cameraPosition-world[3].xyz;
+  float w=max(length(x),.0001),h=max(length(y),.0001);
+  vEye=vec3(dot(eye,x/w)/w,dot(eye,y/h)/h,abs(dot(eye,normalize(n)))/min(w,h));
+  vUv=uv;vSeed=windowSeed;vKind=windowKind;
+  gl_Position=projectionMatrix*viewMatrix*world*vec4(position,1.0);
+ }`,fragmentShader:`uniform float uNight;
+ varying vec2 vUv;
+ varying vec3 vEye;
+ varying float vSeed,vKind;
+ float rnd(float x){return fract(sin(x*123.17+31.13)*43758.5453);}
+ float rect(vec2 p,vec2 c,vec2 halfSize){vec2 d=abs(p-c)-halfSize;return 1.0-smoothstep(-.006,.006,max(d.x,d.y));}
+ void main(){
+  vec2 uv=vUv;float seed=vSeed;
+  // Sheltered street-level entrance glazing only reflects the dim street.
+  if(vKind>2.5&&vKind<3.5){
+   float grazing=1.0-abs(normalize(vEye).z);
+   vec3 glass=mix(vec3(.009,.014,.016),vec3(.050,.069,.072),grazing);
+   glass+=vec3(.012,.016,.017)*smoothstep(.45,.72,uv.y+.15*grazing);
+   gl_FragColor=vec4(glass,mix(.90,.88,uNight));
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+   return;
+  }
+  vec3 origin=vec3(uv-.5,0.0),dir=normalize(origin-vec3(vEye.xy,max(.05,vEye.z)));
+  vec3 t=vec3(abs(dir.x)>.001?(sign(dir.x)*.50-origin.x)/dir.x:100000.0,abs(dir.y)>.001?(sign(dir.y)*.50-origin.y)/dir.y:100000.0,-.74/min(dir.z,-.001));
+  float depth=min(t.x,min(t.y,t.z));vec3 p=origin+dir*depth;
+  float back=step(t.z,min(t.x,t.y)+.0001),floorFace=step(t.y,min(t.x,t.z)+.0001)*step(dir.y,0.0);
+  vec3 plaster=mix(vec3(.37,.34,.27),vec3(.61,.59,.49),rnd(seed+2.0));
+  vec3 interior=plaster*(back>.5?.78:.45);
+  if(floorFace>.5)interior=mix(vec3(.16,.12,.08),vec3(.27,.22,.14),.5+.5*sin(p.x*53.0));
+  if(back>.5){
+   float skirting=1.0-smoothstep(.015,.035,abs(p.y+.43));interior=mix(interior,vec3(.15,.13,.10),skirting*.7);
+   float sofa=rect(p.xy,vec2(rnd(seed+6.0)*.20-.10,-.32),vec2(.27,.105));
+   interior=mix(interior,mix(vec3(.12,.19,.15),vec3(.22,.17,.12),rnd(seed+8.0)),sofa);
+   float art=rect(p.xy,vec2(-.25,.17),vec2(.09,.12));interior=mix(interior,vec3(.22,.27,.23),art*.8);
+  }
+  float roomKind=vKind>3.5?0.0:vKind;
+  float probability=roomKind<.5?.42:roomKind<1.5?.25:.12;
+  float variation=90.0*rnd(seed+3.0)/70.0;
+  float group=floor(variation);
+  float unlit=step(rnd(seed+group*7.0-7.0),probability);
+  float lit=step(rnd(seed+group*7.0),probability);
+  float occupied=mix(unlit,lit,smoothstep(0.0,.07,fract(variation)));
+  float nightLight=uNight*occupied;
+  vec3 warm=mix(vec3(1.0,.65,.32),vec3(.94,.84,.65),rnd(seed+12.0));
+  vec3 color=interior*mix(vec3(.16,.20,.22),warm*2.45,nightLight);
+  vec2 wallUv=back>.5?p.xy:vec2(p.z/.74+.5,p.y);
+  float tvEligible=step(.80,rnd(seed+16.0))*step(roomKind,1.1),tv=rect(wallUv,vec2(.13,.08),vec2(.18,.105));
+  float screen=rect(wallUv,vec2(.13,.08),vec2(.165,.09));
+  color=mix(color,vec3(.008,.012,.014),tv*tvEligible*.9);
+  vec3 screenColor=mix(vec3(.08,.24,.44),vec3(.23,.39,.53),.5+.5*sin(seed*7.0+wallUv.y*13.0));
+  color+=screen*tvEligible*uNight*screenColor*1.40;
+  float inset=sin(seed*5.0)*.009;
+  float spread=.10+rnd(seed+19.0)*.14;
+  float bow=sin(uv.y*3.14159)*.045;
+  float curtain=1.0-smoothstep(spread+bow+inset-.009,spread+bow+inset+.009,uv.x);
+  curtain=max(curtain,smoothstep(1.0-spread-bow+inset-.009,1.0-spread-bow+inset+.009,uv.x));
+  float pleats=.78+.15*cos(uv.x*102.0+inset*30.0);
+  vec3 fabric=mix(vec3(.055,.067,.065),warm*.92,nightLight)*pleats;
+  if(roomKind>1.5)curtain*=.35;
+  color=mix(color,fabric,curtain*.88);
+  float border=1.0-smoothstep(.009,.030,min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y)));
+  color=mix(color,vec3(.012,.017,.018),border*.85);
+  float reflection=pow(max(0.0,1.0-abs(uv.x-.78-uv.y*.20)*8.0),7.0);
+  color+=vec3(.025,.035,.039)*reflection*(1.0-nightLight*.7);
+  float opacity=mix(.36,.89,uNight);
+  if(vKind>3.5){
+   float skyline=smoothstep(.22,.88,uv.y+.10*normalize(vEye).x);
+   vec3 bayReflection=mix(vec3(.035,.077,.078),vec3(.144,.241,.223),skyline);
+   color=mix(bayReflection,color,uNight);
+   opacity=mix(.73,opacity,uNight);
+  }
+  gl_FragColor=vec4(color,opacity);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+ }`}),c=new e.InstancedMesh(a,l,1100);c.count=0,c.name="Static window interiors",c.frustumCulled=!1,c.renderOrder=2,c.castShadow=!1,c.receiveShadow=!1,c.raycast=()=>{},t.add(c);let f=new e.Matrix4,p=new e.Vector3,h=new e.Quaternion,m=new e.Vector3(0,0,1),y=!1;function w(){let P=0;for(let{table:A,windows:E}of u.values()){let J=A.group.userData.projectId,U=["koupelni","wurmova","selska84","ivancice"].includes(J)?0:["transped","nebovidy"].includes(J)?1:2;for(let Y of E){if(P===1100)break;p.fromArray(Y.n).normalize(),h.setFromUnitVectors(m,p),f.compose(new e.Vector3(...Y.c).addScaledVector(p,6e-4),h,new e.Vector3(Y.w,Y.h,1)),c.setMatrixAt(P,f),i[P]=Y.seed,n[P]=Y.kind==="sheltered-entry"?3:Y.kind==="street-bay"?4:U,P++}}c.count=P,c.instanceMatrix.needsUpdate=!0,a.attributes.windowSeed.needsUpdate=!0,a.attributes.windowKind.needsUpdate=!0,c.computeBoundingSphere()}function M(P){let A=P.group.userData.projectId;if(P.model.userData.loading||u.has(A))return!1;P.model.updateWorldMatrix(!0,!0);let E=[];if(A==="koupelni"){let J=P.model.children.find(U=>U.isMesh&&U.material.name==="Recess");if(J){let U=J.geometry.attributes,Y=J.matrixWorld,D=new e.Vector3,k=new e.Vector3,T=new e.Vector3;for(let I=0;I<U.position.count;I+=4){D.fromBufferAttribute(U.position,I).applyMatrix4(Y),k.fromBufferAttribute(U.position,I+1).applyMatrix4(Y),T.fromBufferAttribute(U.position,I+2).applyMatrix4(Y);let N=k.distanceTo(D),C=T.distanceTo(k),ae=new e.Vector3().fromBufferAttribute(U.normal,I).transformDirection(Y);Math.abs(ae.y)>.1||C<.088||N<.025||E.push({c:D.lerp(T,.5).toArray(),n:ae.toArray(),w:N*.975,h:C*.975,seed:E.length*.61803398875+13})}}else P.model.traverse(U=>{if(!(!U.isInstancedMesh||U.name!=="Recessed physical glazing"))for(let Y=0;Y<U.count;Y++){U.getMatrixAt(Y,f);let D=U.matrixWorld.clone().multiply(f),k=new e.Vector3().setFromMatrixScale(D),T=new e.Vector3(0,0,.5).applyMatrix4(D),I=new e.Vector3(0,0,1).transformDirection(D);E.push({c:T.toArray(),n:I.toArray(),w:k.x*.97,h:k.y*.97,seed:E.length*.61803398875+13})}})}else for(let[J,U]of(o[A]||[]).entries()){let Y=new e.Vector3(...U.c).applyMatrix4(P.model.matrixWorld),D=new e.Vector3(...U.n).transformDirection(P.model.matrixWorld),k=new e.Vector3().setFromMatrixScale(P.model.matrixWorld);E.push({c:Y.toArray(),n:D.toArray(),w:U.w*k.x*.97,h:U.h*k.y*.97,seed:U.seed+A.length*19,kind:U.kind})}return u.set(A,{table:P,windows:E}),w(),!0}function z({preset:P="evening"}={}){s.uNight.value=P==="day"?0:1}function j(){return{windows:c.count,projects:Object.fromEntries([...u].map(([P,A])=>[P,A.windows.length])),drawCalls:1,triangles:c.count*2,night:s.uNight.value}}return{addTable:M,setLighting:z,stats:j,mesh:c,dispose(){y||(y=!0,t.remove(c),c.dispose(),a.dispose(),l.dispose(),u.clear())}}}import*as te from"./assets/vendor/three.module.min.js";var Wi={hustopece:{Material_0013:[38e-5,.87],Material_0017:[55e-5,.74],Material_0022:[48e-5,.88],Material_0023:[62e-5,.73],Material_0216:[58e-5,.74]},bystrc:{Material_0006:[35e-5,.86],Material_0021:[45e-5,.86],Material_0025:[8e-4,.46],Material_0031:[55e-5,.78]},wurmova:{"Wurmova original photo roof tiles":[88e-5,.77]}},_i={wurmova:{Material_0002:[.45,.16]},nebovidy:{Material_0004:[.46,.11,.24]},selska84:{Material_0012:[.49,.11]},ivancice:{Material_0006:[.48,.13]}},Ui={nebovidy:{Material_0009:.22,Material_0010:.18,Material_0012:.22},bystrc:{Material_0021:.35,Material_0024:.2,Material_0028:.3,Material_0029:.26,"LOD opaque 06":.3}};function Vi(e){e.color.multiplyScalar(1.19),e.roughness=.57,e.metalness=.1;let t=e.onBeforeCompile;e.onBeforeCompile=(o,r)=>{t.call(e,o,r),o.vertexShader=`varying vec3 vPanelPosition;
+varying vec3 vPanelNormal;
+`+o.vertexShader.replace("#include <begin_vertex>",`#include <begin_vertex>
+        vPanelPosition = position;
+        vPanelNormal = normal;`),o.fragmentShader=`varying vec3 vPanelPosition;
+varying vec3 vPanelNormal;
+`+o.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
+        float panelY = (vPanelPosition.y - 5.62) / 0.94;
+        float panelCoverage = max(fwidth(panelY), .003);
+        float jointDistance = abs(fract(panelY + .5) - .5);
+        float jointTone = (1.0 - smoothstep(.008, .017 + panelCoverage, jointDistance))
+          * (1.0 - smoothstep(.05, .24, panelCoverage));
+        float wall = (1.0 - smoothstep(.04, .33, abs(normalize(vPanelNormal).y)))
+          * smoothstep(5.75, 5.96, vPanelPosition.y);
+        diffuseColor.rgb *= 1.0 - .29 * jointTone * wall;`)},e.customProgramCacheKey=()=>"hiarch-v30-transped-upper-cladding"}function er(e,t,{anisotropy:o=4}={}){let r=new Set,a=Wi[t]||{},i=_i[t]||{},n=Ui[t]||{};return e.traverse(u=>{if(!u.isMesh)return;let s=Array.isArray(u.material)?u.material:[u.material];s.every(l=>l?.transparent&&!l.alphaTest)&&(u.castShadow=!1);for(let l of s){if(!l?.isMeshStandardMaterial||r.has(l))continue;r.add(l);let c=l.name.replace(/\.\d{3}$/,"");if(l.map&&l.map.anisotropy<o&&(l.map.anisotropy=o,l.map.needsUpdate=!0),l.transparent)continue;let f=n[c];f!==void 0&&(l.flatShading=!0),l.aoMap&&f!==void 0&&(l.aoMapIntensity=Math.min(l.aoMapIntensity,f));let p=a[c];p&&l.map&&!l.normalMap&&!l.bumpMap&&u.geometry.hasAttribute("uv")&&(l.bumpMap=l.map,l.bumpScale=p[0],l.roughness=p[1]);let h=i[c];h&&(l.roughness=h[0],l.metalness=h[1],l.aoMap&&h[2]!==void 0&&(l.aoMapIntensity=Math.min(l.aoMapIntensity,h[2]))),t==="transped"&&c==="Material_0007"&&Vi(l),t==="transped"&&c==="Material_0043"&&(l.roughness=.48,l.metalness=.2,l.envMapIntensity=.68)}}),e}var Xt,or,nr,pt=["hustopece","transped","wurmova","bystrc","selska84","ivancice","nebovidy"],He=new Map,Zt=new Set,tt=new Map,mt=new Map,Mt=null,ar=null,rr=0,St,xo,nn,bt,on=!1,Jt=!1,an=!1;function bo(e,t){return!tt.has(e)&&(!t?.visible||an&&!t.full&&!t.preview&&!mt.has(e))}function Mo(){let e=t=>pt.filter(o=>He.get(o)?.visible===t);return{manifestRevision:ar,loadedIds:pt.filter(t=>He.get(t)?.visible),fullIds:e("full"),previewIds:e("preview"),whiteIds:e("white"),pendingIds:pt.filter(t=>bo(t,He.get(t))),errors:Object.fromEntries(tt),detailErrors:Object.fromEntries(mt),payloadBytes:rr}}function rn(e){let t=He.get(e);if(!t||t.visible==="white"&&!Jt)return;let o=t.full?"full":t.preview?"preview":t.white?"white":null;o&&o!==t.visible&&(t.visible=o,bt(e))}function Gi(){let e=[];for(let[t,o]of He){if(Zt.has(t)||tt.has(t)||mt.has(t)||o.full||!bo(t,o)&&(!Jt||Mt!==t&&Zt.size))continue;let a=o.entry.preview&&!o.previewFailed&&!o.preview?"preview":"full",i=a==="full"?o.entry:o.entry.preview;e.push({id:t,slot:o,tier:a,asset:i})}return e.sort((t,o)=>Number(bo(o.id,o.slot))-Number(bo(t.id,t.slot))||+(o.id===Mt)-+(t.id===Mt)||t.asset.bytes-o.asset.bytes),e[0]}async function Oi(e){let{id:t,slot:o,tier:r,asset:a}=e,i=!1;try{o[r]=await nn(t,a),rr+=a.bytes,tt.delete(t),mt.delete(t),rn(t)}catch(n){i=!0;let u=n?.message||"model unavailable";r==="preview"?o.previewFailed=!0:o.visible?mt.set(t,u):tt.set(t,u)}finally{Zt.delete(t),bt(i?t:null),setTimeout(Tt,0)}}function Tt(){if(nn){for(;!on&&Zt.size<2;){let e=Gi();if(!e)break;Zt.add(e.id),Oi(e)}if(St&&!Mo().pendingIds.length){let e=St;St=null,e(Mo())}}}function ir(e){if(Jt!==e){if(Jt=e,e){mt.clear();for(let t of pt)rn(t)}else an=!1;Tt()}}function sr(e){on=!!e,on||Tt()}function So(e,{retry:t=!1}={}){let o=pt.includes(e)?e:null;if(o===Mt&&!t)return;let r=Mt;Mt=o,(t||r!==o)&&(mt.delete(o),He.has(o)&&tt.delete(o)),rn(o),Tt()}function Ni(e,t,o){let r=new Map,a=0;function i(n){return n?.isMeshBasicMaterial?(r.has(n)||r.set(n,new t.MeshStandardMaterial({name:n.name,color:n.color,map:n.map,transparent:n.transparent,opacity:n.opacity,alphaTest:n.alphaTest,side:n.side,depthWrite:n.depthWrite,roughness:.82,metalness:.02})),r.get(n)):n}if(e.traverse(n=>{n.isMesh&&(a++,n.material=Array.isArray(n.material)?n.material.map(i):i(n.material))}),!a)throw new Error("empty model "+o);return e}function lr(e,t,o=4){if(e==="koupelni"&&Xt){let s=Xt.clone(!0);return s.userData={...Xt.userData,modelId:e,loading:!1,assetTier:"study",detailLevel:"photographic-study",geometrySource:"HiARCH photographs and floor plans, dimensions estimated"},s.traverse(l=>{l.isMesh&&(l.material=l.material.clone(),l.castShadow=l.receiveShadow=!0,l.userData.projectId=e)}),s}if(e==="koupelni")return nr(or(e,t),t);let r=He.get(e);if(!r?.visible){let s=new t.Group;return s.userData={modelId:e,loading:!0,detailLevel:"pending"},s}let a=r.visible;if(a==="white"){let s=new t.Group,[l,c]=r.entry.bounds;return s.geometry=new t.BufferGeometry,s.geometry.boundingBox=new t.Box3(new t.Vector3(...l),new t.Vector3(...c)),s.userData={modelId:e,loading:!1,assetTier:a,detailLevel:"workshop-maquette",geometrySource:"SketchUp model supplied by HiARCH"},s}let i=r[a].clone(!0),n=new Map;function u(s){if(!s?.isMeshStandardMaterial)return s;if(n.has(s))return n.get(s);let l=s.clone();return l.userData.galleryModelMaterial=!0,l.envMapIntensity=l.transparent?.68:.48,l.transparent&&(l.depthWrite=!1),n.set(s,l),l}return i.userData={...i.userData,modelId:e,loading:!1,assetTier:a,detailLevel:a==="full"?"client-model":"gallery-preview",geometrySource:"SketchUp model supplied by HiARCH"},i.traverse(s=>{s.isMesh&&(s.castShadow=s.receiveShadow=!0,s.userData.projectId=e,s.material=Array.isArray(s.material)?s.material.map(u):u(s.material))}),er(i,e,{anisotropy:o})}function tr(e,t,o){let r=o==="preview"&&(t==="bystrc"||t==="hustopece")?"v31":"v30";return e?.url===`assets/${r}/${o}/${t}.glb`&&Number.isSafeInteger(e.bytes)&&e.bytes>0}function qi(e){return Array.isArray(e)&&e.length===2&&e.every(t=>Array.isArray(t)&&t.length===3&&t.every(Number.isFinite))&&e[0].every((t,o)=>t<e[1][o])}function cr(e,{onUpdate:t=()=>{},original:o=!1}={}){if(xo)return xo;an=Jt=o,xo=new Promise(a=>{St=a}),bt=a=>t({...Mo(),id:a});async function r(){try{let[a,i]=await Promise.all([fetch(new URL("assets/v39/models.json",document.baseURI)),wo()]);if(Xt=i.get("koupelni"),!Xt){let[s,l]=await Promise.all([import("./museum-koupelni-v18.js"),import("./museum-koupelni-shades-v30.js")]);or=s.makeProjectModel,nr=l.addKoupelniShades}if(!a.ok)throw new Error("manifest unavailable");let n=await a.json();if(n.revision!==39||!Array.isArray(n.models))throw new Error("invalid model manifest");ar=n.revision;let u;nn=async(s,l)=>{u??=Promise.all([import("./assets/vendor/GLTFLoader.js"),import("./assets/vendor/meshopt_decoder.module.js")]).then(([{GLTFLoader:f},{MeshoptDecoder:p}])=>new f().setMeshoptDecoder(p));let c=new URL(l.url,document.baseURI);return Ni((await(await u).loadAsync(c.href)).scene,e,s)};for(let s of pt){let l=n.models.find(f=>f.id===s);if(!tr(l,s,"models")){tt.set(s,"missing or invalid model entry"),bt(s);continue}let c=i.has(s)&&qi(l.bounds);He.set(s,{entry:l,previewFailed:!tr(l.preview,s,"preview"),white:c,visible:c?"white":null,full:null,preview:null})}bt(null),Tt()}catch(a){let i=pt.filter(n=>!He.get(n)?.visible);for(let n of i)tt.set(n,a.message);for(let n of i)bt(n);St?.(Mo()),St=null}}return r(),xo}import{mergeGeometries as Yi}from"./assets/vendor/BufferGeometryUtils.js";var dr=["wurmova","selska84","transped","bystrc","nebovidy","ivancice","hustopece","koupelni"],sn=7.32,ln=4.42,ur=.103,kt=300;function fr(e){return[876+e%2*641,353+Math.floor(e/2)*228,610,196]}function Ki(e){let t=[{size:[7.5,4.6,.12],z:0,color:3423539},{size:[7.43,4.53,.028],z:.068,color:10189637},{size:[7.35,4.45,.02],z:.089,color:14271128}].map(({size:r,z:a,color:i})=>{let n=new e.BoxGeometry(...r).translate(0,0,a),u=new e.Color(i),s=new Float32Array(n.attributes.position.count*3);for(let l=0;l<s.length;l+=3)u.toArray(s,l);return n.setAttribute("color",new e.BufferAttribute(s,3)),n}),o=new e.Mesh(Yi(t),new e.MeshStandardMaterial({vertexColors:!0,roughness:.74,metalness:.17}));return t.forEach(r=>r.dispose()),o.name="Atlas backing and brass edge",o.castShadow=o.receiveShadow=!0,o}function $i(e,t){let o=document.createElement("canvas");o.width=sn*kt,o.height=ln*kt;let r=o.getContext("2d");r.fillStyle="#f1eadb",r.fillRect(0,0,o.width,o.height),r.fillStyle="#344235",r.fillRect(53,53,o.width-106,197),r.fillStyle="#f9f4e8",r.font="bold 113px sans-serif",r.fillText("ATLAS MÍST",95,188);for(let i of t){let n=dr.indexOf(i.id);if(n<0)continue;let[u,s,l,c]=fr(n);r.fillStyle="#fffaf0",r.fillRect(u,s,l,c),r.fillStyle="#232e26",r.font="bold 40px sans-serif",r.fillText(i.name||i.id,u+24,s+75,l-48),r.font="27px sans-serif",r.fillText(i.city||"",u+24,s+153)}let a=new e.CanvasTexture(o);return a.colorSpace=e.SRGBColorSpace,a}function pr({THREE:e,scene:t,projects:o,pickables:r,compact:a=!1,requestRender:i=()=>{}}){let n=new URL(a?"./assets/v44/print-mobile.webp":"./assets/v44/print.webp",import.meta.url);if(!e||!t||!Array.isArray(o))throw new TypeError("addWallMap requires THREE, scene and projects");let u=new e.Group;u.name="HiARCH wall atlas",u.position.set(9.25,3.3,12),u.rotation.y=-Math.PI/2,u.userData.wallMap=!0,t.add(u);let s=new e.Mesh(new e.PlaneGeometry(sn,ln),new e.MeshBasicMaterial({color:15854299,toneMapped:!1}));s.name="Atlas míst · photographic print",s.position.z=ur,u.add(Ki(e),s);function l(p){s.material.map=p,s.material.needsUpdate=!0,i()}s.material.color.setHex(16777215),new e.TextureLoader().load(n.href,p=>{p.colorSpace=e.SRGBColorSpace,p.anisotropy=4,l(p)},void 0,()=>l($i(e,o)));let c=[],f=new e.MeshBasicMaterial;for(let p of o){let h=dr.indexOf(p.id);if(h<0)continue;let[m,y,w,M]=fr(h),z=new e.Mesh(new e.BoxGeometry(w/kt,M/kt,.012),f);z.name="Wall map project: "+(p.name||p.id),z.position.set((m+w/2)/kt-sn/2,ln/2-(y+M/2)/kt,ur+.014),z.userData.projectId=p.id,z.layers.set(1),u.add(z),c.push({id:p.id,object:z}),Array.isArray(r)&&r.push(z)}return u.updateMatrixWorld(!0),{group:u,pins:c,lookFrom:[1.2,3.6,11],lookAt:[9.25,3.3,12]}}import{OrbitControls as Ti}from"./assets/vendor/OrbitControls.js";function mr(e,{onContact:t,onTurn:o,onPinchStart:r,onPinch:a,onTap:i}){let n=new Map,u=8,s="idle",l=0,c=0,f=!1;function p(){let[P,A]=n.values();return Math.hypot(P.x-A.x,P.y-A.y)}function h(){cancelAnimationFrame(c),c=0,f=!1}function m(){h(),n.clear(),s="idle"}function y(){if(c=0,s!=="pinch"||n.size!==2)return;let P=p();l<1||P<1||!f&&Math.abs(P-l)<4||(f=!0,a(l/P))}function w(P){if(n.has(P.pointerId))return;let A=P.clientX,E=P.clientY;n.set(P.pointerId,{x:A,y:E,startX:A,startY:E}),n.size===1?(s="pending",t()):n.size===2&&(s==="pending"||s==="turn")?(s="pinch",l=p(),r()):(s="ignore",h())}function M(P){let A=n.get(P.pointerId);if(!A)return;let E=A.x;if(A.x=P.clientX,A.y=P.clientY,s==="pending"){let J=Math.abs(A.x-A.startX),U=Math.abs(A.y-A.startY);if(Math.max(J,U)<u)return;s=J>1.25*U?"turn":"page",s==="turn"&&o(A.x-A.startX)}else s==="turn"?o(A.x-E):s==="pinch"&&!c&&(c=requestAnimationFrame(y))}function z(P){let A=n.get(P.pointerId);if(!A)return;let E=P.type==="pointerup",J=E&&s==="pending"&&Math.hypot(P.clientX-A.startX,P.clientY-A.startY)<u;E&&s==="pinch"&&c&&(cancelAnimationFrame(c),y()),h(),n.delete(P.pointerId),s=n.size?"ignore":"idle",J&&i(P)}let j={pointerdown:w,pointermove:M,pointerup:z,pointercancel:z,lostpointercapture:z};for(let[P,A]of Object.entries(j))e.addEventListener(P,E=>{E.pointerType==="touch"&&(E.stopPropagation(),A(E))},{capture:!0,passive:!0});return{reset:m}}function Xi(e){let t=0;for(let o=1;o<e.length;o++)t+=Math.hypot(e[o][0]-e[o-1][0],e[o][1]-e[o-1][1]);return t}var cn=class{constructor(){this.f=[],this.v=[]}get size(){return this.f.length}push(t,o){let r=this.f.length;for(this.f.push(t),this.v.push(o);r>0;){let a=r-1>>1;if(this.f[a]<=t)break;this.f[r]=this.f[a],this.v[r]=this.v[a],r=a}this.f[r]=t,this.v[r]=o}pop(){let t=this.v[0],o=this.f.pop(),r=this.v.pop(),a=this.f.length;if(a>0){let i=0;for(;;){let n=i*2+1;if(n>=a||(n+1<a&&this.f[n+1]<this.f[n]&&n++,this.f[n]>=o))break;this.f[i]=this.f[n],this.v[i]=this.v[n],i=n}this.f[i]=o,this.v[i]=r}return t}},Zi=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];function gr(e,t,o,r={}){let a=hr(e,t,o,r);if(a.complete||r.margin!==void 0)return a;let i=r.maxChecks??4e4,n=a.checks??0;if(n>=i)return a;let u=Math.hypot(o[0]-t[0],o[1]-t[1]),s=r.bounds?1/0:Math.max(30,u*3),l=hr(e,t,o,{...r,margin:s,maxChecks:i-n,maxCells:Math.max(r.maxCells??9e3,15e4)}),c=n+(l.checks??0),f=h=>{let m=h.points[h.points.length-1];return Math.hypot(o[0]-m[0],o[1]-m[1])};return{...l.complete||f(l)<f(a)-1e-6?l:a,checks:c}}function hr(e,t,o,r){let[a,i]=t,[n,u]=o,s=Math.hypot(n-a,u-i);if(s<1e-6||e.reach(a,i,n,u))return{points:[[a,i],[n,u]],complete:!0,length:s,expanded:0,checks:0};let l=0,c=r.maxChecks??4e4,f=(B,ie,R,fe)=>(l++,e.reach(B,ie,R,fe)),p=r.margin??Math.max(3,s*.6),h=Math.min(a,n)-p,m=Math.min(i,u)-p,y=Math.max(a,n)+p,w=Math.max(i,u)+p,M=r.bounds;M&&(h=Math.max(h,Math.min(M[0]-.3,a,n)),m=Math.max(m,Math.min(M[1]-.3,i,u)),y=Math.min(y,Math.max(M[2]+.3,a,n)),w=Math.min(w,Math.max(M[3]+.3,i,u)));let z=r.cell??.2,j=r.maxCells??9e3,P=B=>(Math.floor((y-h)/B)+1)*(Math.floor((w-m)/B)+1);P(z)>j&&(z*=Math.sqrt(P(z)/j));let A=Math.floor((y-h)/z)+1,E=Math.floor((w-m)/z)+1,J=A*E,U=new Uint8Array(J),Y=new Float32Array(J).fill(1/0),D=new Int32Array(J).fill(-1),k=new Uint8Array(J),T=B=>h+B%A*z,I=B=>m+Math.floor(B/A)*z,N=B=>{let ie=U[B];return ie===0&&(ie=l<c&&f(T(B),I(B),T(B),I(B))?1:2,U[B]=ie),ie===1},C=new cn,ae=Math.max(z*2.2,.45),H=Math.round((a-h)/z),oe=Math.round((i-m)/z),de=Math.ceil(ae/z);for(let B=-de;B<=de;B++)for(let ie=-de;ie<=de;ie++){let R=H+ie,fe=oe+B;if(R<0||fe<0||R>=A||fe>=E)continue;let d=fe*A+R,g=Math.hypot(T(d)-a,I(d)-i);g>ae||!N(d)||!f(a,i,T(d),I(d))||g<Y[d]&&(Y[d]=g,D[d]=-2,C.push(g+Math.hypot(n-T(d),u-I(d)),d))}let ne=3,Q=-1,S=-1,F=1/0,v=0;for(;C.size>0;){let B=C.pop();if(k[B])continue;k[B]=1,v++;let ie=T(B),R=I(B),fe=Math.hypot(n-ie,u-R);if(fe<F-1e-6&&(F=fe,S=B),fe<=ne&&l<c&&f(ie,R,n,u)){Q=B;break}let d=B%A,g=(B-d)/A;for(let[b,L]of Zi){let W=d+b,$=g+L;if(W<0||$<0||W>=A||$>=E)continue;let ee=$*A+W;if(k[ee]||b!==0&&L!==0&&(!N(g*A+W)||!N($*A+d))||!N(ee))continue;let se=b!==0&&L!==0?z*Math.SQRT2:z,he=Y[B]+se;he<Y[ee]&&l<c&&f(ie,R,T(ee),I(ee))&&(Y[ee]=he,D[ee]=B,C.push(he+Math.hypot(n-T(ee),u-I(ee)),ee))}}let x=Q,G=Q>=0,V=G;if(x<0){if(x=S,S<0)return{points:[[a,i]],complete:!1,length:0,expanded:v,checks:l};G=F<=(r.snap??.6),V=!1}let _=[];for(let B=x;B>=0;B=D[B])_.push([T(B),I(B)]);_.reverse();let X=[[a,i],..._];V&&X.push([n,u]);let le=[X[0]],re=0,Z=X.length-1;for(;re<Z;){let B=Z;for(;B>re+1&&(l>=c||!f(X[re][0],X[re][1],X[B][0],X[B][1]));)B--;le.push(X[B]),re=B}return{points:le,complete:G,length:Xi(le),expanded:v,checks:l}}function Ji(e,t,o=46){let r=Math.hypot(e,t),a=Math.min(1,r/o),i=Math.max(0,(a-.1)/.9),n=i**1.5;return r?{side:e/r*n,forward:-t/r*n,x:e/r*a*o,y:t/r*a*o}:{side:0,forward:0,x:0,y:0}}function yr({pad:e,onStart:t,onChange:o,onNudge:r}){let a=e.querySelector(".move-knob"),i=new Map,n=null,u=()=>{let f=n?.side||0,p=n?.forward||0;for(let m of i.values())m.moving&&(f+=m.axes[0],p+=m.axes[1]);let h=Math.max(1,Math.hypot(f,p));o(f/h,p/h)},s=()=>{for(let f of i.values())clearTimeout(f.timer);i.clear(),n=null,a.style.transform="",e.removeAttribute("data-press"),e.querySelectorAll("button").forEach(f=>f.removeAttribute("data-held")),o(0,0)},l={forward:[0,1],back:[0,-1],left:[-1,0],right:[1,0]};for(let f of e.querySelectorAll("[data-step]")){f.addEventListener("pointerdown",h=>{if(h.button>0||i.has(h.pointerId))return;h.preventDefault(),t(),f.setPointerCapture(h.pointerId);let m={axes:l[f.dataset.step],moving:!1,timer:0};i.set(h.pointerId,m),f.dataset.held="true",m.timer=setTimeout(()=>{m.moving=!0,u()},150)});let p=h=>{let m=i.get(h.pointerId);m&&(clearTimeout(m.timer),i.delete(h.pointerId),f.removeAttribute("data-held"),u(),!m.moving&&!i.size&&!n&&h.type==="pointerup"&&r(...m.axes))};f.addEventListener("pointerup",p),f.addEventListener("pointercancel",p),f.addEventListener("lostpointercapture",p),f.addEventListener("click",h=>{h.detail===0&&(t(),r(...l[f.dataset.step]))})}a.addEventListener("pointerdown",f=>{f.button>0||n||(f.preventDefault(),t(),n={id:f.pointerId,cx:f.clientX,cy:f.clientY,side:0,forward:0},a.setPointerCapture(f.pointerId),e.dataset.press="true")}),a.addEventListener("pointermove",f=>{if(n?.id!==f.pointerId)return;let p=Ji(f.clientX-n.cx,f.clientY-n.cy);Object.assign(n,p),a.style.transform=`translate(${p.x}px,${p.y}px)`,u()});let c=f=>{n?.id===f.pointerId&&(n=null,a.style.transform="",e.removeAttribute("data-press"),u())};return a.addEventListener("pointerup",c),a.addEventListener("pointercancel",c),a.addEventListener("lostpointercapture",c),{reset:s}}var K=e=>document.getElementById(e),O=K("museum"),ue=K("museumCanvas"),hn=K("museumStatus"),wt=matchMedia("(prefers-reduced-motion:reduce)"),Ce=matchMedia("(max-width:650px), (pointer:coarse) and (max-height:520px)"),$e=e=>String(e??"").replace(/[&<>"']/g,t=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[t]),At=null,it=null,Ge=null,Je=null,me=[],ve=null,Fe=null,q=null,ce=-1,_e=!1,ye=!1,Ct=!0,pe=new te.Vector3,Le=0,yt=0,at=0,gn=0,ke=0,We=-.05,Ae=null,ht=0,ge=null,yn=[],zt=0,Oe=null,Ne=null,Me=!1,Be=null,vn=null,In=null,eo=[],Fn=[],we=null,wn=null,Ar=null,un=new Map,dn=[],jn=null,to=null,Cr={},st=!1,Ke={hall:0,models:0,sources:0,interior:0,surroundings:0,frame:0};function nt(e,t){if(O.dataset.renderer==="html")return;Ke[e]=Math.max(Ke[e],Math.min(1,t));let o=Math.floor(42*Ke.hall+32*Ke.models+7*Ke.sources+9*Ke.interior+6*Ke.surroundings+4*Ke.frame);if(K("galleryProgress").hasAttribute("value")&&K("galleryProgress").value===o)return;K("galleryProgress").value=o,K("galleryLoadingValue").textContent=o+" %";let r=Ke.interior?"Připravuji první pohled":Ke.hall===1&&Ke.models<1?"Načítám modely staveb":"Připravuji dílnu";K("galleryLoadingStep").textContent!==r&&(K("galleryLoadingStep").textContent=r)}var xn=!1,Ee=!1,Lo=navigator.deviceMemory>0&&navigator.deviceMemory<=4||navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4||!!navigator.connection?.saveData,so=!1,It=new URLSearchParams(location.search).get("material")==="puvodni"?"original":"plastic",xe={preset:"day",color:"#a9dcc6",intensity:1},Qi={facade:{title:"Průčelí a členění",copy:"Světlou hlavní hmotu člení tmavé svislé pásy a pravidelný rytmus oken. Podobu modelu porovnáte se skutečnými fotografiemi v detailu."},conversion:{title:"Nové využití objektu",copy:"Rekonstrukce bývalé administrativní budovy na polyfunkční dům. Projekt propojuje bydlení s kancelářskými prostory a službami v přízemí."},hiarch:{title:"HiARCH",copy:"Projekt je součástí portfolia ateliéru HiARCH."}},Te=new Set,be=[],Ht=[],Ri=2.7,Hi=2,Fo=!1;function Wn(){Te.clear(),Fo=!1}var _n=null,ot="select",gt=0,vr=0,Qt=new te.Vector3,Po=new te.Vector3,Ei=new te.Vector3(0,1,0),Lt=null,Dt=null,Xe=null,wr=Number(new URLSearchParams(location.search).get("uhel")),Pt=Number.isFinite(wr)?Math.max(-75,Math.min(75,Math.round(wr/5)*5)):0;function Un(){let e=It==="plastic"&&xe.preset==="day";K("keyAngleControl").hidden=!e,K("keyAngle").value=String(Pt),K("keyAngleValue").value=Pt+"°",it?.setKeyAngle(Pt)}var zr=null,bn=0,Mn=0,Ie=null,Do=null,Sn=[],Lr=[],kn=new WeakMap,Co="",Pn="",xr=null;function es(){if(!_e)return;let e=null;if(!Me&&!we){if(!ye)e=me[ce]?.id||null;else if(!navigator.connection?.saveData){let t=1/0;for(let o of be){let r=o.group.userData.projectId;if(r!=="hustopece"&&r!=="bystrc")continue;let a=Math.max(0,Math.abs(q.position.x-o.x)-o.width/2),i=Math.max(0,Math.abs(q.position.z-o.z)-o.depth/2),n=a*a+i*i,u=r===xr?4.25:3.15;n<u*u&&n<t&&(t=n,e=r)}}}xr=e,So(e)}var Ue=e=>{Pn=e,hn.textContent=e+Co},ts=e=>e<.5?4*e*e*e:1-Math.pow(-2*e+2,3)/2,os=e=>e.thumbnail||`assets/v4/thumbs/${e.id}.webp`;function rt(e=!1){at&&(cancelAnimationFrame(at),at=0),!(!ve||!q||Ee||!e&&(!Ct||document.hidden||document.querySelector("dialog[open]")))&&(vs(),xn&&rs(),es(),it?.updateLampShadow(q),ve.render(Fe,q),gn||(O.dataset.firstFrameMs=performance.now().toFixed(1)),O.dataset.frames=String(++gn),O.dataset.drawCalls=String(ve.info.render.calls),O.dataset.triangles=String(ve.info.render.triangles),O.dataset.pixelRatio=ve.getPixelRatio().toFixed(2),O.dataset.routeActive=String(!!Ie),O.dataset.seated=we||"",O.dataset.cameraY=q.position.y.toFixed(3),O.dataset.lookYaw=ke.toFixed(4),O.dataset.lookPitch=We.toFixed(4),O.dataset.cameraZ=q.position.z.toFixed(2),O.dataset.cameraX=q.position.x.toFixed(2),O.dataset.cameraAngle=Math.atan2(q.position.x-pe.x,q.position.z-pe.z).toFixed(3))}function je(){!ve||at||(at=requestAnimationFrame(()=>{at=0,rt()}))}function Ft(){if(cancelAnimationFrame(Le),cancelAnimationFrame(yt),Le=0,yt=0,Wn(),Ie=null,Do=null,Lt=null,_n?.reset(),zr?.reset(),ht=0,Ne){let e=Ne;Ne=null,e()}}function Bo(){O.dataset.doorProgress=zt.toFixed(3),yn.forEach(e=>{let t=e.userData.doorSide===-1||e.userData.doorSide==="left"?-1:1;e.rotation.y=0,e.position.x=(e.userData.closedX??t*3.75)+t*zt*(e.userData.slideDistance??3.6)})}function Vn(){if(!ge)return;ge.target.copy(pe);let e=ce>=0&&!ye&&!Me&&!we;ge.enabled=e,ge.minPolarAngle=e?.22:0,ge.maxPolarAngle=e?Math.PI/2-(be[ce].group.userData.projectId==="hustopece"?.115:.008):Math.PI;let t=Me||ye||we;ge.minDistance=t?.5:.22,ge.maxDistance=t?40:Math.max(3,(be[ce]?.focusRadius||.5)*7),ge.update()}function Ze(e,t,o=850,r=null,a=null){if(!q)return;Ft(),gt=0,ge&&(ge.enabled=!1);let i=q.position.clone(),n=pe.clone(),u=new te.Vector3(...e),s=new te.Vector3(...t),l=zt,c=null,f=!1,p=m=>{let y=m===1?a?.():null;if(y&&(u.copy(y.position),s.copy(y.target)),q.position.lerpVectors(i,u,m),pe.lerpVectors(n,s,m),q.lookAt(pe),_e&&(zt=l+(1-l)*m,Bo()),rt(),m===1){if(ye||we){let w=pe.clone().sub(q.position).normalize();ke=Math.atan2(-w.x,-w.z),We=Math.asin(te.MathUtils.clamp(w.y,-1,1))}Vn(),f||(f=!0,r?.())}};if(wt.matches||o===0){p(1);return}Lt=()=>p(1);let h=m=>{c===null&&(c=m);let y=Math.min(1,(m-c)/o);y<1?(p(ts(y)),Le=requestAnimationFrame(h)):(Le=0,Lt=null,p(1))};Le=requestAnimationFrame(h)}function oo(e,t=!1){if(It==="plastic"&&(e==="quay"?["bystrc"]:["hustopece","transped"]).every(a=>At?.maquettes?.has(a)))return;let r=e==="quay"?"quayStatus":"streetStatus";if(!(!it||["loading","ready"].includes(O.dataset[r])))return O.dataset[r]="loading",it.loadSiteWorks(e).then(()=>{O.dataset[r]="ready"}).catch(a=>{if(O.dataset[r]="unavailable",t)throw a})}function ns(){xn||!q||Ee||(xn=!0)}var as=new te.ImageLoader;function rs(){for(let e of eo)e.requested||e.id!=="floor-5np"&&(!e.mount||q.position.distanceToSquared(e.mount)>196)||(e.requested=!0,as.load(e.preview||e.image,t=>{e.previewReady=!0,e.texture.dispose(),e.texture.image=t,e.texture.needsUpdate=!0,je()},void 0,()=>{e.previewFailed=!0}))}function jt(){ns(),_e=!0,O.classList.add("entered"),ue.setAttribute("role","group"),ue.setAttribute("aria-label","Modelářská dílna. Vyberte stůl kliknutím nebo použijte nástěnnou mapu."),ue.removeAttribute("aria-disabled"),O.dataset.entryComplete!=="false"&&document.body.classList.remove("gallery-at-entry")}function is(){Qe(!1),ce=-1,Oe=null,K("selectedExhibit").hidden=!0,Ve(),jt(),Ze([0,4.3,Ge.depth-1.2],Je.entryLookAt),Ue("Pohled do dílny. Klikněte na model, nebo na volnou podlahu pro přechod.")}var Gn=new URLSearchParams(location.search).get("misto"),no=Gn==="ponk",ao=Gn==="svitidla",An=Gn==="atlas";function On(){return Ce.matches?{eye:[-4.95,3.2,27.6],at:[-2.95,4.06,22.55]}:{eye:[-4.8,3.2,27.3],at:[-2,4.35,21.65]}}function ss(){if(!st||!q)return;let e=On(),t=document.querySelector(".lighting-control");t.open=!1,ce=-1,Xe=null,Qe(!0,!0),Ze(e.eye,e.at,wt.matches?0:650)}function Cn(){return ao?On().eye:no?[-8.15,3.2,14.85]:[0,3.2,Je.entrance.doorPlaneZ-1.5]}function ls(){return ao?On().at:no?[-14.48,3.02,11.25]:[0,3,Je.entrance.doorPlaneZ-9.5]}var zo=null,zn=null;function br(){if(!st||_e||!q||!be.length)return;Ft(),O.dataset.entryComplete="false",ce=-1,Oe=null,Me=!1,we=null,jt(),ge.enabled=!1,!so&&xe.preset!=="day"&&(xe.preset="day",vt()),Ve(),K("selectedExhibit").hidden=!0,K("navigationMode").textContent="Vstup do dílny",Ue("Dveře se otevírají. Vstupujete do dílny.");let e=q.position.clone(),t=new te.Vector3(...Cn()),o=new te.Vector3(...ls()),r=pe.clone().sub(e).normalize(),a=o.clone().sub(t).normalize(),i=K("entrancePoster"),n=wt.matches,u=no||ao||An,s=210,l=n?850:1350,c=s+(n?660:700),f=n?2850:4050,p=0,h=null,m=0;function y(){let P=ue.clientWidth,A=ue.clientHeight,E=ft(P,A,!0),J=n?E:ft(P,A,!1),U=te.MathUtils.lerp(J,E,m);q.fov!==U&&(q.fov=U,q.updateProjectionMatrix())}function w(P){m=P,q.position.lerpVectors(e,t,P),pe.lerpVectors(r,a,P).normalize().multiplyScalar(8).add(q.position),q.lookAt(pe),y()}Ne=()=>{zo=null,zn=null,i.hidden=!0,zt=1,Bo(),w(1),Nn(!0),ke=Math.atan2(-a.x,-a.z),We=Math.asin(a.y),O.dataset.entryComplete="true",document.body.classList.remove("gallery-entering","gallery-at-entry"),Ve(),Vn(),(O.contains(document.activeElement)||document.activeElement===document.body)&&ue.focus({preventScroll:!0}),Ue(K("walkHelp").textContent),ve.shadowMap.needsUpdate=!0,rt()};let M=()=>{let P=Ne;Ne=null,P?.()};if(u){M();return}w(0),i.classList.add("entrance-dissolve");let z=()=>Ct&&!document.hidden&&!Ee&&!document.querySelector("dialog[open]");function j(P){if(Le=0,!z()){h=null;return}if(h!==null&&(p+=Math.min(48,P-h)),h=P,p>=c+f){M();return}p>=s&&(i.hidden=!0),zt=te.MathUtils.smoothstep(p,s,s+l),Bo(),w(te.MathUtils.smoothstep(p,c,c+f)),rt(),Le=requestAnimationFrame(j)}zo=()=>{!Le&&z()&&(Le=requestAnimationFrame(j))},zn=()=>{cancelAnimationFrame(Le),Le=0,h=null},zo()}function qe(e,t=!1,o=!0,r=900){if(!st||Ee)return;let a=me.findIndex(u=>u.id===e);if(a<0)return;Ne&&Ft(),!so&&xe.preset!=="day"&&(xe.preset="day",vt()),e==="bystrc"&&oo("quay"),O.dataset.streetStatus==="unavailable"&&oo("streets"),Xe=null,So(e,{retry:!0}),Me=!1,we=null,In=e,Oe=null,ce=a,O.dataset.selectedProject=e,jt(),Qe(!1);let i=me[a],n=be[a];if(K("selectedExhibit").hidden=!1,K("selectedLocation").textContent=[i.city,i.year].filter(Boolean).join(" · "),K("selectedName").textContent=i.name,K("selectedScale").textContent=i.id==="koupelni"?Hn:`Měřítko ${Vt} · podle dodaného modelu`,Ve(),n&&o){let u=ft(ue.clientWidth,ue.clientHeight,!1);q.fov!==u&&(q.fov=u,q.updateProjectionMatrix(),O.dataset.fov=String(u));let s=q.aspect,l=Ce.matches,c=fo(n,q,te,l,be);Ze(c.position.toArray(),c.target.toArray(),r,()=>{Dt={table:n,position:q.position.clone(),target:pe.clone()}},()=>q.aspect!==s||q.fov!==u||Ce.matches!==l?fo(n,q,te,Ce.matches,be):null)}(t||o&&O.getBoundingClientRect().top<-ue.clientHeight*.17)&&O.scrollIntoView({block:"start",behavior:wt.matches?"instant":"smooth"}),document.querySelector(".project-picker").open=!1,Ue(`Model ${a+1} z ${me.length}: ${i.name}. Tahem do stran můžete model obejít.`)}function Dr(e=!1){let t=be[ce],o=me[ce]?.id;if(!t||!po(o)||ye||Me||we)return;if(Xe===o){qe(o,!1,!0,e?0:560);return}Xe=o,Oe=null,Dt=null,So(o,{retry:!0});let r=()=>$o(te,t,q),a=r(),i=q.aspect,n=q.fov;Ze(a.position.toArray(),a.target.toArray(),e?0:620,()=>{Dt={table:t,position:q.position.clone(),target:pe.clone()}},()=>q.aspect!==i||q.fov!==n?r():null),Ve(),Ue(po(o)+". Tažením můžete detail obejít.")}function Ve(){Fr(),K("walkPad").hidden=!_e||!ye||Me||!!we,K("orbitToolbar").hidden=Ce.matches||!_e||ye||Me||!!we||ce<0,K("projectPager").hidden=!_e||ce<0||Me||!!we,K("walkToggle").hidden=ye&&ce<0,K("pagerName").textContent=ce>=0?me[ce]?.name:"Vybrat projekt",K("pagerDetail").disabled=ce<0,O.dataset.mode=Me?"map":we?"seated":ye?"walk":ce>=0?"orbit":"entry",O.dataset.selectedProject=ce>=0&&me[ce]?.id||"";let e=O.dataset.mode==="orbit",t=me[ce]?.id;e||(Xe=null);let o=!!(e&&t===Xe);if(O.dataset.framing=o?"detail":"whole",e){let a=String(o?Ko(t):1).padStart(2,"0"),i="assets/v23/portfolio/"+t+"/"+a+"-sm.webp";K("selectedImage").getAttribute("src")!==i&&(K("selectedImage").src=i),K("pagerScale").textContent=o?"Fotografie detailu ↗":"Fotografie a projekt ↗"}let r=K("modelDetailView");if(r.hidden=!e,r.setAttribute("aria-pressed",String(o)),K("detailAction").textContent=o?"Celý model":"Detail 3D",K("detailSubject").textContent=po(t)||"",it?.focusModelShadows?.(e?be[ce]:null),Wt(),K("walkHelp").textContent=ye&&ce<0?Ce.matches?"Projděte si dílnu. Šipkami se pohybujte, tahem do stran se rozhlížejte. Klepnutím vyberte stavbu.":"Projděte si dílnu. Šipky nebo WASD pro chůzi · podržte Shift pro běh · tažením se rozhlédnete.":Ce.matches?we?"Tahem do stran se rozhlédněte. Svisle posouváte stránku.":ye?"Šipkou uděláte krok. Tahem do stran se rozhlédnete.":"Tahem otáčíte model, dvěma prsty přibližujete.":we?"Tažením nebo šipkami se rozhlédněte · tlačítkem Vstát pokračujete":ye?"Šipky / WASD pro chůzi · Shift pro běh · tažením se rozhlédnete.":ce>=0&&!Me&&!we?"Tažením otáčejte model. Šipky ← → otáčejí, + / − přibližují.":"Klikněte na projekt a prohlédněte si model.",K("navigationMode")&&(K("navigationMode").textContent=Me?"Atlas míst":we?"Pohled z lavičky":ye?"Chůze dílnou":ce>=0?"Obcházení modelu":"Vstup do dílny"),K("tourPosition").textContent=ce<0?"PŘEHLED DÍLNY":`STŮL ${ce+1} / ${me.length}`,document.querySelectorAll("[data-focus]").forEach(a=>a.setAttribute("aria-pressed",String(a.dataset.focus===me[ce]?.id))),q){let a=ft(ue.clientWidth,ue.clientHeight,ye);q.fov!==a&&(q.fov=a,q.updateProjectionMatrix(),O.dataset.fov=String(a))}Yn(),jr(),je()}function cs(e,t){return jn.clear(e,t)}function jo(e,t){return cs(e,t)?[e,t]:null}function Nn(e){ye=e,we=null,Me=!1,Oe=null,O.classList.toggle("walking",e),K("walkPad").hidden=!_e||!e,K("walkToggle").setAttribute("aria-pressed",String(e)),K("walkToggle").innerHTML=e?"Prohlédnout model <span>↗</span>":"Procházet dílnu <span>↗</span>",ge&&(ge.enabled=!e&&ce>=0),Wn(),cancelAnimationFrame(yt),yt=0,ht=0}function Qe(e,t=!1){if(Nn(e),e){jt(),K("selectedExhibit").hidden=!0;let o=t?jo(q.position.x,q.position.z):null,r=pe.clone().sub(q.position);ke=t?Math.atan2(-r.x,-r.z):0,We=t?Math.asin(te.MathUtils.clamp(r.clone().normalize().y,-.7,.7)):-.05;let a=o?o[0]:Cn()[0],i=o?o[1]:Cn()[2];Ze([a,3.2,i],[a-Math.sin(ke)*Math.cos(We)*8,3.2+Math.sin(We)*8,i-Math.cos(ke)*Math.cos(We)*8],t?0:600),Ue("Pohyb: šipky nebo palcový ovladač. Rozhlížení: tažením. Klikněte na model, obraz nebo volnou podlahu."),ue.focus({preventScroll:!0})}Ve()}function Br(e){if(!q||ce<0||ye||Me||we)return;if(e==="reset"){qe(me[ce].id);return}let t=q.position.clone().sub(pe),o=t.length();(e==="left"||e==="right")&&t.applyAxisAngle(new te.Vector3(0,1,0),e==="left"?-.26:.26),(e==="near"||e==="far")&&t.multiplyScalar(e==="near"?.78:1.28);let r=ge?.minDistance??2.5,a=ge?.maxDistance??6,i=te.MathUtils.clamp(t.length(),r,a);t.normalize(),t.multiplyScalar(ut(be[ce],pe,t,i));let n=pe.clone().add(t);Ze(n.toArray(),pe.toArray(),wt.matches?0:260)}function Wo(){!yt&&ye&&(O.classList.contains("walk-guidance-used")||O.classList.add("walk-guidance-used"),yt=requestAnimationFrame(us))}function us(e){if(yt=0,!ye||!Ct||document.hidden||document.querySelector("dialog[open]")){ht=0;return}let t=ht?Math.min(.035,(e-ht)/1e3):.016;ht=e,Te.has("turnLeft")&&(ke+=t*1.35),Te.has("turnRight")&&(ke-=t*1.35);let o=Number(Te.has("forward"))-Number(Te.has("back")),r=Number(Te.has("right"))-Number(Te.has("left")),a=Fo&&(o||r)?Hi:1,i=Mn+o*a,n=bn+r*a;if(i||n){Ie=null,cancelAnimationFrame(Le),Le=0,Lt=null;let u=Ri*t/Math.max(1,Math.hypot(i,n)/a),s=Ge.navigationBounds(),l=q.position,c=te.MathUtils.clamp(l.x+(-Math.sin(ke)*i+Math.cos(ke)*n)*u,s[0],s[2]),f=te.MathUtils.clamp(l.z+(-Math.cos(ke)*i-Math.sin(ke)*n)*u,s[1],s[3]);c!==l.x&&Ln(l.x,l.z,c,l.z)&&(l.x=c),f!==l.z&&Ln(l.x,l.z,l.x,f)&&(l.z=f)}if(Ie){let u=3.5*t;for(;Ie.length&&u>0;){let[s,l]=Ie[0],c=q.position,f=s-c.x,p=l-c.z,h=Math.hypot(f,p);h<=u?(c.x=s,c.z=l,u-=h,Ie.shift()):(c.x+=f/h*u,c.z+=p/h*u,u=0)}if(!Ie.length){let s=Do;if(Ie=null,Do=null,s){s();return}}}q.position.y=3.2,_o(),rt(),Te.size||Mn||bn||Ie?Wo():ht=0}function Ln(e,t,o,r){return jn.reach(e,t,o,r)}function ro(e,t,o=null){ye||Qe(!0,!0),Ft();let r=gr({reach:Ln},[q.position.x,q.position.z],[e,t],{cell:.25,bounds:Ge.navigationBounds(),snap:.25,maxChecks:4e4}),a=r.points.at(-1);Do=a[0]===e&&a[1]===t?o:null,Ie=r.points.length>1?r.points.slice(1):null,O.dataset.routePoints=String(Ie?.length||0),Ie&&(Ue(r.complete?"Přecházíte na vybrané místo. Šipkou nebo tažením můžete změnit směr.":"K tomuto místu není volný průchod. Přesun k nejbližšímu volnému místu."),Wo())}function _o(){pe.set(q.position.x-Math.sin(ke)*Math.cos(We)*8,q.position.y+Math.sin(We)*8,q.position.z-Math.cos(ke)*Math.cos(We)*8),q.lookAt(pe)}function ds(e){ye||Qe(!0,!0),Te.add(e),Wo()}function Dn(e){lt(),Xn(e)}function qn(e){let t="projekty/"+encodeURIComponent(e)+".html",o=new URLSearchParams;return so&&xe.preset!=="day"&&o.set("svetlo",xe.preset==="evening"?"noc":"neon"),It==="original"&&o.set("material","puvodni"),Xe===e&&(o.set("pohled","detail"),o.set("snimek",String(Ko(e)))),Pt&&o.set("uhel",String(Pt)),o.size?t+"?"+o:t}function Uo(e){if(!me.some(o=>o.id===e))return;lt();let t=new URL(qn(e),location.href);if(ce>=0&&me[ce].id===e&&!ye&&!Me){t.searchParams.set("z","dilna");let o=new URL(location.pathname,location.origin);o.searchParams.set("projekt",e);let r=new URLSearchParams(location.search);for(let a of["karta","podklad","rezim","od","atlas","snimek","z","zpet"])r.has(a)&&(o.searchParams.set(a,r.get(a)),["z","snimek"].includes(a)?t.searchParams.set(a==="z"?"odkud":"navratSnimku",r.get(a)):t.searchParams.set(a,r.get(a)));for(let[a,i]of t.searchParams)["z","snimek","odkud","navratSnimku"].includes(a)||o.searchParams.set(a,i);try{sessionStorage.setItem("hiarch:view:"+e,JSON.stringify({eye:q.position.toArray(),aim:pe.toArray(),aspect:q.aspect,detail:Xe===e,color:xe.color,intensity:xe.intensity})),o.searchParams.set("navrat","1")}catch{}history.replaceState(history.state,"",o)}location.assign(t.href)}function fs(e,t){if(t.get("navrat")==="1")try{let o=JSON.parse(sessionStorage.getItem("hiarch:view:"+e));if(!o||o.detail!==(t.get("pohled")==="detail")||(/^#[a-f0-9]{6}$/i.test(o.color)&&o.intensity>=0&&o.intensity<=1.5&&(xe.color=o.color,xe.intensity=Number(o.intensity),K("ledIntensity").value=Math.round(xe.intensity*100),vt()),Math.abs(q.aspect-o.aspect)>.12)||![o.eye,o.aim].every(r=>Array.isArray(r)&&r.length===3&&r.every(a=>Number.isFinite(a)&&Math.abs(a)<100))||pe.distanceTo(new te.Vector3(...o.aim))>.1)return;Dt=null,Ze(o.eye,o.aim,0)}catch{}}function Ir(e){if(!(e!=="original"&&e!=="plastic")){It=e,ir(e==="original"),it?.setModelFinish(e),e==="original"&&O.dataset.roomReady==="true"&&(oo("streets"),oo("quay")),to&&(to.mesh.visible=e==="original"),O.dataset.modelFinish=e,Un(),O.dataset.lightingProfile=e==="plastic"?"workshop-side-light":"original";for(let t of document.querySelectorAll("button[data-model-finish]"))t.setAttribute("aria-pressed",String(t.dataset.modelFinish===e));Wt(),je()}}function Wt(){for(let e of document.querySelectorAll("[data-project-card]"))e.querySelector(".project-card-link").href=qn(e.dataset.projectCard)}function ps(){K("pickerCount").textContent=String(me.length),K("exhibitPicker").innerHTML=me.map((e,t)=>`<button type="button" data-focus="${$e(e.id)}"><img src="${$e(os(e))}" alt="" loading="lazy"><span><b>${$e(e.name)}</b><small>${$e(e.city)}</small></span><span class="picker-index">${String(t+1).padStart(2,"0")}</span></button>`).join(""),Wt()}function ms(e,{width:t=1024,height:o=256,color:r="#e1efd9",glow:a=!1}={}){let i=document.createElement("canvas");i.width=t,i.height=o;let n=i.getContext("2d");n.clearRect(0,0,t,o),n.textAlign="center",n.textBaseline="middle",e.forEach((s,l)=>{let c=o/(e.length===1?1.7:3.5);for(n.font=`500 ${c}px "Space Grotesk", sans-serif`;c>8&&n.measureText(s).width>t*.92;)c-=2,n.font=`500 ${c}px "Space Grotesk", sans-serif`;n.fillStyle=r,a&&(n.shadowColor=r,n.shadowBlur=o*.065),n.fillText(s,t/2,o*(l+.5)/e.length),a&&(n.shadowBlur=0,n.fillText(s,t/2,o*(l+.5)/e.length))});let u=new te.CanvasTexture(i);return u.colorSpace=te.SRGBColorSpace,u.anisotropy=ve.capabilities.getMaxAnisotropy()>2?2:1,u}function hs(){let e=At.metadata;Ge=Jn(e),Je=e.visitorLayout||e,dn=fa(Je);let t=Qa({THREE:te,renderer:ve,projects:me,makeProjectModel:(n,u)=>lr(n,u,Math.min(ve.capabilities.getMaxAnisotropy(),Ce.matches||Lo?2:6)),labelTexture:ms,artworks:eo,requestRender:je,industrialAssets:At});it=t,Fe=t.scene,Fn=t.benches||[],Ur=xs.map(n=>Fe.getObjectByName(n)).filter(Boolean),to=Ea({THREE:te,scene:Fe,layouts:Cr}),Ir(It),be.length=0,O.dataset.floorReflections="room-probe",O.dataset.floorMirrorPasses="0",O.dataset.architectureBatches=String(Fe.userData.staticArchitecture?.batches||0),O.dataset.entranceDesign=Fe.userData.entranceDesign||"",O.dataset.modelWindows=String(t.tables.find(n=>n.featured)?.model?.userData.windowCount||0),be.push(...t.tables),dn.push(...da(be)),jn=Tn(Ge,[...dn.map(n=>lo(n)),...be.map(n=>lo({...n,halfWidth:n.width/2,halfDepth:n.depth/2},.35))]);for(let n of be)n.planters=[],n.neighbours=be,n.orbitBounds=Ge.orbitBounds,n.focusViews=Je.focusViews?.[n.group.userData.projectId],Yr(n);O.dataset.modelSizing=Vt,O.dataset.hallAuthoring="Blender",O.dataset.hallPhysicalMetres=Ge.width+" × "+Ge.depth,O.dataset.modelPlacement=JSON.stringify(be.map(n=>({id:n.group.userData.projectId,...n.model.userData.displayPlacement}))),O.dataset.koupelniBatches=JSON.stringify(be.find(n=>n.featured)?.model.userData.staticBatches||{}),Ht.push(...t.pickables),yn=t.doors,yn.forEach(n=>n.userData.closedX=n.position.x),Ar=t.replaceModel,vn=t.setLighting,Be=pr({THREE:te,scene:Fe,projects:me,pickables:Ht,compact:Ce.matches||Lo,requestRender:je});let o=wn=new te.PointLight(16053469,5,7,2),r=Je.atlasCenter||Je.atlasPosition||[-Ge.width+.4,3.3,14.65*Ge.stretch];Be.group.position.fromArray(r),Be.group.rotation.y=Math.PI/2;let a=.46;Be.group.scale.setScalar(a);let i=n=>n.map((u,s)=>r[s]+(u-r[s])*a/.74);Be.lookFrom=i(Je.atlasCamera),Be.mobileLookFrom=i(Je.atlasCameraMobile),Be.lookAt=r,Be.group.updateMatrixWorld(!0),o.position.set(r[0]+.9,r[1]+1.8,r[2]),Fe.add(o),Ht.push(Be.group),_r(),vt(),q=new te.PerspectiveCamera(Ce.matches?84:52,1,.035,280),q.position.set(Ce.matches?0:.35,3.15,Ge.depth+(Ce.matches?4.15:3.9)),pe.set(-.32,2.92,Ge.depth-4),q.lookAt(pe),Bo(),ge=new Ti(q,ve.domElement),$r(),ge.enabled=!1,ge.enableDamping=!1,ge.enablePan=!1,ge.minPolarAngle=0,ge.maxPolarAngle=Math.PI,ge.rotateSpeed=.65,ge.zoomSpeed=.8,ge.target.copy(pe),ge.update(),ge.addEventListener("change",()=>{if(pe.copy(ge.target),ge.enabled&&ce>=0){Qt.copy(q.position).sub(pe);let n=Qt.length();Qt.normalize();let u=ut(be[ce],pe,Qt,n);Math.abs(n-u)>1e-4&&q.position.copy(pe).addScaledVector(Qt,u)}je()}),ge.addEventListener("start",()=>{gt=0,cancelAnimationFrame(Le),Le=0})}function Yn(){let e=K("hotspotLayer");if(!e||!q)return;let t=_e&&!ye&&!Me&&be[ce]?.featured;if(e.hidden=!t,!t){K("annotationCard").hidden=!0;return}e.children.length||(e.innerHTML='<button class="info-dock-button" data-note="facade" aria-label="Architektura"><span>Architektura</span><i>+</i></button><button class="info-dock-button" data-note="conversion" aria-label="O stavbě"><span>O stavbě</span><i>+</i></button>');let o=K("annotationCard");o.hidden=!Oe,Oe&&(o.style.left=Ce.matches?"5vw":"3.5vw",o.style.top="auto",o.style.bottom=Ce.matches?"225px":"160px")}function Fr(){wn&&(wn.intensity=xe.preset==="day"||Me?5:.3),Be&&Be.group.traverse(e=>{for(let t of Array.isArray(e.material)?e.material:[e.material])!t?.isMeshBasicMaterial&&!t?.isLineBasicMaterial||(un.has(t)||un.set(t,t.color.clone()),t.color.copy(un.get(t)).multiplyScalar(xe.preset==="day"||Me?1:.27))})}function vt(){vn&&(vn(xe),K("viewLamps").hidden=xe.preset==="day",K("accentLabel").textContent=xe.preset==="neon"?"Síla neonu":"Síla podsvícení",Un(),to?.setLighting(xe),O.dataset.litExhibits=String(Fe.userData.fixedExhibitLights?.filter(e=>e.intensity>0).length||0),O.dataset.neonModels=String(Fe.userData.allExhibitLighting?.count||0),O.dataset.fixturePositions=JSON.stringify(Fe.userData.fixedExhibitLights||[]),O.dataset.exhibitLightStrength=String(Fe.userData.allExhibitLighting?.strength||0),O.dataset.roomFinish=Fe.userData.roomFinish||"",Fr(),ve.toneMappingExposure=xe.preset==="day"?1.05:xe.preset==="neon"?.84:.89,O.dataset.lightingProfile=it?.modelFinish==="plastic"?"workshop-side-light":"original",O.dataset.lighting=xe.preset,O.dataset.ledColor=xe.color,K("lightingValue").textContent=Math.round(xe.intensity*100)+" %",document.querySelectorAll(".light-presets button[data-light-preset]").forEach(e=>e.setAttribute("aria-pressed",String(e.dataset.lightPreset===xe.preset))),document.querySelectorAll(".led-colors button[data-led-color]").forEach(e=>e.setAttribute("aria-pressed",String(e.dataset.ledColor===xe.color))),je())}var Bn,Rt,Ao,Et=null;function gs(){if(Rt)return Rt;Ao||(Ao=new Promise((t,o)=>{let r=document.createElement("link");r.rel="stylesheet",r.href=new URL("./workshop-atlas-v41.css?v=46.1",import.meta.url),r.onload=t,r.onerror=()=>{r.remove(),Ao=null,o(new Error("Atlas stylesheet unavailable"))},document.head.append(r)}));let e=fetch("assets/v2/czech-detailed.geojson").then(t=>t.ok?t.json():null).catch(()=>null);return Rt=Promise.all([import("./workshop-atlas-v41.js?v=46.1"),e,Ao]).then(([t,o])=>(Bn=t.createWorkshopAtlas({layer:K("wallMapLayer"),projects:me,geo:o,projectUrl:qn,onClose:io,onModel:r=>{qe(r),ue.focus({preventScroll:!0})}}),Bn)).catch(t=>{throw Rt=null,t}),Rt}function jr(){K("wallMapButton").setAttribute("aria-expanded",String(Me)),!Me&&(Et=null,O.classList.contains("atlas-reading")&&(Bn?.hide(),K("wallMapLayer").hidden=!0,O.classList.remove("atlas-reading"),ue.inert=!1))}function io(){let e=Et;e&&(Me=!1,jr(),e.seat?(we=e.seat,ye=!1,ce=-1,Ve(),K("walkToggle").innerHTML="Vstát a projít dílnu <span>↗</span>"):e.project&&!e.walk?(qe(e.project,!1,!1),Xe=e.detail,Ve()):(Nn(e.walk),Ve()),Ze(e.eye,e.aim,wt.matches?0:620),e.trigger.focus({preventScroll:!0}))}async function Kn(e=null,t=ue){if(!st||!Be||Ne)return;if(Me){io();return}let o={seat:we,project:me[ce]?.id,detail:Xe,walk:ye,eye:q.position.toArray(),aim:pe.toArray(),trigger:t};Qe(!1),Me=!0,Et=o,ce=-1,Oe=null,K("selectedExhibit").hidden=!0,jt(),Ve(),K("walkToggle").innerHTML="Zavřít atlas <span>↩</span>",Ue("Otevírám Atlas míst.");let r=new Promise(a=>{Ze(Ce.matches?Be.mobileLookFrom:Be.lookFrom,Be.lookAt,850,a)});try{let[a]=await Promise.all([gs(),r]);if(!Me||Et!==o)return;K("wallMapLayer").hidden=!1,O.classList.add("atlas-reading"),ue.inert=!0,a.open(e||o.project)}catch{if(!Me||Et!==o)return;io(),Ue("Atlas se nepodařilo načíst. Otevřete jej znovu nebo vyberte stavbu v katalogu.")}}function Wr(e){let t=Qi[e];t&&(Oe=Oe===e?null:e,K("annotationCard").innerHTML=`<button class="note-close" data-note-close aria-label="Zavřít popisek">×</button><span class="eyebrow">KOUPELNÍ 2 / DETAIL</span><h3>${$e(t.title)}</h3><p>${$e(t.copy)}</p>${e==="hiarch"?'<button data-company="hiarch" class="note-more">O ateliéru HiARCH ↗</button>':'<button class="note-more" data-open="koupelni">Fotografie projektu ↗</button>'}`,Yn(),O.dataset.annotation=Oe||"")}function ys(e){lt();let t=eo.find(o=>o.id===e);t&&(K("projectDialogBody").innerHTML=`<article class="artwork-detail"><div class="artwork-image"><img src="${$e(t.image)}" alt="${$e(t.title)}"></div><div><span class="eyebrow">KOUPELNÍ 2 / PROJEKTOVÝ PANEL</span><h2>${$e(t.title)}</h2><p>${$e(t.subtitle)}</p><a class="art-project-link" href="projekty/koupelni.html?snimek=${{"floor-5np":11,axonometry:12,"real-building":1,"interior-living":10,"interior-bedroom":6,"interior-room":6}[e]||1}">Koupelní 2 · otevřít projekt ↗</a><a href="${$e(t.source)}" target="_blank" rel="noopener">Původní projektové podklady ↗</a></div></article>`,K("projectDialog").open||K("projectDialog").showModal())}var fn=!1,Mr=0;function vs(){!Fe||!At||!_e||fn||performance.now()<Mr||q.position.z>-8||(fn=!0,At.loader.loadAsync(new URL("assets/v39/guestbook.glb",import.meta.url).href).then(({scene:e})=>{e.name="Guestbook · Kniha hostů",e.position.set(0,1.209,-28.35),e.userData.guestbook=!0,e.traverse(o=>{o.userData.guestbook=!0,o.isMesh&&(o.castShadow=!0,o.receiveShadow=!0)});let t=new te.Mesh(new te.BoxGeometry(1.3,1.72,1.32),new te.MeshBasicMaterial);t.position.y=-.35,t.layers.set(1),t.userData.guestbook=!0,e.add(t),Fe.add(e),Ht.push(e),_r(),je()}).catch(()=>{fn=!1,Mr=performance.now()+15e3}))}function _r(){let e=new Set(Ht);Sn=[...e].filter(t=>{for(let o=t.parent;o;o=o.parent)if(e.has(o))return!1;return!0}),Lr=Sn.filter(t=>t.userData.artworkId||t.userData.seatId||t.userData.guestbook||t.userData.wallMap);for(let t of be)kn.has(t.group)||kn.set(t.group,new te.Box3(new te.Vector3(t.x-t.width/2-.06,0,t.z-t.depth/2-.06),new te.Vector3(t.x+t.width/2+.06,t.targetY+t.scaledSize.y*.52+.1,t.z+t.depth/2+.06)))}var Bt=new te.Raycaster,Sr=new te.Vector2,ws=new te.Vector3,xs=["Baked_Stone","Hall_LimeWash","Glass_Clear","Baked_Brick","Baked_FrontBrick"],Ur=[],bs=new te.Plane(new te.Vector3(0,1,0),-.025);Bt.layers.enable(1);function Vr(e){let t=ue.getBoundingClientRect();Sr.set((e.clientX-t.left)/t.width*2-1,1-(e.clientY-t.top)/t.height*2),Bt.setFromCamera(Sr,q)}function Gr(){let e=Bt.intersectObjects(Ur,!1)[0];return e?e.distance:1/0}function Or(e,t){let o=e.filter(r=>{for(let i=r;i;i=i.parent)if(!i.visible)return!1;let a=kn.get(r);return!a||Bt.ray.intersectsBox(a)});return Bt.intersectObjects(o,!0).find(r=>Ra(r,t))}function Ms(e){if(!ve||!q||Ae||!_e||Ee)return;Vr(e);let t=Or(Lr,Gr())?.object;ue.style.cursor=t?"pointer":"grab",ue.title=t&&Be?.group.getObjectById(t.id)?"Otevřít Atlas míst":t?.userData.guestbook?"Otevřít knihu hostů":t?.userData.artworkId?"Otevřít projektový panel":t?.userData.seatId?"Posadit se na lavičku":""}var pn=0;ue.addEventListener("pointermove",e=>{e.pointerType!=="mouse"||Ae||pn||(pn=requestAnimationFrame(()=>{pn=0,Ms(e)}))});function Ss(e){let t=Fn.find(i=>i.id===e);if(!t||we===e)return;let o=()=>{Qe(!1),ce=-1,we=e,jt(),K("selectedExhibit").hidden=!0,Ve(),K("walkToggle").innerHTML="Vstát a projít dílnu <span>↗</span>",Ze(t.seat,t.lookAt,700,()=>ue.focus({preventScroll:!0})),Ue("Sedíte v dílně. Tažením nebo šipkami se rozhlédněte. Tlačítkem Vstát se vrátíte k chůzi.")},[r,,a]=t.approach;if(we){Nr(()=>ro(r,a,o));return}ro(r,a,o)}function Nr(e){let t=Fn.find(i=>i.id===we);if(!t)return;let[o,r,a]=t.approach;Ze(t.approach,[o+t.lookAt[0]-t.seat[0],r,a+t.lookAt[2]-t.seat[2]],600,()=>{Qe(!0,!0),e?.()})}function qr(e){if(!ve||Ee||Ne||Me||!_e)return;Vr(e);let t=Bt.ray.intersectPlane(bs,ws),o=Gr(),r=t?q.position.distanceTo(t):1/0,a=Or(Sn,Math.min(o,r+.01));if(a){let n=a.object,u=null;for(;n;){if(u??=n.userData.projectId,n.userData.wallMap){Kn(u);return}n=n.parent}}if(a?.object.userData.guestbook){lt(),document.dispatchEvent(new Event("workshop:open-book"));return}if(a?.object.userData.linkedStudio&&a.uv?.x>=a.object.userData.companyMinU){Dn(a.object.userData.linkedStudio);return}if(a){let n=a.object;for(;n&&!n.userData.wallMap&&!n.userData.annotationId&&!n.userData.companyId&&!n.userData.projectId&&!n.userData.artworkId&&!n.userData.seatId;)n=n.parent;if(n?.userData.artworkId){ys(n.userData.artworkId);return}if(n?.userData.seatId){Ss(n.userData.seatId);return}if(n?.userData.annotationId){Wr(n.userData.annotationId);return}if(n?.userData.companyId){Dn(n.userData.companyId);return}if(n?.userData.projectId){!ye&&me[ce]?.id===n.userData.projectId?Uo(n.userData.projectId):qe(n.userData.projectId);return}}if(we||!t||r>o)return;let i=jo(t.x,t.z);i&&ro(i[0],i[1])}function Yr(e){e&&!e.model.userData.loading&&to?.addTable(e)}function ks(e){st||nt("models",e.loadedIds.length/7);let t=Object.keys(e.errors).length;if(Co=t?` ${t} ze 7 modelů se nepodařilo načíst. Fotografie jsou v detailu projektu.`:"",hn.textContent!==Pn+Co&&(hn.textContent=Pn+Co),O.dataset.detailedModels=["koupelni",...e.fullIds].join(","),O.dataset.loadedModels=e.loadedIds.join(","),O.dataset.previewModels=e.previewIds.join(","),O.dataset.whiteModels=e.whiteIds.join(","),O.dataset.modelPayloadBytes=String(e.payloadBytes),O.dataset.modelErrors=Object.keys(e.errors).join(","),O.dataset.modelFallbacks=Object.keys(e.detailErrors).join(","),O.dataset.modelManifest=String(e.manifestRevision||"loading"),O.dataset.modelsPending=String(e.pendingIds.length),e.id&&e.loadedIds.includes(e.id)&&Ar?.(e.id,e.whiteIds.includes(e.id)?"white":e.previewIds.includes(e.id)?"preview":"full")&&(Yr(be.find(o=>o.group.userData.projectId===e.id)),O.dataset.modelPlacement=JSON.stringify(be.map(o=>({id:o.group.userData.projectId,...o.model.userData.displayPlacement}))),O.dataset.neonModels=String(Fe.userData.allExhibitLighting?.count||0),je()),e.id){let o=document.querySelector('[data-project-card="'+e.id+'"] .card-actions button');o&&(o.textContent=e.errors[e.id]?"Znovu načíst 3D model ↻":"Obejít 3D model ↗")}}function mn(){let e=O.contains(document.activeElement);st=!1,O.dataset.roomReady="false",O.dataset.renderer="html",ue.setAttribute("aria-busy","false"),K("galleryLoading").hidden=!0,K("entrancePoster").hidden=!0,K("museumFallback").hidden=!1,ue.inert=!0,ue.setAttribute("aria-disabled","true"),ue.setAttribute("aria-hidden","true"),document.body.classList.remove("gallery-entering"),document.body.classList.add("gallery-fallback"),document.body.classList.remove("gallery-at-entry"),e&&K("retryGallery").focus({preventScroll:!0}),Ue("Fotografie a výkresy jsou v přehledu projektů.")}var Kr=!1;function kr(e=!1){Kr=K("galleryLoading").contains(document.activeElement),st=!0,O.dataset.renderer="webgl",O.dataset.roomReady="true",O.dataset.readyMs=performance.now().toFixed(1),ue.setAttribute("aria-busy","false"),K("galleryLoading").hidden=!0,K("entrancePoster").hidden=!e,K("museumFallback").hidden=!0,ue.inert=!1,ue.tabIndex=0,ue.removeAttribute("aria-hidden"),ue.setAttribute("aria-disabled","false");for(let t of document.querySelectorAll(".card-actions [data-focus]"))t.disabled=!1;Ue("Dílna je připravená.")}async function Ps(){let e=location.hash==="#vstoupit";e&&history.replaceState(history.state,"",location.pathname+location.search);try{let a=await fetch("assets/v29/projects.json");if(!a.ok||(me=(await a.json()).projects||[],!me.length))throw Error();In=me[0].id}catch{mn(),Ue("Projektové podklady se nepodařilo načíst. Obnovte stránku.");return}ps();let t=new URLSearchParams(location.search),o=me.find(a=>a.id===t.get("projekt")),r=new Map([["den","day"],["noc","evening"],["neon","neon"]]).get(t.get("svetlo"));r?(xe.preset=r,so=!0,Wt()):o&&(xe.preset="day");try{if(ve=new te.WebGLRenderer({antialias:!0,alpha:!1,powerPreference:"low-power"}),nt("sources",.3),O.dataset.modelLoadStartMs=performance.now().toFixed(1),await Promise.all([cr(te,{onUpdate:ks,original:It==="original"}).then(c=>{if(c.loadedIds.length!==7||Object.keys(c.errors).length)throw Error("Incomplete model set");O.dataset.modelsCompleteMs=performance.now().toFixed(1)}),Ta({THREE:te,mobile:Ce.matches||Lo,onHallProgress:c=>{c.total>0&&nt("hall",.9*c.loaded/c.total)}}).then(c=>{At=c,nt("hall",1)}),document.fonts.load('500 20px "Space Grotesk"',"Modelářská dílna · Koupelní 2").catch(()=>{}),fetch("assets/v21/window-layouts.json").then(c=>c.json()).then(c=>Cr=c.layouts||{}).catch(()=>{O.dataset.windowGlazingError="window-layout"}),fetch("assets/v7/art/artworks.json?v=20.1").then(c=>c.json()).then(c=>{let f=document.createElement("canvas");f.width=f.height=1;let p=f.getContext("2d");p.fillStyle="#b6ad98",p.fillRect(0,0,1,1);let h=new te.ImageLoader;eo=c.artworks.map(m=>{let y=new te.Texture(f);y.colorSpace=te.SRGBColorSpace,y.anisotropy=2,y.needsUpdate=!0;let w={...m,texture:y};return m.miniature&&h.load(m.miniature,M=>{w.previewReady||(y.dispose(),y.image=M,y.needsUpdate=!0,je())}),w})}).catch(()=>{})]),nt("sources",1),ve.outputColorSpace=te.SRGBColorSpace,ve.toneMapping=te.ACESFilmicToneMapping,ve.toneMappingExposure=1.05,ve.shadowMap.enabled=!0,ve.shadowMap.type=te.PCFSoftShadowMap,ve.shadowMap.autoUpdate=!1,ve.domElement.setAttribute("aria-hidden","true"),ue.append(ve.domElement),hs(),be.length!==me.length||be.some(c=>c.model.userData.loading))throw Error("Exhibit not mounted");nt("interior",1),await Promise.all(["streets","quay"].map(c=>oo(c,!0))),nt("surroundings",1),ve.shadowMap.needsUpdate=!0,O.dataset.exhibits=String(be.length),O.dataset.revision="46.1",O.dataset.reducedMotion=String(wt.matches),O.dataset.artworks=String(eo.length),O.dataset.facadeMode="geometric";let a=0,i=0,n=Ce.matches,u=globalThis.screen?.orientation?.type,s=()=>{let c=ue.clientWidth,f=ue.clientHeight;if(!c||!f||c===a&&f===i)return;let p=Ce.matches,h=globalThis.screen?.orientation?.type,y=a&&(c!==a||h!==u||!p&&!n)&&ce>=0&&O.dataset.mode==="orbit"&&!Le?be[ce]:null,w=y?{aspect:a/i,fov:ft(a,i,!1),near:q.near}:null,M=n;a=c,i=f,n=p,u=h;let z=Ha(devicePixelRatio,c,f,p,Lo);if(ve.setDrawingBufferSize(c,f,z),q.aspect=c/f,q.fov=ft(c,f,ye),q.updateProjectionMatrix(),O.dataset.fov=String(q.fov),y){let j=Dt,P=j?.table===y&&q.position.distanceToSquared(j.position)<.0025&&pe.distanceToSquared(j.target)<.0025;if(P){let A=Xe===y.group.userData.projectId?$o(te,y,q):fo(y,q,te,p,be);q.position.copy(A.position),pe.copy(A.target)}else{let A=q.position.clone().sub(pe),E=A.length();A.normalize();let J=uo(y,pe,A,w,te,M),U=uo(y,pe,A,q,te,p),Y=te.MathUtils.clamp(E*U/J,ge.minDistance,ge.maxDistance);q.position.copy(pe).addScaledVector(A,ut(be[ce],pe,A,Y))}gt=0,_n?.reset(),q.lookAt(pe),Vn(),P&&(Dt={table:y,position:q.position.clone(),target:pe.clone()})}cancelAnimationFrame(at),at=0,rt()};if(new ResizeObserver(s).observe(ue),s(),await new Promise(requestAnimationFrame),rt(!0),!gn||ve.getContext().isContextLost())throw Error("First gallery frame unavailable");nt("frame",1),await new Promise(requestAnimationFrame),kr(!o&&!An&&!no&&!ao),o?(qe(o.id,!1,!0,0),t.get("pohled")==="detail"&&Dr(!0),fs(o.id,t),Kr&&ue.focus({preventScroll:!0})):An?(br(),Kn(me.find(c=>c.id===t.get("stavba"))?.id,K("wallMapButton"))):(O.dataset.explicitEntry==="true"||no||ao||e||t.get("projekt"))&&br(),ve.domElement.addEventListener("webglcontextlost",c=>{c.preventDefault(),Ee=!0,Io(),Ft(),mn()}),ve.domElement.addEventListener("webglcontextrestored",()=>{Ee=!1,Io(),ve.shadowMap.needsUpdate=!0,rt(!0),kr(),document.body.classList.remove("gallery-fallback"),document.body.classList.toggle("gallery-at-entry",!_e),ue.setAttribute("aria-disabled","false"),ve.shadowMap.needsUpdate=!0,Ve(),je(),Ue("Dílna je připravená.")})}catch(a){console.warn("Museum 3D unavailable; project index retained.",a),mn(),o&&document.querySelector('[data-project-card="'+o.id+'"]')?.scrollIntoView({block:"center"})}}function $r(){ve&&(ve.domElement.style.touchAction="pan-y"),O.dataset.touchNavigation="page-scroll"}Ce.addEventListener("change",()=>{$r(),q&&Ve()});ue.addEventListener("wheel",e=>{(Ce.matches||matchMedia("(pointer:coarse)").matches)&&!e.ctrlKey&&!e.metaKey&&e.stopImmediatePropagation()},{capture:!0,passive:!0});ue.addEventListener("wheel",e=>{if(!ye)return;e.preventDefault();let t=e.deltaY>0?-1:1,o=jo(q.position.x-Math.sin(ke)*t,q.position.z-Math.cos(ke)*t);o&&ro(...o)},{passive:!1});K("wallMapButton").addEventListener("click",e=>Kn(null,e.currentTarget));K("ledIntensity").addEventListener("input",e=>{xe.intensity=Number(e.target.value)/100,vt()});document.addEventListener("click",e=>{let t=e.target.closest("button");if(t){if(t.dataset.modelFinish){Ir(t.dataset.modelFinish);return}if(t.dataset.lightPreset){xe.preset=t.dataset.lightPreset,so=!0,vt(),Wt();return}if(t.dataset.ledColor){xe.color=t.dataset.ledColor,vt();return}if(t.hasAttribute("data-note-close")){Oe=null,Yn();return}if(t.dataset.note){Wr(t.dataset.note);return}if(t.dataset.company){Dn(t.dataset.company);return}if(t.dataset.focus){qe(t.dataset.focus,t.hasAttribute("data-scroll"));return}if(t.dataset.open){Uo(t.dataset.open);return}t.hasAttribute("data-close")&&t.closest("dialog")?.close()}});K("overviewButton").addEventListener("click",is);K("walkToggle").addEventListener("click",()=>{if(we){Nr();return}if(Me){io();return}ye?qe(In):(ce=-1,Qe(!0,!0))});K("nextExhibit").addEventListener("click",()=>qe(me[(ce+1+me.length)%me.length]?.id));K("previousExhibit").addEventListener("click",()=>qe(me[ce<0?me.length-1:(ce-1+me.length)%me.length]?.id));K("openProject").addEventListener("click",()=>{ce>=0&&Uo(me[ce].id)});K("viewLamps").addEventListener("click",ss);K("keyAngle").addEventListener("input",e=>{Pt=e.target.valueAsNumber,Un(),Wt()});K("modelDetailView").addEventListener("click",()=>Dr());K("orbitToolbar").addEventListener("click",e=>{let t=e.target.closest("button[data-orbit]")?.dataset.orbit;t&&Br(t)});for(let e of document.querySelectorAll("dialog"))e.addEventListener("click",t=>{t.target===e&&e.close()});document.addEventListener("close",e=>{e.target instanceof HTMLDialogElement&&Vo()},!0);var Xr={w:"forward",arrowup:"forward",s:"back",arrowdown:"back",a:"left",d:"right",arrowleft:"turnLeft",arrowright:"turnRight"};document.addEventListener("keydown",e=>{if(e.defaultPrevented)return;if(e.key==="Escape"&&Me&&!document.querySelector("dialog[open]")){e.preventDefault(),io();return}if(e.key==="Escape"&&!document.querySelector("dialog[open]")&&O.classList.contains("expanded-gallery")){$n();return}if(e.metaKey||e.ctrlKey||e.altKey||!_e||Ne||!O.contains(document.activeElement)||document.querySelector("dialog[open]")||["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName))return;if(we){let o={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]},r=o[e.key];r&&(e.preventDefault(),ke+=r[0],We=te.MathUtils.clamp(We+r[1],-.8,.7),_o(),je());return}if(!ye){if(ce<0||Me)return;let o=e.key==="ArrowLeft"?"left":e.key==="ArrowRight"?"right":e.key==="+"||e.key==="="?"near":e.key==="-"||e.key==="_"?"far":null;o&&(e.preventDefault(),Br(o));return}Fo=e.shiftKey;let t=Xr[e.key.toLowerCase()];t&&(e.preventDefault(),ds(t))});document.addEventListener("keyup",e=>{e.key==="Shift"&&(Fo=e.shiftKey);let t=Xr[e.key.toLowerCase()];t&&Te.delete(t)});O.addEventListener("focusout",e=>{O.contains(e.relatedTarget)||Wn()});zr=yr({pad:K("walkPad"),onStart:()=>{ye||Qe(!0,!0),Ie=null,ue.focus({preventScroll:!0})},onChange:(e,t)=>{bn=e,Mn=t,(e||t)&&Wo()},onNudge:(e,t)=>{let o=q.position.x+(-Math.sin(ke)*t+Math.cos(ke)*e)*.65,r=q.position.z+(-Math.cos(ke)*t-Math.sin(ke)*e)*.65,a=jo(o,r);a&&ro(...a)}});function Pr(e){Po.copy(q.position).sub(pe).normalize(),e&&Po.applyAxisAngle(Ei,e);let t=ut(be[ce],pe,Po,gt);q.position.copy(pe).addScaledVector(Po,t),ge.update()}_n=mr(ue,{onContact(){ot=!q||Le?"transition":ye?"walk":we?"seated":ge?.enabled?"orbit":"select",ot==="orbit"&&!gt&&(gt=q.position.distanceTo(pe))},onTurn(e){let t=-e*Math.PI*.85/Math.max(ue.clientWidth,1);ot==="orbit"&&ge?.enabled&&Pr(t),(ot==="walk"&&ye||ot==="seated"&&we)&&(ye&&O.classList.add("walk-guidance-used"),Ie=null,ke+=t,_o(),je())},onPinchStart(){ot==="orbit"&&(vr=q.position.distanceTo(pe))},onPinch(e){ot!=="orbit"||!ge?.enabled||(gt=te.MathUtils.clamp(vr*e,ge.minDistance,ge.maxDistance),Pr(0))},onTap(e){q&&ot!=="transition"&&qr(e)}});ue.addEventListener("pointerdown",e=>{e.pointerType==="touch"||e.button>0||Ae||(Ae={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,dragged:!1},ue.focus({preventScroll:!0}),(ye||we)&&ue.setPointerCapture(e.pointerId))});ue.addEventListener("pointermove",e=>{if(!Ae||Ae.id!==e.pointerId)return;let t=e.clientX-Ae.x,o=e.clientY-Ae.y;Math.hypot(e.clientX-Ae.startX,e.clientY-Ae.startY)>8&&(Ae.dragged=!0),(ye||we)&&Ae.dragged&&(cancelAnimationFrame(Le),Le=0,Lt=null,Ie=null,ke-=t*.004,We=te.MathUtils.clamp(We-o*.003,-.8,.7),_o(),je(),ue.classList.add("is-dragging")),Ae.x=e.clientX,Ae.y=e.clientY});ue.addEventListener("pointerup",e=>{if(!Ae||Ae.id!==e.pointerId)return;let t=!Ae.dragged;Ae=null,ue.classList.remove("is-dragging"),t&&qr(e)});function Zr(e){Ae?.id===e.pointerId&&(Ae=null,ue.classList.remove("is-dragging"))}ue.addEventListener("pointercancel",Zr);ue.addEventListener("lostpointercapture",Zr);function $n(){let e=!O.classList.contains("expanded-gallery");O.classList.toggle("expanded-gallery",e),document.body.classList.toggle("gallery-is-expanded",e),K("expandGallery").setAttribute("aria-pressed",String(e)),K("expandGallery").setAttribute("aria-label",e?"Zmenšit dílnu":"Rozbalit dílnu"),ue.focus({preventScroll:!0})}K("expandGallery").addEventListener("click",$n);document.querySelector(".mobile-projects-link").addEventListener("click",()=>{O.classList.contains("expanded-gallery")&&$n()});K("helpGallery").addEventListener("click",()=>{lt(),K("navigationHelp").showModal()});K("pagerPrevious").addEventListener("click",()=>qe(me[ce<0?me.length-1:(ce-1+me.length)%me.length]?.id));K("pagerNext").addEventListener("click",()=>qe(me[(ce+1+me.length)%me.length].id));K("pagerDetail").addEventListener("click",()=>{ce>=0&&Uo(me[ce].id)});function lt(){if(Ne){zn?.();return}let e=Lt;Ft(),e?.(),Ae=null,ue.classList.remove("is-dragging")}function Io(){let e=document.hidden||Ee||st&&!Ct;sr(e),O.dataset.modelLoadingPaused=String(e)}function Vo(){zo?.(),je()}new IntersectionObserver(e=>{Ct=e[0].isIntersecting,Io(),Ct?Vo():lt()},{threshold:.03}).observe(O);document.addEventListener("visibilitychange",()=>{Io(),document.hidden?lt():Vo()});window.addEventListener("blur",()=>{Ne||lt()});window.addEventListener("focus",Vo);Ps();

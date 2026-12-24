@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#414d38">
   <link rel="icon" href="assets/spolecny-symbol.svg" type="image/svg+xml">
+  <meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="assets/fonts-v3.css"><link rel="stylesheet" href="assets/fonts.css">
   <title>Atlas míst · HiARCH</title>
-  <link rel="stylesheet" href="workshop-atlas-v41.css?v=41.3">
+  <link rel="stylesheet" href="workshop-atlas-v41.css?v=46.1">
   <style>
     *{box-sizing:border-box}
     body{margin:0;background:#f6f1e4;color:#272d24;font:1rem/1.5 system-ui,sans-serif}
@@ -34,15 +35,15 @@
     }
     try{
       const [{createWorkshopAtlas},{projects},geo]=await Promise.all([
-        import('./workshop-atlas-v41.js?v=41.1'),
+        import('./workshop-atlas-v41.js?v=46.1'),
         fetch('assets/v29/projects.json').then(r=>r.json()),
         fetch('assets/v2/czech-detailed.geojson').then(r=>r.json()).catch(()=>null)
       ]);
       const atlas=createWorkshopAtlas({
         layer:document.getElementById('wallMapLayer'),projects,geo,standalone:true,
         projectUrl:id=>urlFor('projekty/'+encodeURIComponent(id)+'.html').href,
-        onModel:id=>location.assign(urlFor('./',id)),
-        onClose:()=>location.assign(urlFor('./'))
+        onModel:id=>location.assign(urlFor('./dilna.html?z=atlas-lehky',id)),
+        onClose:()=>location.assign(urlFor('./#projekty'))
       });
       const project=projects.find(item=>item.id===query.get('stavba'));
       status.hidden=true;
